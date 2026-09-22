@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fr-jenga"
+version = "0.1.0"
+description = "Reproducible MuJoCo Jenga contact experiments and Franka FR3 pusher"
+requires-python = ">=3.11"
+dependencies = ["mujoco>=3.3,<4", "numpy>=1.26,<3", "matplotlib>=3.8,<4"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10"]
+
+[project.scripts]
+fr-jenga = "fr_jenga.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: full tower physics integration checks"]

@@ -1,0 +1,4 @@
+{
+  "scene": {"scene": "stack", "layers": 3},
+  "action": {"target": "block_00_1", "side": "-x", "speed": 0.01, "max_travel": 0.1, "force_limit": 2.0}
+}

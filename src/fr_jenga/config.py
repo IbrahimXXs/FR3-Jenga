@@ -1,0 +1,142 @@
+"""Experiment settings. Lengths, masses, time and force use SI units.
+
+The defaults are a reproducible *nominal* model, not a calibration of wood.
+Nonzero standard deviations explicitly opt in to seeded geometry variation.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import math
+import re
+from typing import Any
+
+
+def _positive(name: str, value: float, *, allow_zero: bool = False) -> None:
+    if not math.isfinite(value) or (value < 0 if allow_zero else value <= 0):
+        raise ValueError(f"{name} must be finite and {'nonnegative' if allow_zero else 'positive'}")
+
+
+def _vector(name: str, values: tuple[float, ...], size: int, *, positive: bool = False) -> None:
+    if len(values) != size:
+        raise ValueError(f"{name} must contain {size} values")
+    for value in values:
+        _positive(name, value, allow_zero=not positive)
+
+
+@dataclass(frozen=True)
+class SceneConfig:
+    scene: str = "single"
+    layers: int = 3
+    timestep: float = 0.001
+    seed: int = 0
+    block_dimensions: tuple[float, float, float] = (0.075, 0.025, 0.015)
+    block_mass: float = 0.015
+    spacing: float = 0.0002
+    layer_gap: float = 0.0
+    table_top: float = 0.4
+    table_half_size: tuple[float, float, float] = (0.45, 0.45, 0.025)
+    tower_xy: tuple[float, float] = (0.0, 0.0)
+    block_friction: tuple[float, float, float] = (0.4, 0.005, 0.0001)
+    table_friction: tuple[float, float, float] = (0.4, 0.005, 0.0001)
+    pusher_friction: tuple[float, float, float] = (0.3, 0.001, 0.0001)
+    contact_solref: tuple[float, float] = (0.005, 1.0)
+    contact_solimp: tuple[float, float, float] = (0.95, 0.99, 0.001)
+    contact_dimension: int = 4
+    solver_iterations: int = 100
+    solver_tolerance: float = 1e-10
+    pusher_radius: float = 0.0025
+    pusher_shaft_length: float = 0.12
+    pusher_mass: float = 0.05
+    pusher_damping: float = 0.05
+    rail_stiffness: float = 400.0  # N/m, controller spring
+    rail_damping: float = 8.0  # N s/m, controller damper
+    # Absolute standard deviations: meters, kg, meters, meters, radians.
+    dimension_std: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    mass_std: float = 0.0
+    spacing_std: float = 0.0
+    position_std: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    yaw_std: float = 0.0
+    # Per-block measurements override sampled properties. Supported keys:
+    # dimensions [L,W,H], mass, position_offset [x,y,z], yaw_offset [radians].
+    measured_blocks: dict[str, dict[str, Any]] = field(default_factory=dict)
+
+    @property
+    def num_layers(self) -> int:
+        return 18 if self.scene == "tower" else (1 if self.scene == "single" else self.layers)
+
+    def validate(self) -> None:
+        if self.scene not in {"single", "stack", "tower"}:
+            raise ValueError("scene must be 'single', 'stack', or 'tower'")
+        if isinstance(self.layers, bool) or not isinstance(self.layers, int) or self.layers < 1:
+            raise ValueError("layers must be a positive integer")
+        if isinstance(self.seed, bool) or not isinstance(self.seed, int) or self.seed < 0:
+            raise ValueError("seed must be a nonnegative integer")
+        for name in ("timestep", "block_mass", "table_top", "pusher_radius", "pusher_shaft_length", "pusher_mass", "solver_tolerance", "rail_stiffness", "rail_damping"):
+            _positive(name, getattr(self, name))
+        for name in ("spacing", "layer_gap", "mass_std", "spacing_std", "yaw_std", "pusher_damping"):
+            _positive(name, getattr(self, name), allow_zero=True)
+        for name in ("block_dimensions", "table_half_size"):
+            _vector(name, getattr(self, name), 3, positive=True)
+        for name in ("dimension_std", "position_std", "block_friction", "table_friction", "pusher_friction"):
+            _vector(name, getattr(self, name), 3)
+        _vector("contact_solref", self.contact_solref, 2, positive=True)
+        _vector("contact_solimp", self.contact_solimp, 3, positive=True)
+        if not 0 < self.contact_solimp[0] <= self.contact_solimp[1] < 1:
+            raise ValueError("contact_solimp must satisfy 0 < dmin <= dmax < 1")
+        if self.contact_solref[0] < 2 * self.timestep:
+            raise ValueError("contact_solref time constant must be at least twice timestep")
+        if len(self.tower_xy) != 2 or not all(math.isfinite(x) for x in self.tower_xy):
+            raise ValueError("tower_xy must contain two finite coordinates")
+        if self.contact_dimension not in {1, 3, 4, 6}:
+            raise ValueError("contact_dimension must be 1, 3, 4, or 6")
+        if not isinstance(self.solver_iterations, int) or self.solver_iterations < 1:
+            raise ValueError("solver_iterations must be a positive integer")
+        if self.pusher_radius * 2 >= min(self.block_dimensions[1:]):
+            raise ValueError("pusher diameter must be smaller than block width and height")
+        if self.table_half_size[2] >= self.table_top:
+            raise ValueError("table thickness must leave its center above the floor")
+        if not isinstance(self.measured_blocks, dict):
+            raise ValueError("measured_blocks must map block names to measurements")
+        for name, measured in self.measured_blocks.items():
+            if not re.fullmatch(r"block_\d{2,}_\d", name) or not isinstance(measured, dict):
+                raise ValueError("measured_blocks entries must be block names mapped to dictionaries")
+            unknown = set(measured) - {"dimensions", "mass", "position_offset", "yaw_offset"}
+            if unknown:
+                raise ValueError(f"unknown measurements for {name}: {sorted(unknown)}")
+            if "dimensions" in measured:
+                _vector(f"{name}.dimensions", measured["dimensions"], 3, positive=True)
+            if "mass" in measured:
+                _positive(f"{name}.mass", measured["mass"])
+            if "position_offset" in measured and (len(measured["position_offset"]) != 3 or not all(math.isfinite(x) for x in measured["position_offset"])):
+                raise ValueError(f"{name}.position_offset must contain three finite coordinates")
+            if "yaw_offset" in measured and not math.isfinite(measured["yaw_offset"]):
+                raise ValueError(f"{name}.yaw_offset must be finite")
+
+
+@dataclass(frozen=True)
+class ActionConfig:
+    target: str = "block_00_1"
+    side: str = "-x"
+    speed: float = 0.01
+    max_travel: float = 0.10
+    force_limit: float = 2.0
+    probe_travel: float = 0.001
+    probe_only: bool = False
+    timeout: float = 30.0
+    settle_time: float = 2.0
+    approach_gap: float = 0.003
+
+    def validate(self) -> None:
+        if not isinstance(self.target, str) or not re.fullmatch(r"block_\d{2,}_[012]", self.target):
+            raise ValueError("target must be a block name such as block_00_1")
+        if self.side not in {"-x", "+x", "-y", "+y"}:
+            raise ValueError("side must be '-x', '+x', '-y', or '+y'")
+        for name in ("speed", "max_travel", "force_limit", "timeout", "approach_gap"):
+            _positive(name, getattr(self, name))
+        for name in ("probe_travel", "settle_time"):
+            _positive(name, getattr(self, name), allow_zero=True)
+        if self.probe_travel > self.max_travel:
+            raise ValueError("probe_travel must not exceed max_travel")
+        if not isinstance(self.probe_only, bool):
+            raise ValueError("probe_only must be a boolean")

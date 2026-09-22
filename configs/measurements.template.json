@@ -1,0 +1,23 @@
+{
+  "scene": {
+    "scene": "stack",
+    "layers": 3,
+    "block_dimensions": [0.075, 0.025, 0.015],
+    "block_mass": 0.015,
+    "seed": 0,
+    "dimension_std": [0.0, 0.0, 0.0],
+    "mass_std": 0.0,
+    "spacing_std": 0.0,
+    "position_std": [0.0, 0.0, 0.0],
+    "yaw_std": 0.0,
+    "measured_blocks": {
+      "block_00_1": {
+        "dimensions": [0.075, 0.025, 0.015],
+        "mass": 0.015,
+        "position_offset": [0.0, 0.0, 0.0],
+        "yaw_offset": 0.0
+      }
+    }
+  },
+  "action": {"target": "block_00_1", "side": "-x", "probe_only": true}
+}
