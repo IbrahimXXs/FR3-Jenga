@@ -6,6 +6,7 @@ import pytest
 
 from fr_jenga.config import ActionConfig, SceneConfig
 from fr_jenga.experiment import Experiment
+from fr_jenga.feasibility import check_trajectory
 
 
 def test_fr3_attachment_initialization_and_bounded_force():
@@ -47,3 +48,23 @@ def test_fr3_contact_removes_block_through_dynamic_joint_motion():
     assert np.linalg.norm(experiment.data.site_xpos[experiment.tip_id] - experiment.start_tip) < 0.001
     with pytest.raises(ValueError, match="time zero"):
         experiment.driver.bind(experiment.data)
+
+
+def test_retargeted_robot_transits_with_joint_torques_and_no_reinitialization():
+    experiment = Experiment(SceneConfig(scene="stack"), ActionConfig(), robot=True)
+    driver, model, data = experiment.driver, experiment.model, experiment.data
+    candidate = check_trajectory(experiment.scene, data, driver,
+                                 ActionConfig(target="block_00_0", probe_only=True))
+    assert candidate.feasible
+    before = data.qpos.copy()
+    desired = candidate.approach_qpos[-1]
+    driver.command_joint(data, desired)
+    np.testing.assert_array_equal(data.qpos, before)
+    assert np.all(np.abs(data.ctrl[driver.motors]) <= model.actuator_ctrlrange[driver.motors, 1])
+    for _ in range(1500):
+        driver.command_joint(data, desired)
+        mujoco.mj_step(model, data)
+    assert np.max(np.abs(data.qpos[driver.qpos_indices] - before[driver.qpos_indices])) > .01
+    np.testing.assert_allclose(data.site_xpos[driver.site], candidate.start, atol=.0005)
+    with pytest.raises(ValueError, match="time zero"):
+        driver.bind(data)

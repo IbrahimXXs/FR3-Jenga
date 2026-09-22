@@ -26,9 +26,14 @@ def _numbers(values: Any) -> str:
 
 
 def _orientation(axis: np.ndarray) -> np.ndarray:
-    """Tool local +Z is the horizontal pushing axis; local +Y points up."""
-    z = np.asarray(axis, dtype=float)
+    """Tool local +Z follows the block; local +Y stays as upright as possible."""
+    z = np.asarray(axis, dtype=float).copy()
+    z /= np.linalg.norm(z)
     y = np.array([0.0, 0.0, 1.0])
+    y -= z * (y @ z)
+    if np.linalg.norm(y) < 1e-6:
+        raise ValueError("a vertical target cannot be approached by the horizontal pusher")
+    y /= np.linalg.norm(y)
     x = np.cross(y, z)
     return np.column_stack((x, y, z))
 
@@ -107,22 +112,23 @@ def attach_fr3(scene: Any, action: Any, menagerie_dir: str | Path | None = None)
     table_top = 0.4
     if table is not None and table.get("type", "box") == "box":
         table_top = float(table.get("pos", "0 0 0").split()[2]) + float(table.get("size").split()[2])
-    tower_xy = np.asarray(scene.pusher_start, dtype=float).copy()
-    # A lateral slot can move the start from the tower centre by one block
-    # width; anchoring to this line keeps the same reachable workspace.
-    tower_xy[2] = table_top
-    base_pos = tower_xy - 0.72 * direction
+    from .config import SceneConfig
+    config = SceneConfig(**scene.metadata["scene_config"])
+    # The mounting transform is an environment property.  Choosing another
+    # target, side, speed, or tool standoff must never relocate the robot.
+    base_pos = np.asarray(config.robot_base_position, dtype=float)
+    base_quat = np.asarray(config.robot_base_quaternion, dtype=float)
+    base_quat /= np.linalg.norm(base_quat)
     robot_base.set("pos", _numbers(base_pos))
-    yaw = np.arctan2(direction[1], direction[0])
-    robot_base.set("quat", _numbers([np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)]))
+    robot_base.set("quat", _numbers(base_quat))
     worldbody.append(robot_base)
     ET.SubElement(worldbody, "geom", name="fr3_pedestal", type="cylinder",
                   pos=_numbers([base_pos[0], base_pos[1], base_pos[2] / 2]),
                   size=_numbers([0.13, base_pos[2] / 2]), rgba="0.22 0.25 0.29 1")
     statistic = world.find("statistic")
     if statistic is not None:
-        statistic.set("center", _numbers([(base_pos[0] + scene.pusher_start[0]) / 2,
-                                         (base_pos[1] + scene.pusher_start[1]) / 2,
+        statistic.set("center", _numbers([(base_pos[0] + config.tower_xy[0]) / 2,
+                                         (base_pos[1] + config.tower_xy[1]) / 2,
                                          table_top + 0.15]))
         statistic.set("extent", "1.2")
 
@@ -140,7 +146,10 @@ def attach_fr3(scene: Any, action: Any, menagerie_dir: str | Path | None = None)
     rail.attrib.pop("gravcomp", None)
     ET.SubElement(rail, "geom", name="fr3_tool_bracket", type="capsule",
                   fromto=_numbers([0, drop, -tool_length, 0, 0, -tool_length]),
-                  size="0.004", mass="0.04", rgba="0.16 0.55 0.8 1")
+                  size="0.004", mass="0.04", rgba="0.16 0.55 0.8 1",
+                  friction=_numbers(config.effective_friction["block_tool"]))
+    from .scene import add_block_tool_pairs
+    add_block_tool_pairs(world, scene.block_names, config, tool_geom="fr3_tool_bracket")
     for attr in ("quat", "euler", "axisangle", "xyaxes", "zaxis", "childclass"):
         rail.attrib.pop(attr, None)
     # The tool deliberately inherits scene contact parameters, not the
@@ -160,6 +169,7 @@ def attach_fr3(scene: Any, action: Any, menagerie_dir: str | Path | None = None)
     model = mujoco.MjModel.from_xml_string(xml)
     metadata = copy.deepcopy(scene.metadata)
     metadata["robot"] = {"model": "Menagerie Franka FR3", "base_position_m": base_pos.tolist(),
+                         "base_quaternion_wxyz": base_quat.tolist(),
                          "controller": "bounded Cartesian impedance with joint torque motors",
                          "controller_gains": {"axial_stiffness_N_per_m": 450.0,
                                               "transverse_stiffness_N_per_m": 1100.0,
@@ -202,6 +212,61 @@ class FR3Driver:
         self._jacr = np.zeros((3, model.nv))
         self._posture = HOME.copy()
 
+    def set_action(self, start: np.ndarray, direction: np.ndarray, force_limit: float) -> None:
+        """Retarget the controller without assigning any simulator state."""
+        self.start = np.asarray(start, dtype=float).copy()
+        self.direction = np.asarray(direction, dtype=float).copy()
+        self.direction /= np.linalg.norm(self.direction)
+        self.rotation = _orientation(self.direction)
+        self.force_limit = float(force_limit)
+        self.last_effort = 0.0
+        self.last_cartesian_force[:] = 0
+        self.saturated = False
+
+    def command_joint(self, data: mujoco.MjData, desired: np.ndarray) -> None:
+        """Physically follow a checked free-space joint waypoint.
+
+        Transit is torque bounded.  The action's Cartesian contact-force
+        bound applies to ``command`` during probing, pushing and withdrawal.
+        Transit must stop on unexpected contact rather than press through it.
+        """
+        desired = np.asarray(desired, dtype=float)
+        bounds = self.model.jnt_range[self.joints]
+        if (desired.shape != (7,) or not np.all(np.isfinite(desired))
+                or np.any(desired < bounds[:, 0]) or np.any(desired > bounds[:, 1])):
+            raise ValueError("joint waypoint must contain seven in-range angles")
+        effort = 100 * (desired - data.qpos[self.qpos_indices]) - 18 * data.qvel[self.dof_indices]
+        torque = effort + data.qfrc_bias[self.dof_indices]
+        data.ctrl[self.motors] = np.clip(torque, -TORQUE_LIMITS, TORQUE_LIMITS)
+        self.last_cartesian_force[:] = 0
+        self.last_effort = 0.0
+        self.saturated = bool(np.any(np.abs(torque) > TORQUE_LIMITS))
+
+    def solve_pose(self, data: mujoco.MjData, position: np.ndarray,
+                   rotation: np.ndarray, *, iterations: int = 180) -> bool:
+        """Solve a Cartesian waypoint in caller-owned scratch data only.
+
+        Starts from that data's current robot joint pose.  The live world
+        uses this only at initialization; feasibility works on a full clone.
+        """
+        bounds = self.model.jnt_range[self.joints]
+        for _ in range(iterations):
+            mujoco.mj_forward(self.model, data)
+            ep = position - data.site_xpos[self.site]
+            er = _rotation_error(rotation, data.site_xmat[self.site].reshape(3, 3))
+            if np.linalg.norm(ep) < 2e-5 and np.linalg.norm(er) < 2e-4:
+                return True
+            jp, jr = self._jacobian(data)
+            jac = np.vstack((jp, .2 * jr))
+            error = np.r_[ep, .2 * er]
+            dq = jac.T @ np.linalg.solve(jac @ jac.T + 1e-5 * np.eye(6), error)
+            data.qpos[self.qpos_indices] = np.clip(
+                data.qpos[self.qpos_indices] + np.clip(dq, -.08, .08),
+                bounds[:, 0] + .005, bounds[:, 1] - .005)
+        mujoco.mj_forward(self.model, data)
+        return bool(np.linalg.norm(position - data.site_xpos[self.site]) < 0.0002
+                    and np.linalg.norm(_rotation_error(rotation, data.site_xmat[self.site].reshape(3, 3))) < .002)
+
     def _jacobian(self, data: mujoco.MjData):
         mujoco.mj_jacSite(self.model, data, self._jacp, self._jacr, self.site)
         return self._jacp[:, self.dof_indices], self._jacr[:, self.dof_indices]
@@ -221,7 +286,7 @@ class FR3Driver:
         collisions = []
         for contact in data.contact:
             names = [self.model.geom(int(g)).name for g in (contact.geom1, contact.geom2)]
-            if contact.dist < -1e-5 and any(name.startswith("fr3_link") for name in names):
+            if contact.dist < -1e-5 and any(name.startswith("fr3_link") or name in {"pusher_geom", "fr3_tool_bracket"} for name in names):
                 collisions.append(" / ".join(names))
         if collisions:
             raise ValueError("FR3 initial configuration intersects scene geometry: " + ", ".join(sorted(set(collisions))))

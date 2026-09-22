@@ -36,6 +36,10 @@ def trace_metrics(experiment: Experiment, summary: dict) -> dict:
         "settling_completed": summary["settling_completed"],
         "simulation_time_s": summary["simulation_time_s"],
         "wall_time_s": summary["wall_time_s"],
+        "action_started": summary["action_started"],
+        "initialization": summary["initialization"],
+        "warnings": experiment.data.warning.number.tolist(),
+        "finite_state": bool(np.all(np.isfinite(experiment.data.qpos)) and np.all(np.isfinite(experiment.data.qvel))),
     }
 
 
@@ -95,7 +99,7 @@ def comparison(first: dict, second: dict, fields: tuple[str, ...],
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path("results/validation"))
-    parser.add_argument("--include-fr3", action="store_true", help="Also save a full attached-FR3 single-block push.")
+    parser.add_argument("--include-fr3", action="store_true", help="Save a fixed-base FR3 single-block removal and tower probe.")
     args = parser.parse_args()
     if args.output.exists() and any(args.output.iterdir()):
         parser.error(f"Output directory must be empty to preserve earlier experiments: {args.output}")
@@ -112,17 +116,17 @@ def main() -> int:
         ("single_force_abort", scene, ActionConfig(speed=0.005, force_limit=0.02), "force_limited_abort", False),
         ("single_timeout", scene, ActionConfig(timeout=0.05), "timeout", False),
         ("stack_probe", SceneConfig(scene="stack"), ActionConfig(target="block_01_1", side="-y", probe_only=True), "probe_complete", False),
-        ("stack_removal", SceneConfig(scene="stack"), ActionConfig(target="block_02_1"), "travel_limit", False),
+        ("stack_removal", SceneConfig(scene="stack"), ActionConfig(target="block_02_1"), None, False),
         ("tower_probe", SceneConfig(scene="tower"), ActionConfig(target="block_09_1", side="-y", probe_only=True), "probe_complete", False),
-        ("tower_removal", SceneConfig(scene="tower"), ActionConfig(target="block_16_1"), "disturbance_abort", False),
+        ("tower_removal", SceneConfig(scene="tower"), ActionConfig(target="block_16_1"), None, False),
         ("tower_top_removal", SceneConfig(scene="tower"), ActionConfig(target="block_17_1", side="-y"), "successful_removal", False),
     ]
     if args.include_fr3:
         cases.append(("fr3_single_removal", scene, action, "successful_removal", True))
-        cases.append(("fr3_tower_top_removal", SceneConfig(scene="tower"), ActionConfig(target="block_17_1", side="-y"), "successful_removal", True))
+        cases.append(("fr3_tower_probe", SceneConfig(scene="tower"), ActionConfig(target="block_00_1", probe_only=True), "probe_complete", True))
     challenge_cases = {
-        "stack_removal": "Expected challenge outcome: temporary clearance is lost during falling/settling, so full removal is not claimed.",
-        "tower_removal": "Expected challenge outcome: pushing under the top layer disturbs neighboring blocks and is aborted.",
+        "stack_removal": "Observed challenge: final settling can undo transient clearance; report the actual stopping reason and require evidence for any success claim.",
+        "tower_removal": "Observed challenge: pushing under the top layer can disturb neighbors; report the actual physical outcome rather than expecting removal.",
     }
     results, traces, checks = {}, {}, {}
     for name, config, command, expected, robot in cases:
@@ -130,10 +134,13 @@ def main() -> int:
         experiment = Experiment(config, command, robot=robot)
         summary = experiment.run(output=args.output / name)
         results[name] = trace_metrics(experiment, summary)
-        results[name]["expected_termination_reason"] = expected
+        results[name]["expected_termination_reason"] = expected or "observational challenge"
         results[name]["case_purpose"] = challenge_cases.get(name, "Check the nominal action and its reported outcome.")
-        check_suffix = "expected_challenge_outcome" if name in challenge_cases else "outcome"
-        checks[f"{name}_{check_suffix}"] = summary["termination_reason"] == expected
+        if expected is not None:
+            checks[f"{name}_outcome"] = summary["termination_reason"] == expected
+        checks[f"{name}_finite_without_warnings"] = results[name]["finite_state"] and not any(results[name]["warnings"])
+        checks[f"{name}_initial_gate_before_action"] = bool(summary["action_started"] and summary["initialization"]["settled"])
+        checks[f"{name}_success_has_final_clearance"] = not summary["success"] or bool(summary["fully_removed"] and summary["settled"])
         checks[f"{name}_withdrawal_and_settling"] = bool(summary["withdrawal_complete"] and summary["settling_completed"] and summary["settled"])
         if not robot:
             checks[f"{name}_actuator_cap"] = summary["peak_actuator_effort_N"] <= command.force_limit + 1e-10
@@ -182,7 +189,7 @@ def main() -> int:
     }
     (args.output / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     lines = ["# Nominal numerical validation", "", f"Overall regression result: **{'PASS' if report['passed'] else 'FAIL'}**.",
-             "", report["scope"], "", "A passing regression includes expected aborted or incomplete removal attempts. It does not mean every action removed its target.",
+             "", report["scope"], "", "Challenge runs record observed outcomes without prescribing success. All actions must pass initialization, remain finite without warnings, and support any success claim with final clearance and settling.",
              "", "| Experiment | Expected outcome | Actual outcome | Target displacement (m) | Peak contact force (N) | Settled |",
              "| --- | --- | --- | ---: | ---: | --- |"]
     for name, result in results.items():

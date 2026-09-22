@@ -1,0 +1,34 @@
+{
+  "robot": true,
+  "scene": {
+    "scene": "stack",
+    "layers": 3,
+    "tower_xy": [0.0, 0.0],
+    "tower_yaw": 0.0,
+    "table_top": 0.4,
+    "robot_base_position": [-0.7605, 0.0, 0.4],
+    "robot_base_quaternion": [1.0, 0.0, 0.0, 0.0],
+    "block_block_friction": [0.4, 0.005, 0.0001],
+    "block_table_friction": [0.4, 0.005, 0.0001],
+    "block_tool_friction": [0.3, 0.001, 0.0001],
+    "contact_dimension": 4,
+    "initial_settle_min_time": 0.2,
+    "initial_settle_max_time": 5.0,
+    "initial_settle_window": 0.25,
+    "initial_linear_speed": 0.001,
+    "initial_angular_speed": 0.01,
+    "initial_position_tolerance": 0.00005,
+    "initial_rotation_tolerance": 0.001
+  },
+  "action": {
+    "target": "block_00_1",
+    "side": "-x",
+    "speed": 0.005,
+    "max_travel": 0.1,
+    "force_limit": 2.0,
+    "probe_travel": 0.001,
+    "probe_only": true,
+    "timeout": 30.0,
+    "settle_time": 2.0
+  }
+}

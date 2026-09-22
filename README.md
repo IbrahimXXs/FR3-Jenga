@@ -19,6 +19,7 @@ fr-jenga run --scene single --max-travel 0.02
 fr-jenga run --config configs/stack.json --viewer
 fr-jenga run --config configs/tower.json --probe-only --viewer
 fr-jenga run --config configs/fr3.json --viewer
+fr-jenga episode --config configs/episode.json
 ```
 
 Omit `--viewer` for faster headless simulation. Each run creates a fresh timestamped
@@ -48,11 +49,14 @@ The single-block fixture uses `block_00_1`. Orange marks the target; blue is the
 All settings and logs use meters, kilograms, seconds, newtons, and radians.
 Defaults are 0.075 × 0.025 × 0.015 m, 0.015 kg per block, and 0.0002 m lateral gaps.
 The table top is at world z = 0.4 m. Nominal geometry has no randomized variation.
+`tower_xy` and `tower_yaw` configure the fixed assembly pose. The FR3's fixed
+`robot_base_position` and `robot_base_quaternion` are independent world-frame
+settings; choosing another target, slot, or face never relocates its base.
 
 | Action setting | Meaning |
 | --- | --- |
 | `target` | Block name, e.g. `block_08_1` |
-| `side` | Approached face: `-x` pushes toward +x, `+y` toward -y |
+| `side` | Nominal tower-local face; with zero tower yaw, `-x` pushes toward +x |
 | `speed` | Reference speed in m/s |
 | `max_travel` | Maximum commanded forward tool travel after first contact, in m |
 | `force_limit` | Bounded actuator/Cartesian force command in N |
@@ -68,12 +72,74 @@ layers y faces. Only longitudinal end-face pushing is implemented. Defaults use
 ```bash
 fr-jenga run --scene single --probe-only --speed 0.002 --force-limit 0.2 --timeout 90
 fr-jenga run --scene stack --layers 4 --target block_01_1 --side=-y --probe-only
-fr-jenga run --scene tower --robot --target block_17_1 --side=-y
+fr-jenga run --config configs/fixed-world.json --viewer
 ```
 
 These are simulation settings, not real-robot operating limits. Arbitrary targets
 need not remove successfully: contact can drag adjacent layers, hit the force
 limit, or destabilize the stack. This environment records those outcomes.
+
+## Persistent episodes
+
+`World` owns one model and one simulator state. `Experiment` remains the recorder
+for a single action. Only `World.reset()` constructs and settles an assembly;
+executing a new primitive never rebuilds it or restores an earlier state.
+
+```python
+from fr_jenga.config import ActionConfig, SceneConfig
+from fr_jenga.world import World, Primitive
+
+world = World(robot=True)
+initialization = world.reset(SceneConfig(scene="stack"))
+assert initialization["accepted"]
+
+candidates = world.valid_candidates(
+    ActionConfig(probe_only=True), targets=["block_00_0", "block_00_1"]
+)
+world.execute(Primitive("probe", ActionConfig(target="block_00_0")))
+measurements = world.observe()
+post_probe = world.save_state()
+world.execute(Primitive("withdraw"))
+world.execute(Primitive("probe", ActionConfig(target="block_00_1")))
+# The first probe's block displacement remains in this same world.
+```
+
+| Operation | Behavior |
+| --- | --- |
+| `reset(scene_config)` | Build one fixed world, initialize the robot once, and require a stable tower |
+| `observe(visible_blocks=...)` | Return copied pose/encoder/tool-force measurements, with an explicitly idealized sensor model |
+| `execute(Primitive("probe", action))` | Approach and probe, then hold at the probe endpoint |
+| `execute(Primitive("push", action))` | Approach, probe, push, withdraw, and settle |
+| `execute(Primitive("withdraw"))` | Withdraw using the previous tool frame and controller context, then settle |
+| `save_state()` / `restore_state(state)` | Explicit controlled-comparison snapshots, between primitives |
+| `valid_candidates(template, targets=...)` | List remaining blocks and feasible end-face approaches without changing physics |
+
+For compatibility, `execute(ActionConfig(...))` runs the complete old action
+including withdrawal. A new push currently returns physically to the target's
+updated standoff before approaching again; it does not rewind the tower or the
+tool. Removed blocks remain physical bodies but are excluded from future target
+selection and remaining-tower collapse tests.
+
+Snapshots contain MuJoCo's full `mjSTATE_INTEGRATION` inputs, including controls,
+warm-start, activation/history and applied forces, plus controller state, action
+context, actuator limits, diagnostics, remaining targets and episode history.
+They are in-memory checkpoints for the same reset/model. Pose playback files are
+not continuation snapshots. `restore_state(post_probe)` is an explicit alternative-
+action comparison operation; ordinary executed episodes never call it automatically.
+No mid-primitive pause/resume or portable checkpoint file format is implemented.
+
+The FR3 feasibility filter checks a sampled joint approach, the requested contact
+stroke, and withdrawal using copied simulator data. It rejects unreachable poses,
+joint limits, and unintended robot/tool collisions; only the shaft's intended
+target contact is allowed during the stroke. Checked transits are executed through
+dynamic torque control. The filter uses current block poses, so it is conservative
+and does not certify continuous collision freedom or predict post-contact geometry.
+Execution also monitors unexpected robot/tool contact. The one-axis rail remains
+a fixed fixture: its candidate set excludes other slots, layers, and opposite faces.
+
+Run the explicit two-target FR3 sequence from the example with
+`fr-jenga episode --config configs/episode.json`. It saves initialization evidence,
+per-primitive traces and an episode summary. No planner or candidate ranking is added.
 
 ## Contact and completion
 
@@ -83,6 +149,23 @@ force-bounded motor. A configurable spring/damper controller supplies compliance
 blocks, welded targets, motion scripts on blocks, or kinematic collision tools.
 The FR3 mode replaces the rail with seven torque-controlled robot joints; see
 [the FR3 assumptions and controller](docs/fr3.md).
+
+Contact pairs explicitly define `block_block_friction`, `block_table_friction`
+and `block_tool_friction`; changing a pair cannot be masked by another material's
+larger geometry coefficient. The tool default is therefore actually 0.3 against
+blocks, even when block–block sliding friction is 0.4. Each triple is sliding,
+torsional and rolling friction. Default contact dimension 4 activates sliding
+and torsional friction; rolling requires dimension 6. Legacy `block_friction`,
+`table_friction` and `pusher_friction` aliases map to those effective pairs.
+See [contact parameters and physical sensitivity tests](docs/contact_parameters.md).
+
+Initial settling requires every block to remain below velocity and pose-change
+thresholds over a continuous 0.25 s window, with a 5 s maximum wait. Defaults are
+1 mm/s linear speed, 0.01 rad/s angular speed, 0.05 mm position change and 0.001 rad
+orientation change. The baseline is accepted only after this gate passes, and
+settling motion is kept separate from action peaks. Rejected assemblies never
+enter approach and are recorded as `initialization_rejected`; numerical problems
+during settling retain `termination_phase="initialization"`.
 
 The sequence is initial settling → approach → physical contact detection → short
 probe → continued push → withdrawal → settling. Contact resistance comes from
@@ -109,6 +192,10 @@ again after withdrawal and settling. A 20 mm protrusion is a partial push.
 | `travel_limit` | Maximum commanded travel reached before full clearance |
 | `disturbance_abort` | A non-target block translates horizontally >25 mm |
 | `no_contact` | Approach search ends without target contact |
+| `initialization_rejected` | Assembly is unstable, collapsed, or initially nonfinite; no action starts |
+| `trajectory_rejected` | Candidate approach, stroke, or withdrawal is unreachable or colliding |
+| `collision_abort` | Unexpected robot/tool contact detected during physical execution |
+| `withdrawal_complete` | Explicit withdrawal primitive finishes |
 
 Motion thresholds use the settled baseline; the target is excluded from collapse
 and disturbance tests. Final settling requires each block's linear speed <0.01 m/s
@@ -159,13 +246,15 @@ Friction, contact compliance, timestep, and solver settings are configurable.
 ```bash
 pytest -q
 python scripts/validate.py --output results/new-validation --include-fr3
+python scripts/validate_world.py --output results/new-world-validation
 ```
 
 The tests include collision-disabled negative controls, repeatable force/motion,
 all stopping categories, full removal, stable tower settling, and physical FR3
 motion. The validation runner saves representative traces and a 1 ms / 0.5 ms
 timestep comparison. See [validation notes](docs/validation.md) and the generated
-report under `results/validation/`. Numerical repeatability alone does not establish
+reports under `results/validation-v2/` and `results/world-validation/`. The older
+`results/validation/` records the previous experiment implementation. Numerical repeatability alone does not establish
 real-world force accuracy or contact-force convergence.
 
 The implementation follows the contact-first scope in your request. The attached

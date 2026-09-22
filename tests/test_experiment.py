@@ -80,6 +80,11 @@ def test_target_motion_follows_physical_contact(full_run) -> None:
     control = Experiment(SceneConfig(), ActionConfig(probe_only=True, timeout=2))
     control.model.geom_contype[control.pusher_gid] = 0
     control.model.geom_conaffinity[control.pusher_gid] = 0
+    # Explicit pairs override geom masks; deactivate those pairs as well.
+    for pair in range(control.model.npair):
+        if control.pusher_gid in (control.model.pair_geom1[pair], control.model.pair_geom2[pair]):
+            # A negative margin excludes the entire reachable contact stroke.
+            control.model.pair_margin[pair] = -1.0
     uncontacted = control.run()
     assert uncontacted["contact_time_s"] is None
     assert uncontacted["peak_contact_force_N"] == 0
@@ -161,10 +166,12 @@ def test_timeout_is_distinct_from_success_and_still_settles() -> None:
     assert summary["withdrawal_complete"] and summary["settling_completed"]
 
 
-def test_unstable_assembly_reports_collapse() -> None:
+def test_unstable_assembly_is_rejected_before_action() -> None:
     scene = SceneConfig(scene="stack", measured_blocks={"block_02_0": {"position_offset": [0.08, 0, 0]}})
     summary = Experiment(scene, ActionConfig(probe_only=True)).run()
-    assert summary["termination_reason"] == "collapse"
+    assert summary["termination_reason"] == "initialization_rejected"
+    assert summary["termination_phase"] == "initialization"
+    assert not summary["action_started"]
     assert not summary["success"]
 
 
@@ -175,10 +182,10 @@ def test_nonfinite_velocity_reports_numerical_failure(tmp_path, monkeypatch) -> 
     experiment = Experiment(SceneConfig(), ActionConfig(probe_only=True))
     experiment.data.qvel[0] = np.nan
     summary = experiment.run()
-    assert summary["termination_reason"] == "numerical_failure"
+    assert summary["termination_reason"] == "initialization_rejected"
     assert not summary["success"]
     assert not summary["settling_completed"]
-    assert "mjWARN_BADQVEL" in summary["termination_detail"]
+    assert summary["termination_detail"] == "nonfinite_initial_state"
 
 
 def test_saved_artifacts_capture_trace_state_settings_and_provenance(full_run) -> None:

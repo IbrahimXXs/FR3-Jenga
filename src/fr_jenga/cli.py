@@ -36,6 +36,9 @@ def _parser():
     run.add_argument("--robot", action="store_true", default=None, help="Attach tool to dynamic Menagerie FR3")
     run.add_argument("--viewer", action="store_true", help="Open live MuJoCo desktop viewer")
     run.add_argument("--output", type=Path, help="Fresh output directory; defaults to timestamped results/")
+    episode = commands.add_parser("episode", help="Execute an explicit primitive sequence in one persistent world")
+    episode.add_argument("--config", type=Path, required=True, help="JSON containing scene, robot, and primitives")
+    episode.add_argument("--output", type=Path, help="Fresh episode artifact directory")
     replay = commands.add_parser("replay", help="View logged poses; this is playback, not a new experiment")
     replay.add_argument("directory", type=Path)
     replay.add_argument("--speed", type=float, default=1.0)
@@ -67,6 +70,35 @@ def main(argv=None):
     parser = _parser()
     args = parser.parse_args(argv)
     try:
+        if args.command == "episode":
+            from .world import World, Primitive
+            settings = json.loads(args.config.read_text())
+            unknown = set(settings) - {"scene", "robot", "primitives"}
+            if unknown or not isinstance(settings.get("primitives"), list):
+                raise ValueError("Episode config requires primitives list and only scene/robot/primitives sections")
+            primitives = []
+            for entry in settings["primitives"]:
+                if set(entry) - {"kind", "action"}:
+                    raise ValueError("Each primitive accepts kind and optional action")
+                primitives.append(Primitive(entry["kind"], ActionConfig(**entry["action"]) if "action" in entry else None))
+            output = args.output or Path("results") / ("episode-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
+            if output.exists() and any(output.iterdir()):
+                raise FileExistsError(f"Episode artifacts already exist in {output}")
+            output.mkdir(parents=True, exist_ok=True)
+            world = World(robot=settings.get("robot", True))
+            initialization = world.reset(SceneConfig(**settings.get("scene", {})))
+            (output / "initialization.json").write_text(json.dumps(initialization, indent=2) + "\n")
+            if initialization["accepted"]:
+                for index, primitive in enumerate(primitives):
+                    result = world.execute(primitive, output=output / f"{index:02d}-{primitive.kind}")
+                    print(f"{index:02d} {primitive.kind}: {result['termination_reason']}")
+                    if world.status != "ready":
+                        break
+            (output / "episode.json").write_text(json.dumps({"status": world.status,
+                "initialization": initialization, "actions": world.history,
+                "remaining_blocks": sorted(world.remaining_blocks)}, indent=2) + "\n")
+            print(f"Artifacts: {output.resolve()}")
+            return 0 if world.status == "ready" else 2
         if args.command == "run":
             settings = json.loads(args.config.read_text()) if args.config else {}
             unknown = set(settings) - {"scene", "action", "robot"}

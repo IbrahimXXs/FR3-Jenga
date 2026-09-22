@@ -37,9 +37,19 @@ class SceneConfig:
     table_top: float = 0.4
     table_half_size: tuple[float, float, float] = (0.45, 0.45, 0.025)
     tower_xy: tuple[float, float] = (0.0, 0.0)
-    block_friction: tuple[float, float, float] = (0.4, 0.005, 0.0001)
-    table_friction: tuple[float, float, float] = (0.4, 0.005, 0.0001)
-    pusher_friction: tuple[float, float, float] = (0.3, 0.001, 0.0001)
+    tower_yaw: float = 0.0
+    robot_base_position: tuple[float, float, float] = (-0.7605, 0.0, 0.4)
+    robot_base_quaternion: tuple[float, float, float, float] = (1.0, 0.0, 0.0, 0.0)
+    # Effective pair coefficients: sliding, torsional, rolling. Explicit MJCF
+    # contact pairs prevent geom-wise max mixing from masking a parameter.
+    block_block_friction: tuple[float, float, float] = (0.4, 0.005, 0.0001)
+    block_table_friction: tuple[float, float, float] = (0.4, 0.005, 0.0001)
+    block_tool_friction: tuple[float, float, float] = (0.3, 0.001, 0.0001)
+    # Compatibility aliases for existing JSON/configs, with pair semantics.
+    # Prefer the explicit names above; contradictory values are rejected.
+    block_friction: tuple[float, float, float] | None = None
+    table_friction: tuple[float, float, float] | None = None
+    pusher_friction: tuple[float, float, float] | None = None
     contact_solref: tuple[float, float] = (0.005, 1.0)
     contact_solimp: tuple[float, float, float] = (0.95, 0.99, 0.001)
     contact_dimension: int = 4
@@ -51,6 +61,13 @@ class SceneConfig:
     pusher_damping: float = 0.05
     rail_stiffness: float = 400.0  # N/m, controller spring
     rail_damping: float = 8.0  # N s/m, controller damper
+    initial_settle_min_time: float = 0.2
+    initial_settle_max_time: float = 5.0
+    initial_settle_window: float = 0.25
+    initial_linear_speed: float = 0.001
+    initial_angular_speed: float = 0.01
+    initial_position_tolerance: float = 0.00005
+    initial_rotation_tolerance: float = 0.001
     # Absolute standard deviations: meters, kg, meters, meters, radians.
     dimension_std: tuple[float, float, float] = (0.0, 0.0, 0.0)
     mass_std: float = 0.0
@@ -65,6 +82,15 @@ class SceneConfig:
     def num_layers(self) -> int:
         return 18 if self.scene == "tower" else (1 if self.scene == "single" else self.layers)
 
+    @property
+    def effective_friction(self) -> dict[str, tuple[float, float, float]]:
+        """Return pair settings, resolving legacy field names explicitly."""
+        return {
+            "block_block": tuple(self.block_friction if self.block_friction is not None else self.block_block_friction),
+            "block_table": tuple(self.table_friction if self.table_friction is not None else self.block_table_friction),
+            "block_tool": tuple(self.pusher_friction if self.pusher_friction is not None else self.block_tool_friction),
+        }
+
     def validate(self) -> None:
         if self.scene not in {"single", "stack", "tower"}:
             raise ValueError("scene must be 'single', 'stack', or 'tower'")
@@ -76,10 +102,26 @@ class SceneConfig:
             _positive(name, getattr(self, name))
         for name in ("spacing", "layer_gap", "mass_std", "spacing_std", "yaw_std", "pusher_damping"):
             _positive(name, getattr(self, name), allow_zero=True)
+        _positive("initial_settle_min_time", self.initial_settle_min_time, allow_zero=True)
+        for name in ("initial_settle_max_time", "initial_settle_window", "initial_linear_speed", "initial_angular_speed", "initial_position_tolerance", "initial_rotation_tolerance"):
+            _positive(name, getattr(self, name))
+        if self.initial_settle_max_time < max(self.initial_settle_min_time, self.initial_settle_window):
+            raise ValueError("initial_settle_max_time must cover both the minimum time and stability window")
         for name in ("block_dimensions", "table_half_size"):
             _vector(name, getattr(self, name), 3, positive=True)
-        for name in ("dimension_std", "position_std", "block_friction", "table_friction", "pusher_friction"):
+        for name in ("dimension_std", "position_std", "block_block_friction", "block_table_friction", "block_tool_friction"):
             _vector(name, getattr(self, name), 3)
+        for alias, canonical, default in (
+            ("block_friction", "block_block_friction", (0.4, 0.005, 0.0001)),
+            ("table_friction", "block_table_friction", (0.4, 0.005, 0.0001)),
+            ("pusher_friction", "block_tool_friction", (0.3, 0.001, 0.0001)),
+        ):
+            value = getattr(self, alias)
+            if value is not None:
+                _vector(alias, value, 3)
+                explicit = tuple(getattr(self, canonical))
+                if explicit != default and explicit != tuple(value):
+                    raise ValueError(f"{alias} conflicts with {canonical}; use the explicit pair setting")
         _vector("contact_solref", self.contact_solref, 2, positive=True)
         _vector("contact_solimp", self.contact_solimp, 3, positive=True)
         if not 0 < self.contact_solimp[0] <= self.contact_solimp[1] < 1:
@@ -88,6 +130,14 @@ class SceneConfig:
             raise ValueError("contact_solref time constant must be at least twice timestep")
         if len(self.tower_xy) != 2 or not all(math.isfinite(x) for x in self.tower_xy):
             raise ValueError("tower_xy must contain two finite coordinates")
+        if not math.isfinite(self.tower_yaw):
+            raise ValueError("tower_yaw must be finite")
+        if len(self.robot_base_position) != 3 or not all(math.isfinite(x) for x in self.robot_base_position):
+            raise ValueError("robot_base_position must contain three finite coordinates")
+        if len(self.robot_base_quaternion) != 4 or not all(math.isfinite(x) for x in self.robot_base_quaternion):
+            raise ValueError("robot_base_quaternion must contain four finite values")
+        if not math.isclose(sum(x * x for x in self.robot_base_quaternion), 1.0, abs_tol=1e-6):
+            raise ValueError("robot_base_quaternion must be a unit quaternion in w,x,y,z order")
         if self.contact_dimension not in {1, 3, 4, 6}:
             raise ValueError("contact_dimension must be 1, 3, 4, or 6")
         if not isinstance(self.solver_iterations, int) or self.solver_iterations < 1:

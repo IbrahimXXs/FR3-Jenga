@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import csv
-from dataclasses import asdict
+from dataclasses import asdict, replace
 import hashlib
 import json
 from pathlib import Path
@@ -17,6 +17,7 @@ import numpy as np
 
 from .config import ActionConfig, SceneConfig
 from .scene import build_scene
+from .stability import StabilityGate
 
 
 class RailDriver:
@@ -30,12 +31,13 @@ class RailDriver:
         self.aid = model.actuator("pusher_motor").id
         self.last_effort = 0.0
         self.saturated = False
+        self.start_offset = 0.0
 
     def bind(self, data):
         pass
 
     def command(self, data, reference_distance, reference_speed=0.0):
-        demand = self.stiffness * (reference_distance - data.qpos[self.qadr])
+        demand = self.stiffness * (self.start_offset + reference_distance - data.qpos[self.qadr])
         demand += self.damping * (reference_speed - data.qvel[self.vadr])
         self.saturated = abs(demand) >= self.action.force_limit
         self.last_effort = float(np.clip(demand, -self.action.force_limit, self.action.force_limit))
@@ -55,11 +57,41 @@ class Experiment:
         self.data = mujoco.MjData(self.model)
         self.driver.bind(self.data)
         mujoco.mj_forward(self.model, self.data)
+        self._skip_initial_settle = False
+        self._prechecked = False
+        self._withdraw_after = True
+        self._withdraw_only = False
+        self._initial_reference = 0.0
+        self.initialization_report = None
+        self._initialize_tracking()
+
+    @classmethod
+    def from_world(cls, world, action, start, direction, *, withdraw_after=True,
+                   withdraw_only=False, reference=0.0):
+        """An action recorder sharing the live world; never compile or reset it."""
+        self = cls.__new__(cls)
+        self.scene_config, self.action, self.robot = world.scene_config, action, world.robot
+        self.scene = replace(world.scene, target_name=action.target,
+                             pusher_start=np.array(start, copy=True), direction=np.array(direction, copy=True))
+        self.model, self.data, self.driver = world.model, world.data, world.driver
+        self._skip_initial_settle = True
+        self._prechecked = True
+        self._withdraw_after, self._withdraw_only = withdraw_after, withdraw_only
+        self._initial_reference = reference
+        self.initialization_report = world.initialization_report
+        self._initialize_tracking(remaining=world.remaining_blocks)
+        if not self.other.any():
+            self.exit_boundary = world.initial_exit_boundary(self.direction)
+        return self
+
+    def _initialize_tracking(self, remaining=None):
         self.names = list(self.scene.block_names)
         self.bids = np.array([self.model.body(n).id for n in self.names])
         self.gids = np.array([self.model.geom(n + "_geom").id for n in self.names])
         self.target_idx = self.names.index(self.scene.target_name)
         self.other = np.arange(len(self.names)) != self.target_idx
+        if remaining is not None:
+            self.other &= np.array([name in remaining for name in self.names])
         self.target_gid = int(self.gids[self.target_idx])
         self.pusher_gid = self.model.geom("pusher_geom").id
         self.pusher_gids = set(np.flatnonzero(self.model.geom_bodyid == self.model.body("pusher").id).tolist())
@@ -72,7 +104,7 @@ class Experiment:
         self.states: list[tuple] = []
         self.events: list[dict] = []
         self.stage = "initial_settle"
-        self.reference = 0.0
+        self.reference = self._initial_reference
         self.contact_position: float | None = None
         self.contact_time: float | None = None
         self.peak_force = 0.0
@@ -88,6 +120,43 @@ class Experiment:
         self._target_neighbor_contact = False
         self._numerical_detail = ""
         self._set_exit_boundary()
+
+    def settle_initial(self):
+        """Hold the tool until every block passes a sustained stability gate."""
+        gate = StabilityGate(self.model, self.names, self.scene_config)
+        self._transition("initial_settle")
+        ready = gate.update(self.data)
+        reason, detail = None, ""
+        while not ready:
+            if not gate.report()["finite"]:
+                reason, detail = "initialization_rejected", "nonfinite_initial_state"
+                break
+            if gate.timed_out:
+                reason, detail = "initialization_rejected", "unstable_initial_assembly"
+                break
+            if not self._step():
+                reason, detail = "numerical_failure", self._numerical_detail
+                break
+            delta = self.data.xpos[self.bids] - self.initial_positions
+            tilted = self.data.xmat[self.bids, 8] < np.cos(np.deg2rad(25))
+            dropped = delta[:, 2] < -np.maximum(0.008, 1.2 * self.model.geom_size[self.gids, 2])
+            if np.any(tilted | dropped):
+                reason, detail = "initialization_rejected", "collapsed_initial_assembly"
+                break
+            ready = gate.update(self.data)
+        self.initial_settling_motion = float(np.max(np.linalg.norm(
+            self.data.xpos[self.bids] - self.initial_positions, axis=1)))
+        self.initialization_report = {**gate.report(), "accepted": bool(ready),
+                                      "reason": detail or "settled", "termination_reason": reason,
+                                      "time_s": float(self.data.time),
+                                      "initial_settling_motion_m": self.initial_settling_motion}
+        if ready:
+            self.baseline = self.data.xpos[self.bids].copy()
+            self._set_exit_boundary()
+            # Initial settling has its own measurements; it must not inflate
+            # disturbance or force attributed to the subsequent action.
+            self.peak_neighbor_motion = self.peak_force = self.peak_effort = self.peak_command_force = 0.0
+        return reason, detail
 
     def _set_exit_boundary(self):
         # Freeze a geometric extraction gate after settling; in the single-block
@@ -245,25 +314,24 @@ class Experiment:
     def _run(self, output):
         a, dt = self.action, self.model.opt.timestep
         self._wall_start, self._sim_start = time.monotonic(), self.data.time
-        self._transition("initial_settle")
         reason, detail = None, ""
-        initial_duration = getattr(self.scene_config, "initial_settle", 1.0)
-        while self.data.time < initial_duration - dt / 2:
-            if not self._step():
-                reason, detail = "numerical_failure", self._numerical_detail
-                break
-            if self._collapsed():
-                reason, detail = "collapse", "Unstable initial assembly during settling"
-                break
-        self.initial_settling_motion = float(np.max(np.linalg.norm(
-            self.data.xpos[self.bids] - self.initial_positions, axis=1)))
-        self.baseline = self.data.xpos[self.bids].copy()
-        self._set_exit_boundary()
+        if not self._skip_initial_settle:
+            reason, detail = self.settle_initial()
+        else:
+            self.initial_settling_motion = self.initialization_report["initial_settling_motion_m"]
+        if reason is None and self.robot and not self._prechecked:
+            from .feasibility import check_trajectory
+            check = check_trajectory(self.scene, self.data, self.driver, a)
+            if not check.feasible:
+                reason, detail = "trajectory_rejected", f"{check.stage}: {check.reason}"
+        action_started = reason is None
         active_start = self.data.time
         force_duration = 0.0
         bound_since = None
         probe_end = None
-        if reason is None:
+        if self._withdraw_only and reason is None:
+            reason, detail = "withdrawal_complete", "Explicit withdrawal primitive"
+        elif reason is None:
             self._transition("approach")
         while reason is None:
             if self.data.time - active_start >= a.timeout:
@@ -278,6 +346,12 @@ class Experiment:
             if not self._step(commanded_speed):
                 reason, detail = "numerical_failure", self._numerical_detail
                 break
+            if self.robot:
+                from .feasibility import unexpected_collisions
+                collisions = unexpected_collisions(self.model, self.data, a.target, allow_target_contact=True)
+                if collisions:
+                    reason, detail = "collision_abort", "; ".join(collisions)
+                    break
             if self._collapsed():
                 reason, detail = "collapse", "Non-target block exceeded drop or tilt threshold"
                 break
@@ -321,10 +395,10 @@ class Experiment:
             else:
                 bound_since = None
 
-        action_reason = reason
+        action_reason = reason if action_started else None
         withdrawal_complete = False
         settle_completed = False
-        if reason != "numerical_failure":
+        if action_started and reason != "numerical_failure" and self._withdraw_after:
             self._transition("withdraw", reason)
             withdraw_start = self.data.time
             withdraw_budget = max(2.0, abs(self.reference) / a.speed + 2.0)
@@ -336,13 +410,18 @@ class Experiment:
                     break
                 if self._collapsed():
                     reason, detail = "collapse", "Tower collapsed during withdrawal"
+                elif self.robot:
+                    from .feasibility import unexpected_collisions
+                    collisions = unexpected_collisions(self.model, self.data, a.target, allow_target_contact=True)
+                    if collisions:
+                        reason, detail = "collision_abort", "Withdrawal: " + "; ".join(collisions)
                 tool_position = float((self.data.site_xpos[self.tip_id] - self.start_tip) @ self.direction)
                 if self.reference <= 0 and abs(tool_position) < 0.0005:
                     withdrawal_complete = True
                     break
             if not withdrawal_complete and reason not in ("collapse", "numerical_failure"):
                 reason, detail = "timeout", "Withdrawal failed to return to starting position"
-        if reason != "numerical_failure":
+        if action_started and reason != "numerical_failure" and self._withdraw_after:
             self._transition("settle")
             settle_start = self.data.time
             while self.data.time - settle_start < a.settle_time - dt / 2:
@@ -372,6 +451,9 @@ class Experiment:
         result = {
             "termination_reason": reason, "termination_detail": detail,
             "action_termination_reason": action_reason,
+            "action_started": action_started,
+            "termination_phase": "action" if action_started else "initialization" if reason != "trajectory_rejected" else "feasibility",
+            "initialization": self.initialization_report,
             "success": reason == "successful_removal", "fully_removed": removed,
             "settled": settled, "settling_completed": settle_completed,
             "withdrawal_complete": withdrawal_complete,
@@ -439,7 +521,7 @@ class Experiment:
                     "rail_controller": {"stiffness_N_per_m": self.scene_config.rail_stiffness,
                                         "damping_N_s_per_m": self.scene_config.rail_damping},
                     "force_abort_dwell_s": 0.05, "reference_bound_dwell_s": 0.25,
-                    "removal_clearance_m": 0.002, "initial_settle_s": 1.0,
+                    "removal_clearance_m": 0.002, "initialization": self.initialization_report,
                     "collapse_definition": "Any non-target block: drop > max(8 mm, 0.6 height) or tilt >25 deg relative to settled baseline.",
                     "disturbance_abort_definition": "Non-target horizontal translation >25 mm; recorded separately from collapse.",
                     "settled_definition": "All blocks' final linear speed <0.01 m/s and angular speed <0.2 rad/s."}

@@ -1,0 +1,17 @@
+{
+  "robot": true,
+  "scene": {
+    "scene": "stack",
+    "layers": 3,
+    "tower_xy": [0.0, 0.0],
+    "tower_yaw": 0.0,
+    "robot_base_position": [-0.7605, 0.0, 0.4],
+    "robot_base_quaternion": [1.0, 0.0, 0.0, 0.0]
+  },
+  "primitives": [
+    {"kind": "probe", "action": {"target": "block_00_0", "side": "-x"}},
+    {"kind": "withdraw"},
+    {"kind": "probe", "action": {"target": "block_00_1", "side": "-x"}},
+    {"kind": "withdraw"}
+  ]
+}
