@@ -123,6 +123,7 @@ selection and remaining-tower collapse tests.
 Snapshots contain MuJoCo's full `mjSTATE_INTEGRATION` inputs, including controls,
 warm-start, activation/history and applied forces, plus controller state, action
 context, actuator limits, diagnostics, remaining targets and episode history.
+They also retain the settled episode reference, motion peaks and failure history.
 They are in-memory checkpoints for the same reset/model. Pose playback files are
 not continuation snapshots. `restore_state(post_probe)` is an explicit alternative-
 action comparison operation; ordinary executed episodes never call it automatically.
@@ -137,9 +138,30 @@ and does not certify continuous collision freedom or predict post-contact geomet
 Execution also monitors unexpected robot/tool contact. The one-axis rail remains
 a fixed fixture: its candidate set excludes other slots, layers, and opposite faces.
 
+Tower collapse and disturbance are monitored throughout transit as well as contact,
+withdrawal and settling. Each action measures motion from **before transit**;
+the episode also retains its original settled reference. Transit checks every
+remaining block, including the upcoming target. Episode peaks and per-block
+displacements are available in `observe()["episode"]` and action summaries.
+Resetting the next action's recorder cannot erase earlier motion or failures.
+
+Collision, collapse, disturbance, numerical failure, failed transit and incomplete
+withdrawal require recovery before another action. The failure journal preserves
+all failure types; a withdrawal timeout cannot replace a collision. Summaries
+record `withdrawal_status` and `withdrawal_complete` independently. Recovery means
+resetting the assembly or explicitly restoring a known valid comparison snapshot.
+
+`ready` means that no latched episode failure blocks a primitive. It does not
+certify a new stability window after every primitive. In particular, an ordinary
+action timeout after completed withdrawal can leave the world ready even when
+the final velocity check reports `settled=False`; inspect that field when a
+subsequent experiment requires a stationary assembly. The initial stability gate
+is run by `reset()`.
+
 Run the explicit two-target FR3 sequence from the example with
 `fr-jenga episode --config configs/episode.json`. It saves initialization evidence,
-per-primitive traces and an episode summary. No planner or candidate ranking is added.
+per-primitive traces and an episode summary. The offline comparisons below do not
+change the episode controller into an autonomous planner.
 
 ## Contact and completion
 
@@ -185,7 +207,9 @@ again after withdrawal and settling. A 20 mm protrusion is a partial push.
 | --- | --- |
 | `successful_removal` | Full clearance survives withdrawal; all blocks settle |
 | `force_limited_abort` | Sustained contact resistance or actuator saturation |
-| `timeout` | Active budget, withdrawal budget, or successful-removal settling check fails |
+| `timeout` | Active budget or successful-removal settling check fails |
+| `withdrawal_timeout` | Tool fails to return; recovery required even without another failure |
+| `transit_failed` | Transit exceeds its budget; recovery required |
 | `collapse` | A non-target block drops > max(8 mm, 0.6 block height) or tilts >25° |
 | `numerical_failure` | Nonfinite state, a MuJoCo warning, or automatic simulation reset |
 | `probe_complete` | Requested bounded probe ends; no removal claimed |
@@ -197,18 +221,24 @@ again after withdrawal and settling. A 20 mm protrusion is a partial push.
 | `collision_abort` | Unexpected robot/tool contact detected during physical execution |
 | `withdrawal_complete` | Explicit withdrawal primitive finishes |
 
-Motion thresholds use the settled baseline; the target is excluded from collapse
-and disturbance tests. Final settling requires each block's linear speed <0.01 m/s
+Motion thresholds use both the per-action and settled episode references. The
+active target is excluded during contact actions; transit checks all remaining
+blocks. Episode checks are deliberately cumulative: even a previously probed block
+can prevent a later action if its displacement exceeds the tower threshold.
+Final settling requires each block's linear speed <0.01 m/s
 and angular speed <0.2 rad/s. These are explicit initial benchmark definitions,
 not calibrated physical failure criteria. Finite-state aborts still simulate
 withdrawal and settling; a later collapse overrides the earlier action outcome.
-Both outcomes are retained. Numerical failures stop stepping immediately.
+All failures and their phases remain in `failure_events`; numerical failure has
+highest priority, followed by collapse, collision, disturbance and incomplete
+withdrawal. Numerical failures stop stepping immediately.
 
 ## Logs and visualization
 
 Each trial contains:
 
-- `summary.json`: final/action stopping reasons, peaks, events, settings, success.
+- `summary.json`: final/action stopping reasons, failure history, withdrawal status,
+  action and episode peaks, transit measurements, settings, success.
 - `trace.csv`: 100 Hz tool pose, force, target displacement, command, stage, and
   individual neighboring-block displacements. Event transitions are also sampled.
 - `states.npz`: sampled qpos/qvel, actuator controls, and every block's pose.
@@ -247,15 +277,43 @@ Friction, contact compliance, timestep, and solver settings are configurable.
 pytest -q
 python scripts/validate.py --output results/new-validation --include-fr3
 python scripts/validate_world.py --output results/new-world-validation
+python scripts/publish_validation.py
 ```
 
 The tests include collision-disabled negative controls, repeatable force/motion,
 all stopping categories, full removal, stable tower settling, and physical FR3
 motion. The validation runner saves representative traces and a 1 ms / 0.5 ms
-timestep comparison. See [validation notes](docs/validation.md) and the generated
-reports under `results/validation-v2/` and `results/world-validation/`. The older
-`results/validation/` records the previous experiment implementation. Numerical repeatability alone does not establish
+timestep comparison. See [validation notes](docs/validation.md) and the repository's
+[compact validation evidence](docs/evidence/validation/summary.md). The publisher
+records the base commit, exact working-tree source hashes, versions, command
+transcripts and individual checks. Full generated trajectories remain local under
+`results/`. Numerical repeatability alone does not establish
 real-world force accuracy or contact-force convergence.
+
+## Candidate and information pilots
+
+```bash
+python scripts/benchmark_candidates.py --workers 6 --output results/candidate-run
+python scripts/compare_information.py --output results/information-run
+```
+
+The candidate pilot specifies 20 accepted six-layer assemblies and six reachable
+full-removal candidates per assembly, including interior slots with different
+overlying loads. Geometry, mass, assembly pose and friction vary explicitly; the
+distribution is synthetic and has not been fitted to real blocks. Every candidate
+starts from the same saved assembly, and every rejected initialization is counted.
+
+The information comparison ranks candidates using a nominal model, five friction
+hypotheses, and a separate evaluation-only oracle. A prescribed physical probe is
+then retained in both comparison branches. One updates hypothesis weights from
+force/displacement measurements; the other keeps the prior. This separates the
+effect of using observations from the probe's physical effect.
+
+See [benchmark protocol](docs/benchmark.md), [candidate results](docs/evidence/benchmark/report.md)
+and [information results](docs/evidence/information/report.md). These are controlled
+simulation comparisons, with known geometry/mass and ideal full-state observation;
+they do not establish real-world force accuracy or justify adaptive probing by
+themselves.
 
 The implementation follows the contact-first scope in your request. The attached
 12-week research plan is background; planners, real hardware control, perception,

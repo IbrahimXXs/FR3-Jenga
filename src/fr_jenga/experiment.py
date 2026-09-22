@@ -18,6 +18,7 @@ import numpy as np
 from .config import ActionConfig, SceneConfig
 from .scene import build_scene
 from .stability import StabilityGate
+from .outcomes import primary_failure
 
 
 class RailDriver:
@@ -63,11 +64,13 @@ class Experiment:
         self._withdraw_only = False
         self._initial_reference = 0.0
         self.initialization_report = None
+        self._world = None
         self._initialize_tracking()
 
     @classmethod
     def from_world(cls, world, action, start, direction, *, withdraw_after=True,
-                   withdraw_only=False, reference=0.0):
+                   withdraw_only=False, reference=0.0, action_baseline=None,
+                   transit_neighbor_peak=0.0, transit_force_peak=0.0):
         """An action recorder sharing the live world; never compile or reset it."""
         self = cls.__new__(cls)
         self.scene_config, self.action, self.robot = world.scene_config, action, world.robot
@@ -79,7 +82,12 @@ class Experiment:
         self._withdraw_after, self._withdraw_only = withdraw_after, withdraw_only
         self._initial_reference = reference
         self.initialization_report = world.initialization_report
+        self._world = world
         self._initialize_tracking(remaining=world.remaining_blocks)
+        if action_baseline is not None:
+            self.baseline = np.array(action_baseline, copy=True)
+        self.peak_neighbor_motion = transit_neighbor_peak
+        self.peak_force = transit_force_peak
         if not self.other.any():
             self.exit_boundary = world.initial_exit_boundary(self.direction)
         return self
@@ -103,6 +111,7 @@ class Experiment:
         self.rows: list[dict[str, Any]] = []
         self.states: list[tuple] = []
         self.events: list[dict] = []
+        self.failure_events: list[dict] = []
         self.stage = "initial_settle"
         self.reference = self._initial_reference
         self.contact_position: float | None = None
@@ -120,6 +129,15 @@ class Experiment:
         self._target_neighbor_contact = False
         self._numerical_detail = ""
         self._set_exit_boundary()
+
+    def _latch_failure(self, reason, detail, *, phase=None):
+        phase = phase or self.stage
+        event = {"reason": reason, "phase": phase, "time_s": float(self.data.time), "detail": detail}
+        if not any(e["reason"] == reason and e["phase"] == phase for e in self.failure_events):
+            self.failure_events.append(event)
+        if self._world is not None:
+            self._world._latch_failure(reason, phase, detail)
+        return primary_failure(self.failure_events)
 
     def settle_initial(self):
         """Hold the tool until every block passes a sustained stability gate."""
@@ -252,6 +270,12 @@ class Experiment:
         for i, name in enumerate(self.names):
             for axis, value in zip("xyz", delta[i]):
                 row[f"{name}_d{axis}_m"] = float(value)
+        if self._world is not None:
+            episode_delta = self.data.xpos[self.bids] - self._world.episode_reference_positions
+            row["episode_neighbor_max_displacement_m"] = float(np.max(np.linalg.norm(episode_delta[self.other], axis=1))) if self.other.any() else 0.0
+            for i, name in enumerate(self.names):
+                for axis, value in zip("xyz", episode_delta[i]):
+                    row[f"{name}_episode_d{axis}_m"] = float(value)
         self.rows.append(row)
         self.states.append((float(self.data.time), self.data.qpos.copy(), self.data.qvel.copy(),
                             self.data.xpos[self.bids].copy(), self.data.xquat[self.bids].copy(),
@@ -260,12 +284,13 @@ class Experiment:
 
     def _step(self, speed=0.0):
         previous_time = self.data.time
-        self.driver.command(self.data, self.reference, speed)
         try:
+            self.driver.command(self.data, self.reference, speed)
             mujoco.mj_step(self.model, self.data)
             mujoco.mj_forward(self.model, self.data)
-        except (mujoco.FatalError, ValueError) as exc:
+        except (mujoco.FatalError, ValueError, np.linalg.LinAlgError) as exc:
             self._numerical_detail = str(exc)
+            self._latch_failure("numerical_failure", self._numerical_detail)
             return False
         if (not np.all(np.isfinite(self.data.qpos)) or not np.all(np.isfinite(self.data.qvel))
                 or not np.all(np.isfinite(self.data.qacc)) or self.data.time <= previous_time
@@ -273,6 +298,7 @@ class Experiment:
             warnings = {mujoco.mjtWarning(i).name: int(w.number)
                         for i, w in enumerate(self.data.warning) if w.number}
             self._numerical_detail = f"Nonfinite state, reset simulation clock, or MuJoCo warning: {warnings}"
+            self._latch_failure("numerical_failure", self._numerical_detail)
             return False
         self._contacts()
         _, neighbor = self._motion()
@@ -281,6 +307,10 @@ class Experiment:
         self.peak_effort = max(self.peak_effort, abs(self.driver.last_effort))
         self.peak_command_force = max(self.peak_command_force, float(np.linalg.norm(
             getattr(self.driver, "last_cartesian_force", [self.driver.last_effort]))))
+        if self._world is not None:
+            event = self._world._monitor_episode(self.stage, exclude_target=self.action.target)
+            if event is not None:
+                self._latch_failure(event["reason"], event["detail"])
         self._record()
         if self._view is not None:
             if not self._view.is_running():
@@ -346,17 +376,24 @@ class Experiment:
             if not self._step(commanded_speed):
                 reason, detail = "numerical_failure", self._numerical_detail
                 break
+            if self.failure_events:
+                failure = primary_failure(self.failure_events)
+                reason, detail = failure["reason"], failure["detail"]
+                break
             if self.robot:
                 from .feasibility import unexpected_collisions
                 collisions = unexpected_collisions(self.model, self.data, a.target, allow_target_contact=True)
                 if collisions:
                     reason, detail = "collision_abort", "; ".join(collisions)
+                    self._latch_failure(reason, detail)
                     break
             if self._collapsed():
                 reason, detail = "collapse", "Non-target block exceeded drop or tilt threshold"
+                self._latch_failure(reason, detail)
                 break
             if self._disturbed():
                 reason, detail = "disturbance_abort", "Non-target horizontal motion exceeded 25 mm"
+                self._latch_failure(reason, detail)
                 break
             tool_position = float((self.data.site_xpos[self.tip_id] - self.start_tip) @ self.direction)
             if self.stage == "approach" and self._target_contact:
@@ -397,8 +434,10 @@ class Experiment:
 
         action_reason = reason if action_started else None
         withdrawal_complete = False
+        withdrawal_status = "not_requested" if not self._withdraw_after else "not_started"
         settle_completed = False
         if action_started and reason != "numerical_failure" and self._withdraw_after:
+            withdrawal_status = "incomplete"
             self._transition("withdraw", reason)
             withdraw_start = self.data.time
             withdraw_budget = max(2.0, abs(self.reference) / a.speed + 2.0)
@@ -407,20 +446,30 @@ class Experiment:
                 self.reference = max(0.0, self.reference - a.speed * dt)
                 if not self._step((self.reference - previous) / dt):
                     reason, detail = "numerical_failure", self._numerical_detail
+                    withdrawal_status = "numerical_failure"
                     break
                 if self._collapsed():
                     reason, detail = "collapse", "Tower collapsed during withdrawal"
+                    self._latch_failure(reason, detail)
                 elif self.robot:
                     from .feasibility import unexpected_collisions
                     collisions = unexpected_collisions(self.model, self.data, a.target, allow_target_contact=True)
                     if collisions:
                         reason, detail = "collision_abort", "Withdrawal: " + "; ".join(collisions)
+                        self._latch_failure(reason, detail)
+                if self._disturbed():
+                    self._latch_failure("disturbance_abort", "Non-target horizontal motion exceeded 25 mm during withdrawal")
                 tool_position = float((self.data.site_xpos[self.tip_id] - self.start_tip) @ self.direction)
                 if self.reference <= 0 and abs(tool_position) < 0.0005:
                     withdrawal_complete = True
+                    withdrawal_status = "complete"
                     break
-            if not withdrawal_complete and reason not in ("collapse", "numerical_failure"):
-                reason, detail = "timeout", "Withdrawal failed to return to starting position"
+            if not withdrawal_complete and withdrawal_status != "numerical_failure":
+                withdrawal_status = "timed_out"
+                self._latch_failure("withdrawal_timeout", "Withdrawal failed to return to starting position")
+            failure = primary_failure(self.failure_events)
+            if failure is not None:
+                reason, detail = failure["reason"], failure["detail"]
         if action_started and reason != "numerical_failure" and self._withdraw_after:
             self._transition("settle")
             settle_start = self.data.time
@@ -430,8 +479,15 @@ class Experiment:
                     break
                 if self._collapsed():
                     reason, detail = "collapse", "Tower collapsed during post-action settling"
-                elif self._disturbed() and reason in ("successful_removal", "probe_complete", "travel_limit"):
+                    self._latch_failure(reason, detail)
+                if self._disturbed():
                     reason, detail = "disturbance_abort", "Non-target horizontal motion exceeded 25 mm during settling"
+                    self._latch_failure(reason, detail)
+                if self.robot:
+                    from .feasibility import unexpected_collisions
+                    collisions = unexpected_collisions(self.model, self.data, a.target, allow_target_contact=True)
+                    if collisions:
+                        self._latch_failure("collision_abort", "Settling: " + "; ".join(collisions))
             settle_completed = reason != "numerical_failure"
         velocities = []
         for name in self.names:
@@ -446,17 +502,24 @@ class Experiment:
             reason, detail = "travel_limit", "Target failed final clearance check after withdrawal and settling"
         if reason == "successful_removal" and not settled:
             reason, detail = "timeout", "Blocks did not settle within the post-action interval"
+        failure = primary_failure(self.failure_events)
+        if failure is not None:
+            reason, detail = failure["reason"], failure["detail"]
         self._transition("done", reason)
         delta, neighbor = self._motion()
         result = {
             "termination_reason": reason, "termination_detail": detail,
             "action_termination_reason": action_reason,
             "action_started": action_started,
-            "termination_phase": "action" if action_started else "initialization" if reason != "trajectory_rejected" else "feasibility",
+            "failure_events": self.failure_events,
+            "recovery_required": bool(self.failure_events),
+            "termination_phase": ("initialization" if failure["phase"] == "initial_settle" else failure["phase"]) if failure is not None else (
+                "action" if action_started else "initialization" if reason != "trajectory_rejected" else "feasibility"),
             "initialization": self.initialization_report,
             "success": reason == "successful_removal", "fully_removed": removed,
             "settled": settled, "settling_completed": settle_completed,
             "withdrawal_complete": withdrawal_complete,
+            "withdrawal_status": withdrawal_status,
             "simulation_time_s": float(self.data.time),
             "wall_time_s": time.monotonic() - self._wall_start,
             "contact_time_s": self.contact_time,

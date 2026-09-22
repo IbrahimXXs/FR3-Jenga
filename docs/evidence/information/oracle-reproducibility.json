@@ -1,0 +1,104 @@
+{
+  "pending": [],
+  "checks": [
+    {
+      "seed": 1000,
+      "candidate_id": "block_00_1:-x",
+      "same_initial_state_hash": true,
+      "initial_state_sha256": "c2ba3b50173c110552bf721cf4408ff55f55fd662140200a7ad145f9f2a64462",
+      "differences": {},
+      "passed": true
+    },
+    {
+      "seed": 1000,
+      "candidate_id": "block_02_1:-x",
+      "same_initial_state_hash": true,
+      "initial_state_sha256": "c2ba3b50173c110552bf721cf4408ff55f55fd662140200a7ad145f9f2a64462",
+      "differences": {},
+      "passed": true
+    },
+    {
+      "seed": 1000,
+      "candidate_id": "block_04_1:-x",
+      "same_initial_state_hash": true,
+      "initial_state_sha256": "c2ba3b50173c110552bf721cf4408ff55f55fd662140200a7ad145f9f2a64462",
+      "differences": {},
+      "passed": true
+    },
+    {
+      "seed": 1000,
+      "candidate_id": "block_00_0:-x",
+      "same_initial_state_hash": true,
+      "initial_state_sha256": "c2ba3b50173c110552bf721cf4408ff55f55fd662140200a7ad145f9f2a64462",
+      "differences": {},
+      "passed": true
+    },
+    {
+      "seed": 1001,
+      "candidate_id": "block_00_1:-x",
+      "same_initial_state_hash": true,
+      "initial_state_sha256": "3ee38ae5a0f6f76687e52954d6112656826e36be70f286122e15f41e9b6d7a22",
+      "differences": {},
+      "passed": true
+    },
+    {
+      "seed": 1001,
+      "candidate_id": "block_02_1:-x",
+      "same_initial_state_hash": true,
+      "initial_state_sha256": "3ee38ae5a0f6f76687e52954d6112656826e36be70f286122e15f41e9b6d7a22",
+      "differences": {},
+      "passed": true
+    },
+    {
+      "seed": 1001,
+      "candidate_id": "block_04_1:-x",
+      "same_initial_state_hash": true,
+      "initial_state_sha256": "3ee38ae5a0f6f76687e52954d6112656826e36be70f286122e15f41e9b6d7a22",
+      "differences": {},
+      "passed": true
+    },
+    {
+      "seed": 1001,
+      "candidate_id": "block_00_0:-x",
+      "same_initial_state_hash": true,
+      "initial_state_sha256": "3ee38ae5a0f6f76687e52954d6112656826e36be70f286122e15f41e9b6d7a22",
+      "differences": {},
+      "passed": true
+    },
+    {
+      "seed": 1002,
+      "candidate_id": "block_00_1:-x",
+      "same_initial_state_hash": true,
+      "initial_state_sha256": "30641446666eedfbfd7cb9657125fa8a8724f6c1fa1c3e5d1e1c06fc00f5944d",
+      "differences": {},
+      "passed": true
+    },
+    {
+      "seed": 1002,
+      "candidate_id": "block_02_1:-x",
+      "same_initial_state_hash": true,
+      "initial_state_sha256": "30641446666eedfbfd7cb9657125fa8a8724f6c1fa1c3e5d1e1c06fc00f5944d",
+      "differences": {},
+      "passed": true
+    },
+    {
+      "seed": 1002,
+      "candidate_id": "block_04_1:-x",
+      "same_initial_state_hash": true,
+      "initial_state_sha256": "30641446666eedfbfd7cb9657125fa8a8724f6c1fa1c3e5d1e1c06fc00f5944d",
+      "differences": {},
+      "passed": true
+    },
+    {
+      "seed": 1002,
+      "candidate_id": "block_00_0:-x",
+      "same_initial_state_hash": true,
+      "initial_state_sha256": "30641446666eedfbfd7cb9657125fa8a8724f6c1fa1c3e5d1e1c06fc00f5944d",
+      "differences": {},
+      "passed": true
+    }
+  ],
+  "complete": true,
+  "all_passed": true,
+  "comparison": "Information initial true-physics oracle versus independent benchmark evaluation of the same seed/candidate; force, displacement, outcome, simulation duration and full initial snapshot hash. Wall times excluded; numeric tolerance 1e-12 relative/absolute."
+}

@@ -1,0 +1,515 @@
+{
+  "audited_distinct_collision_executions": 21,
+  "latched_collision_pair_events": 42,
+  "pair_class_counts": {
+    "explicit_block_tool": 42
+  },
+  "forecast_probe_collisions_without_details": [],
+  "events": [
+    {
+      "run": "seed1000",
+      "phase": "initial",
+      "model": "block_low_table_high",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1000",
+      "phase": "initial",
+      "model": "block_low_table_high",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "Withdrawal: block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1000",
+      "phase": "initial",
+      "model": "low",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1000",
+      "phase": "initial",
+      "model": "low",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "Withdrawal: block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1000",
+      "phase": "post_probe",
+      "model": "block_high_table_low",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1000",
+      "phase": "post_probe",
+      "model": "block_high_table_low",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "Withdrawal: block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1000",
+      "phase": "post_probe",
+      "model": "block_low_table_high",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1000",
+      "phase": "post_probe",
+      "model": "block_low_table_high",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "Withdrawal: block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1000",
+      "phase": "post_probe",
+      "model": "low",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1000",
+      "phase": "post_probe",
+      "model": "low",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "Withdrawal: block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1000",
+      "phase": "post_probe",
+      "model": "nominal",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1000",
+      "phase": "post_probe",
+      "model": "nominal",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "Withdrawal: block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1000",
+      "phase": "post_probe",
+      "model": "evaluation_only_oracle",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1000",
+      "phase": "post_probe",
+      "model": "evaluation_only_oracle",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "Withdrawal: block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1001",
+      "phase": "initial",
+      "model": "block_low_table_high",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1001",
+      "phase": "initial",
+      "model": "block_low_table_high",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "Withdrawal: block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1001",
+      "phase": "initial",
+      "model": "low",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1001",
+      "phase": "initial",
+      "model": "low",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "Withdrawal: block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1001",
+      "phase": "post_probe",
+      "model": "block_high_table_low",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1001",
+      "phase": "post_probe",
+      "model": "block_high_table_low",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "Withdrawal: block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1001",
+      "phase": "post_probe",
+      "model": "block_low_table_high",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1001",
+      "phase": "post_probe",
+      "model": "block_low_table_high",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "Withdrawal: block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1001",
+      "phase": "post_probe",
+      "model": "high",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1001",
+      "phase": "post_probe",
+      "model": "high",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "Withdrawal: block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1001",
+      "phase": "post_probe",
+      "model": "low",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1001",
+      "phase": "post_probe",
+      "model": "low",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "Withdrawal: block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1001",
+      "phase": "post_probe",
+      "model": "nominal",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1001",
+      "phase": "post_probe",
+      "model": "nominal",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "Withdrawal: block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1001",
+      "phase": "post_probe",
+      "model": "evaluation_only_oracle",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1001",
+      "phase": "post_probe",
+      "model": "evaluation_only_oracle",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "Withdrawal: block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1002",
+      "phase": "initial",
+      "model": "block_low_table_high",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1002",
+      "phase": "initial",
+      "model": "block_low_table_high",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "Withdrawal: block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1002",
+      "phase": "initial",
+      "model": "low",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1002",
+      "phase": "initial",
+      "model": "low",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "Withdrawal: block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1002",
+      "phase": "post_probe",
+      "model": "block_low_table_high",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1002",
+      "phase": "post_probe",
+      "model": "block_low_table_high",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "Withdrawal: block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1002",
+      "phase": "post_probe",
+      "model": "high",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1002",
+      "phase": "post_probe",
+      "model": "high",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "Withdrawal: block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1002",
+      "phase": "post_probe",
+      "model": "low",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1002",
+      "phase": "post_probe",
+      "model": "low",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "Withdrawal: block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1002",
+      "phase": "post_probe",
+      "model": "nominal",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "block_03_0_geom / pusher_geom"
+    },
+    {
+      "run": "seed1002",
+      "phase": "post_probe",
+      "model": "nominal",
+      "candidate_id": "block_04_1:-x",
+      "kind": "explicit_block_tool",
+      "geoms": [
+        "block_03_0_geom",
+        "pusher_geom"
+      ],
+      "detail": "Withdrawal: block_03_0_geom / pusher_geom"
+    }
+  ],
+  "scope": "Audit of reported collision events at the runtime penetration threshold, not every sub-threshold contact. Unknown parameters are the explicit block-block, block-table/floor and block-tool pair coefficients; ordinary geom fallback coefficients and other as-built properties are held fixed/treated as known across hypotheses. No claim that every possible source of friction is hidden from model forecasts."
+}

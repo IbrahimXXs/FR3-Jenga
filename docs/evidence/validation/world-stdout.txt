@@ -1,0 +1,8 @@
+Initial stability: single
+Initial stability: stack
+Initial stability: tower
+Initial stability: variable_stack
+Counterfactual snapshot replay
+Fixed mounting across actions and faces
+Live FR3 probe, withdrawal and changed target
+Report: results/validation-evidence/20260922T081031Z-6b2ab2b0/world/report.md

@@ -17,6 +17,7 @@ import numpy as np
 from .config import ActionConfig, SceneConfig
 from .experiment import Experiment
 from .feasibility import TrajectoryCheck, action_frame, check_trajectory, unexpected_collisions
+from .outcomes import primary_failure
 
 
 @dataclass(frozen=True)
@@ -46,6 +47,7 @@ class WorldState:
     context: dict | None
     status: str
     initialization_report: dict
+    episode_state: dict
 
 
 class World:
@@ -87,7 +89,50 @@ class World:
         self._initial_rotations = self.data.geom_xmat[startup.gids].reshape(-1, 3, 3).copy()
         self._initial_sizes = self.model.geom_size[startup.gids, :3].copy()
         self.initialization_trace = startup.rows
+        self._block_ids = np.array([self.model.body(name).id for name in self.scene.block_names])
+        self.episode_reference_positions = self.data.xpos[self._block_ids].copy()
+        self.episode_reference_up = self.data.xmat[self._block_ids].reshape(-1, 3, 3)[:, :, 2].copy()
+        self.episode_reference_time_s = float(self.data.time)
+        self._episode_peak_displacement = np.zeros(len(self._block_ids))
+        self._episode_peak_non_target = 0.0
+        self.failure_events = []
+        self._transit_reference = None
+        self._transit_metrics = {}
         return copy.deepcopy(self.initialization_report)
+
+    def _latch_failure(self, reason, phase, detail):
+        event = {"reason": reason, "phase": phase, "time_s": float(self.data.time), "detail": detail}
+        if not any(e["reason"] == reason and e["phase"] == phase for e in self.failure_events):
+            self.failure_events.append(event)
+        self.status = primary_failure(self.failure_events)["reason"]
+        return event
+
+    def _monitor_episode(self, phase, *, exclude_target=None):
+        """Monitor against the settled assembly, including during tool transit."""
+        delta = self.data.xpos[self._block_ids] - self.episode_reference_positions
+        distances = np.linalg.norm(delta, axis=1)
+        self._episode_peak_displacement = np.maximum(self._episode_peak_displacement, distances)
+        mask = np.array([name in self.remaining_blocks and name != exclude_target
+                         for name in self.scene.block_names])
+        if not np.any(mask):
+            return None
+        self._episode_peak_non_target = max(self._episode_peak_non_target, float(np.max(distances[mask])))
+        up = self.data.xmat[self._block_ids].reshape(-1, 3, 3)[:, :, 2]
+        tilt = np.arccos(np.clip(np.sum(up * self.episode_reference_up, axis=1), -1, 1))
+        dropped = -delta[:, 2] > np.maximum(0.008, 1.2 * self._initial_sizes[:, 2])
+        if np.any(mask & (dropped | (tilt > np.deg2rad(25)))):
+            return self._latch_failure("collapse", phase, "Remaining tower dropped or tilted relative to the settled assembly")
+        if np.any(mask & (np.linalg.norm(delta[:, :2], axis=1) > 0.025)):
+            return self._latch_failure("disturbance_abort", phase, "Remaining tower translated over 25 mm relative to the settled assembly")
+        return None
+
+    def episode_metrics(self):
+        delta = self.data.xpos[self._block_ids] - self.episode_reference_positions
+        return {"reference_time_s": self.episode_reference_time_s,
+                "peak_non_target_displacement_m": self._episode_peak_non_target,
+                "peak_block_displacement_m": float(np.max(self._episode_peak_displacement)),
+                "block_displacements_m": {name: delta[i].tolist() for i, name in enumerate(self.scene.block_names)},
+                "failures": copy.deepcopy(self.failure_events)}
 
     def initial_exit_boundary(self, direction):
         local = np.einsum("nji,j->ni", self._initial_rotations, direction)
@@ -122,6 +167,7 @@ class World:
                                     "quaternion_wxyz": self.data.xquat[self.model.body(name).id].copy()}
                             for name in names},
             "remaining_blocks": tuple(sorted(self.remaining_blocks)),
+            "episode": self.episode_metrics(), "recovery_required": bool(self.failure_events),
         }
         if self.robot:
             observation["joint_position_rad"] = self.data.qpos[self.driver.qpos_indices].copy()
@@ -177,30 +223,61 @@ class World:
 
     def _step_transit(self, target, allow_target_contact):
         previous = self.data.time
-        mujoco.mj_step(self.model, self.data)
-        mujoco.mj_forward(self.model, self.data)
-        if (self.data.time <= previous or not np.all(np.isfinite(self.data.qpos))
-                or not np.all(np.isfinite(self.data.qvel)) or any(w.number for w in self.data.warning)):
-            self.status = "numerical_failure"
+        try:
+            mujoco.mj_step(self.model, self.data)
+            mujoco.mj_forward(self.model, self.data)
+        except (mujoco.FatalError, ValueError) as exc:
+            self._latch_failure("numerical_failure", "transit", str(exc))
             return "numerical_failure"
+        if (self.data.time <= previous or not np.all(np.isfinite(self.data.qpos))
+                or not np.all(np.isfinite(self.data.qvel)) or not np.all(np.isfinite(self.data.qacc))
+                or any(w.number for w in self.data.warning)):
+            self._latch_failure("numerical_failure", "transit", "Nonfinite state, reset clock, or MuJoCo warning")
+            return "numerical_failure"
+        self._update_transit_metrics()
+        event = self._monitor_episode("transit")
         if self.robot:
             collisions = unexpected_collisions(self.model, self.data, target,
                                                allow_target_contact=allow_target_contact)
             if collisions:
-                return "unexpected_transit_contact: " + "; ".join(collisions)
+                self._latch_failure("collision_abort", "transit", "; ".join(collisions))
+        if event is not None or self.failure_events:
+            return primary_failure(self.failure_events)["reason"]
         return None
+
+    def _update_transit_metrics(self):
+        if self._transit_reference is None:
+            return
+        delta = self.data.xpos[self._block_ids] - self._transit_reference
+        peaks = np.maximum(self._transit_metrics["block_peak_displacement_m"], np.linalg.norm(delta, axis=1))
+        self._transit_metrics["block_peak_displacement_m"] = peaks.tolist()
+        self._transit_metrics["peak_block_displacement_m"] = float(np.max(peaks))
+        self._transit_metrics["block_displacements_m"] = {
+            name: delta[i].tolist() for i, name in enumerate(self.scene.block_names)}
+        force = self.observe(visible_blocks=[])["tool_contact_force_N"]
+        self._transit_metrics["peak_contact_force_N"] = max(
+            self._transit_metrics["peak_contact_force_N"], float(np.linalg.norm(force)))
 
     def _transit(self, check, action):
         """Execute the checked approach without changing qpos directly."""
         begin = float(self.data.time)
         block_ids = [self.model.body(name).id for name in self.scene.block_names]
         initial_blocks = self.data.xpos[block_ids].copy()
+        self._transit_reference = initial_blocks
+        self._transit_metrics = {"block_peak_displacement_m": [0.0] * len(block_ids),
+                                 "peak_block_displacement_m": 0.0, "peak_contact_force_N": 0.0}
         rows = []
         def log():
             rows.append({"time_s": float(self.data.time),
                          "tool_position_m": self.data.site_xpos[self.model.site("pusher_tip").id].tolist(),
                          "max_block_motion_m": float(np.max(np.linalg.norm(self.data.xpos[block_ids] - initial_blocks, axis=1)))})
         log()
+        # Even a zero-distance transit must not bless a disturbed tower as a
+        # fresh per-action baseline. All remaining blocks count during transit.
+        event = self._monitor_episode("transit")
+        self._update_transit_metrics()
+        if event is not None:
+            return event["reason"], rows
         if self.robot:
             tip = self.data.site_xpos[self.model.site("pusher_tip").id]
             retreat = check.start - tip
@@ -212,15 +289,22 @@ class World:
                 # Each dense segment is followed to a small error before the
                 # next command. No initialization-only IK reaches live qpos.
                 while True:
-                    self.driver.command_joint(self.data, waypoint)
+                    try:
+                        self.driver.command_joint(self.data, waypoint)
+                    except (ValueError, np.linalg.LinAlgError) as exc:
+                        self._latch_failure("numerical_failure", "transit", str(exc))
+                        log()
+                        return "numerical_failure", rows
                     problem = self._step_transit(action.target, allow_target_contact=allow_retreat_contact)
                     if problem:
+                        log()
                         return problem, rows
                     error = np.max(np.abs(waypoint - self.data.qpos[self.driver.qpos_indices]))
                     if error < 0.001 and np.max(np.abs(self.data.qvel[self.driver.dof_indices])) < 0.01:
                         log()
                         break
                     if self.data.time - begin >= action.timeout:
+                        log()
                         return "transit_timeout", rows
             self.driver.set_action(check.start, check.direction, action.force_limit)
         else:
@@ -232,12 +316,19 @@ class World:
             reference = float(self.data.qpos[self.driver.qadr] - offset)
             while abs(self.data.qpos[self.driver.qadr] - offset) > 0.0001 or abs(self.data.qvel[self.driver.vadr]) > 0.001:
                 next_reference = reference - np.sign(reference) * min(abs(reference), action.speed * self.model.opt.timestep)
-                self.driver.command(self.data, next_reference, (next_reference - reference) / self.model.opt.timestep)
+                try:
+                    self.driver.command(self.data, next_reference, (next_reference - reference) / self.model.opt.timestep)
+                except (ValueError, np.linalg.LinAlgError) as exc:
+                    self._latch_failure("numerical_failure", "transit", str(exc))
+                    log()
+                    return "numerical_failure", rows
                 reference = next_reference
                 problem = self._step_transit(action.target, allow_target_contact=True)
                 if problem:
+                    log()
                     return problem, rows
                 if self.data.time - begin >= action.timeout:
+                    log()
                     return "transit_timeout", rows
             log()
         return None, rows
@@ -269,10 +360,14 @@ class World:
                 raise FileExistsError(f"Experiment artifacts already exist in {output}")
         self._busy = True
         try:
+            self.last_experiment = None
+            action_baseline = self.data.xpos[self._block_ids].copy()
+            self._transit_metrics = {}
             if kind == "withdraw":
                 context = self._context
                 runner = Experiment.from_world(self, action, context["start"], context["direction"],
-                                               withdraw_only=True, reference=context["reference"])
+                                               withdraw_only=True, reference=context["reference"],
+                                               action_baseline=action_baseline)
                 transit = []
             else:
                 check = self.check_action(action)
@@ -287,25 +382,44 @@ class World:
                     return result
                 problem, transit = self._transit(check, action)
                 if problem:
-                    self.status = "numerical_failure" if problem == "numerical_failure" else "transit_failed"
+                    if not self.failure_events:
+                        self._latch_failure("transit_failed", "transit", problem)
+                    failure = primary_failure(self.failure_events)
+                    self.status = failure["reason"]
+                    delta = self.data.xpos[self._block_ids] - action_baseline
+                    other = np.array([name != action.target for name in self.scene.block_names])
+                    peaks = np.array(self._transit_metrics["block_peak_displacement_m"])
                     result = {"termination_reason": self.status, "termination_phase": "transit",
-                              "termination_detail": problem, "action_started": True, "success": False,
-                              "time_s": float(self.data.time), "transit": transit}
+                              "termination_detail": failure["detail"], "action_started": True, "success": False,
+                              "time_s": float(self.data.time), "transit": transit,
+                              "failure_events": copy.deepcopy(self.failure_events), "recovery_required": True,
+                              "withdrawal_complete": False, "withdrawal_status": "not_started",
+                              "fully_removed": False, "primitive": kind,
+                              "target_displacement_m": float(delta[self.scene.block_names.index(action.target)] @ check.direction),
+                              "peak_contact_force_N": self._transit_metrics["peak_contact_force_N"],
+                              "peak_neighbor_displacement_m": float(np.max(peaks[other])) if np.any(other) else 0.0,
+                              "episode": self.episode_metrics(), "transit_metrics": copy.deepcopy(self._transit_metrics)}
                     self.history.append(copy.deepcopy(result))
                     if output is not None:
                         output.mkdir(parents=True, exist_ok=True)
                         (output / "summary.json").write_text(json.dumps(result, indent=2) + "\n")
                     return result
                 runner = Experiment.from_world(self, action, check.start, check.direction,
-                                               withdraw_after=withdraw_after)
+                                               withdraw_after=withdraw_after, action_baseline=action_baseline,
+                                               transit_neighbor_peak=max((peak for name, peak in zip(
+                                                   self.scene.block_names, self._transit_metrics["block_peak_displacement_m"])
+                                                   if name != action.target), default=0.0),
+                                               transit_force_peak=self._transit_metrics["peak_contact_force_N"])
             self.last_experiment = runner
             result = runner.run(output=output)
             result["primitive"] = kind
             result["transit"] = transit
+            result["transit_metrics"] = copy.deepcopy(self._transit_metrics)
+            result["episode"] = self.episode_metrics()
             result["world_generation"] = self._generation
             if result["fully_removed"]:
                 self.remaining_blocks.discard(action.target)
-            if result["termination_reason"] in {"collapse", "numerical_failure", "disturbance_abort", "collision_abort"}:
+            if result["recovery_required"]:
                 self.status = result["termination_reason"]
             self._context = {"action": action, "start": runner.start_tip.copy(),
                              "direction": runner.direction.copy(), "reference": runner.reference}
@@ -331,7 +445,13 @@ class World:
                           self.model.actuator_ctrlrange.copy(), self.model.actuator_forcerange.copy(),
                           tuple((int(w.number), int(w.lastinfo)) for w in self.data.warning),
                           tuple(sorted(self.remaining_blocks)), tuple(copy.deepcopy(self.history)),
-                          copy.deepcopy(self._context), self.status, copy.deepcopy(self.initialization_report))
+                          copy.deepcopy(self._context), self.status, copy.deepcopy(self.initialization_report),
+                          {"reference_positions": self.episode_reference_positions.copy(),
+                           "reference_up": self.episode_reference_up.copy(),
+                           "reference_time_s": self.episode_reference_time_s,
+                           "peak_displacement": self._episode_peak_displacement.copy(),
+                           "peak_non_target": self._episode_peak_non_target,
+                           "failures": copy.deepcopy(self.failure_events)})
 
     def restore_state(self, state: WorldState):
         """Explicit counterfactual operation; execute never calls this method."""
@@ -359,6 +479,14 @@ class World:
         self._context = copy.deepcopy(state.context)
         self.status = state.status
         self.initialization_report = copy.deepcopy(state.initialization_report)
+        self.episode_reference_positions = state.episode_state["reference_positions"].copy()
+        self.episode_reference_up = state.episode_state["reference_up"].copy()
+        self.episode_reference_time_s = state.episode_state["reference_time_s"]
+        self._episode_peak_displacement = state.episode_state["peak_displacement"].copy()
+        self._episode_peak_non_target = state.episode_state["peak_non_target"]
+        self.failure_events = copy.deepcopy(state.episode_state["failures"])
+        self._transit_reference = None
+        self._transit_metrics = {}
         self.last_experiment = None
 
 

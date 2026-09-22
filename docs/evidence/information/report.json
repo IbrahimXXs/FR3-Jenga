@@ -1,0 +1,60 @@
+{
+  "complete": true,
+  "requested_assemblies": 3,
+  "assembly_attempts": 3,
+  "initialization_rejections": 0,
+  "initialization_rejection_rate": 0.0,
+  "insufficient_candidates_rejections": 0,
+  "ranking_comparisons": 3,
+  "nominal_ensemble_disjoint_preferred_sets": 0,
+  "completed_matched_probe_comparisons": 3,
+  "probe_rejections_or_failures": 0,
+  "updated_vs_ignored_selection_changes": 0,
+  "mean_oracle_regret_reduction_after_observations": 0.0,
+  "all_completed_branches_preserved_identical_probe_effects": true,
+  "adaptive_probe_selection_implemented": false,
+  "conclusion": "Pilot only: no information benefit established; no adaptive probe selection added.",
+  "provenance": {
+    "commit": "423eac1c89977ee9b134c5e380895d2a2a6720f2",
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "source_sha256": {
+      "scripts/benchmark_candidates.py": "de6e886d2890e089a6f0bd46289bd5476969d79165fd520ea157635907735fa6",
+      "scripts/compare_information.py": "f275577912cf0cf18d5e48937167312b25a401d7a763779d685caf7b2e5cbd4f",
+      "src/fr_jenga/__init__.py": "a21ba6b6d3bfb038da64831c67dd0af91ee328ff9da78bc302f711787288a4c2",
+      "src/fr_jenga/__main__.py": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+      "src/fr_jenga/benchmark.py": "a12cfa79fae13e52402076201adaf74cd658d89b4adb36d55b3e9d9bcd7e3a3d",
+      "src/fr_jenga/cli.py": "5a4ac8c6f177d363289f06f911013ee88cab936bb6ba03f66a882aa111fd90dc",
+      "src/fr_jenga/config.py": "989b085d6dcfb9ed106cf83587297b284723d2c11d604663f80028bd8d5c0846",
+      "src/fr_jenga/experiment.py": "39366d87328716dd2ff118fbc99ac0669c1c5db9d197c748796e675fbda6bbe2",
+      "src/fr_jenga/feasibility.py": "794274642dfb7b76c2fcbd0a3f3f429dcd48b2aaf8f648ab893504498d74058b",
+      "src/fr_jenga/fr3.py": "a07a75c36b74d1d5efc23f17087e9326950c0990b25c0063bc3a0c1ec637e789",
+      "src/fr_jenga/information.py": "9f7e0e42be3c5f6960f809bbd0bf56aee4317be13e1694602f50ffb8a793b645",
+      "src/fr_jenga/outcomes.py": "451b0567b512b4b2d1ceee33ee5a88c49fea4625add335f6f3e0847e855faea6",
+      "src/fr_jenga/plotting.py": "6a39d36ab9018a546bffbd2ec84708986bb4c5eff624d1f074fe0476b9e1aafa",
+      "src/fr_jenga/scene.py": "5ad35f241496dff9b30a3b2a7ee9f72d916c9f2195585d74576a167065c309f3",
+      "src/fr_jenga/stability.py": "437d170155beb177d1559d4686508015a6fa27ad5ffb7703bc0a8379b6055e4e",
+      "src/fr_jenga/world.py": "4e3386c4e19b445c3293b599bdfafdb8aa89d9487561e011dfb7f07625440565"
+    },
+    "versions": {
+      "mujoco": "3.13.0",
+      "numpy": "2.4.6",
+      "python": "3.11.16"
+    },
+    "worktree_dirty": true
+  },
+  "true_initial_successes": 0,
+  "true_initial_trials": 12,
+  "true_post_probe_successes": 0,
+  "true_post_probe_trials": 12,
+  "unique_removal_forecast_records": 144,
+  "posterior_total_variation_by_assembly": {
+    "seed1000:assembly_0000": 0.5983099184201633,
+    "seed1001:assembly_0000": 0.39999916985369005,
+    "seed1002:assembly_0000": 0.5991005966394737
+  },
+  "oracle_reproducibility_checks": 12,
+  "oracle_reproducibility_passed": 12,
+  "collision_executions_audited": 21,
+  "collision_pair_events_audited": 42,
+  "ordinary_contact_fallback_collision_events": 0
+}

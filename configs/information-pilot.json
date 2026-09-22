@@ -1,0 +1,217 @@
+{
+  "accepted_assemblies": 3,
+  "candidates_per_assembly": 4,
+  "max_attempts": 20,
+  "seed": 1000,
+  "scene": {
+    "scene": "stack",
+    "layers": 6,
+    "timestep": 0.001,
+    "tower_xy": [
+      0.0,
+      0.0
+    ],
+    "tower_yaw": 0.0,
+    "robot_base_position": [
+      -0.7605,
+      0.0,
+      0.4
+    ],
+    "robot_base_quaternion": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "dimension_std": [
+      1e-06,
+      1e-06,
+      5e-07
+    ],
+    "mass_std": 0.001,
+    "spacing_std": 2e-06,
+    "position_std": [
+      1e-06,
+      1e-06,
+      0.0
+    ],
+    "yaw_std": 1e-05
+  },
+  "sliding_friction_ranges": {
+    "block_block_friction": [
+      0.2,
+      0.65
+    ],
+    "block_table_friction": [
+      0.2,
+      0.65
+    ],
+    "block_tool_friction": [
+      0.15,
+      0.45
+    ]
+  },
+  "action": {
+    "speed": 0.01,
+    "max_travel": 0.085,
+    "force_limit": 2.0,
+    "timeout": 30.0,
+    "settle_time": 2.0
+  },
+  "candidate_library": [
+    {
+      "target": "block_00_1",
+      "side": "-x"
+    },
+    {
+      "target": "block_02_1",
+      "side": "-x"
+    },
+    {
+      "target": "block_04_1",
+      "side": "-x"
+    },
+    {
+      "target": "block_00_0",
+      "side": "-x"
+    },
+    {
+      "target": "block_02_0",
+      "side": "-x"
+    },
+    {
+      "target": "block_04_0",
+      "side": "-x"
+    }
+  ],
+  "inference": {
+    "nominal": {
+      "name": "nominal",
+      "block_block": [
+        0.4,
+        0.005,
+        0.0001
+      ],
+      "block_table": [
+        0.4,
+        0.005,
+        0.0001
+      ],
+      "block_tool": [
+        0.3,
+        0.001,
+        0.0001
+      ]
+    },
+    "ensemble": [
+      {
+        "name": "low",
+        "block_block": [
+          0.2,
+          0.005,
+          0.0001
+        ],
+        "block_table": [
+          0.2,
+          0.005,
+          0.0001
+        ],
+        "block_tool": [
+          0.15,
+          0.001,
+          0.0001
+        ]
+      },
+      {
+        "name": "nominal",
+        "block_block": [
+          0.4,
+          0.005,
+          0.0001
+        ],
+        "block_table": [
+          0.4,
+          0.005,
+          0.0001
+        ],
+        "block_tool": [
+          0.3,
+          0.001,
+          0.0001
+        ]
+      },
+      {
+        "name": "high",
+        "block_block": [
+          0.65,
+          0.005,
+          0.0001
+        ],
+        "block_table": [
+          0.65,
+          0.005,
+          0.0001
+        ],
+        "block_tool": [
+          0.45,
+          0.001,
+          0.0001
+        ]
+      },
+      {
+        "name": "block_high_table_low",
+        "block_block": [
+          0.65,
+          0.005,
+          0.0001
+        ],
+        "block_table": [
+          0.2,
+          0.005,
+          0.0001
+        ],
+        "block_tool": [
+          0.3,
+          0.001,
+          0.0001
+        ]
+      },
+      {
+        "name": "block_low_table_high",
+        "block_block": [
+          0.2,
+          0.005,
+          0.0001
+        ],
+        "block_table": [
+          0.65,
+          0.005,
+          0.0001
+        ],
+        "block_tool": [
+          0.3,
+          0.001,
+          0.0001
+        ]
+      }
+    ],
+    "prior": [
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.2
+    ],
+    "feature_noise": [
+      0.1,
+      0.15,
+      0.0002
+    ],
+    "tie_tolerance": 0.05,
+    "probe": {
+      "target": "block_02_1",
+      "side": "-x",
+      "probe_travel": 0.001
+    }
+  }
+}

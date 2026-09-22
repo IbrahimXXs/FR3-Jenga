@@ -1,0 +1,813 @@
+{
+  "passed": true,
+  "checks": {
+    "block_block_effective_coefficients": true,
+    "block_table_effective_coefficients": true,
+    "block_tool_effective_coefficients": true,
+    "block_block_physical_sensitivity": true,
+    "block_table_physical_sensitivity": true,
+    "block_tool_physical_sensitivity": true,
+    "single_initial_numerics": true,
+    "single_initial_gate_passed": true,
+    "single_sustained_window": true,
+    "stack_initial_numerics": true,
+    "stack_initial_gate_passed": true,
+    "stack_sustained_window": true,
+    "tower_initial_numerics": true,
+    "tower_initial_gate_passed": true,
+    "tower_sustained_window": true,
+    "variable_stack_initial_numerics": true,
+    "moving_assembly_rejected_before_action": true,
+    "snapshot_restores_integration_inputs": true,
+    "counterfactual_same_force_motion": true,
+    "counterfactual_same_integration_state": true,
+    "counterfactual_probe_completes": true,
+    "withdraw_preserves_probe_effect": true,
+    "withdraw_continues_simulation_time": true,
+    "snapshot_withdrawal_completes": true,
+    "base_pose_independent_of_action": true,
+    "fixed_mount_adjacent_targets_reachable": true,
+    "fixed_mount_opposite_face_rejected": true,
+    "candidate_filter_preserves_physics": true,
+    "rejected_action_preserves_physics": true,
+    "unreachable_is_not_executed": true,
+    "live_fr3_probes_complete": true,
+    "live_fr3_withdrawal_complete": true,
+    "live_fr3_probe_effect_survives_retarget": true,
+    "live_fr3_preserves_model_and_data": true,
+    "live_fr3_time_is_continuous": true,
+    "live_fr3_numerics": true,
+    "live_fr3_mount_unchanged": true
+  },
+  "scope": "Numerical simulator evidence; nominal friction is not calibrated against real blocks.",
+  "versions": {
+    "mujoco": "3.13.0",
+    "numpy": "2.4.6",
+    "python": "3.11.16"
+  },
+  "source_sha256": {
+    "scripts/validate_world.py": "25416879ee8f8159b9c2c702fba095954f6179fe5ca581480aa8458fb380e4ff",
+    "src/fr_jenga/__init__.py": "a21ba6b6d3bfb038da64831c67dd0af91ee328ff9da78bc302f711787288a4c2",
+    "src/fr_jenga/__main__.py": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+    "src/fr_jenga/benchmark.py": "a12cfa79fae13e52402076201adaf74cd658d89b4adb36d55b3e9d9bcd7e3a3d",
+    "src/fr_jenga/cli.py": "5a4ac8c6f177d363289f06f911013ee88cab936bb6ba03f66a882aa111fd90dc",
+    "src/fr_jenga/config.py": "989b085d6dcfb9ed106cf83587297b284723d2c11d604663f80028bd8d5c0846",
+    "src/fr_jenga/experiment.py": "39366d87328716dd2ff118fbc99ac0669c1c5db9d197c748796e675fbda6bbe2",
+    "src/fr_jenga/feasibility.py": "794274642dfb7b76c2fcbd0a3f3f429dcd48b2aaf8f648ab893504498d74058b",
+    "src/fr_jenga/fr3.py": "a07a75c36b74d1d5efc23f17087e9326950c0990b25c0063bc3a0c1ec637e789",
+    "src/fr_jenga/information.py": "9f7e0e42be3c5f6960f809bbd0bf56aee4317be13e1694602f50ffb8a793b645",
+    "src/fr_jenga/outcomes.py": "451b0567b512b4b2d1ceee33ee5a88c49fea4625add335f6f3e0847e855faea6",
+    "src/fr_jenga/plotting.py": "6a39d36ab9018a546bffbd2ec84708986bb4c5eff624d1f074fe0476b9e1aafa",
+    "src/fr_jenga/scene.py": "5ad35f241496dff9b30a3b2a7ee9f72d916c9f2195585d74576a167065c309f3",
+    "src/fr_jenga/stability.py": "437d170155beb177d1559d4686508015a6fa27ad5ffb7703bc0a8379b6055e4e",
+    "src/fr_jenga/world.py": "4e3386c4e19b445c3293b599bdfafdb8aa89d9487561e011dfb7f07625440565"
+  },
+  "wall_time_s": 12.669545183991431,
+  "effective_friction": {
+    "block_block": {
+      "configured": [
+        0.41,
+        0.002,
+        7e-05
+      ],
+      "observed": [
+        0.41,
+        0.41,
+        0.002,
+        7e-05,
+        7e-05
+      ],
+      "contact_count": 36,
+      "dimension": 6
+    },
+    "block_table": {
+      "configured": [
+        0.09,
+        0.003,
+        8e-05
+      ],
+      "observed": [
+        0.09,
+        0.09,
+        0.003,
+        8e-05,
+        8e-05
+      ],
+      "contact_count": 12,
+      "dimension": 6
+    },
+    "block_tool": {
+      "configured": [
+        0.13,
+        0.004,
+        9e-05
+      ],
+      "observed": [
+        0.13,
+        0.13,
+        0.004,
+        9e-05,
+        9e-05
+      ],
+      "contact_count": 1,
+      "dimension": 6
+    }
+  },
+  "physical_friction_sensitivity": {
+    "block_block": {
+      "mu_0.05_displacement_m": 0.010778704331185584,
+      "mu_0.7_displacement_m": 7.988356932321819e-06,
+      "tangential_force_N": 0.03,
+      "fixture": "free rigid block on physical support"
+    },
+    "block_table": {
+      "mu_0.05_displacement_m": 0.010777764575991512,
+      "mu_0.7_displacement_m": 7.896585411745727e-06,
+      "tangential_force_N": 0.03,
+      "fixture": "free rigid block on physical support"
+    },
+    "block_tool": {
+      "mu_0.05_displacement_m": 0.0042120837058778685,
+      "mu_0.7_displacement_m": 2.015128397495238e-05,
+      "tangential_force_N": 0.03,
+      "fixture": "rotation-constrained block against static tool, normal force .2 N"
+    }
+  },
+  "initialization": {
+    "single": {
+      "status": "ready",
+      "gate": {
+        "settled": true,
+        "finite": true,
+        "timed_out": false,
+        "elapsed_s": 0.25000000000000017,
+        "stable_window_s": 0.25000000000000017,
+        "max_linear_speed_m_s": 2.3851264405527347e-14,
+        "max_angular_speed_rad_s": 0.0,
+        "max_position_change_m": 3.3291525465828364e-06,
+        "max_rotation_change_rad": 0.0,
+        "window_samples": 26,
+        "criteria": {
+          "minimum_time_s": 0.2,
+          "maximum_time_s": 5.0,
+          "window_s": 0.25,
+          "linear_speed_m_s": 0.001,
+          "angular_speed_rad_s": 0.01,
+          "position_change_m": 5e-05,
+          "rotation_change_rad": 0.001
+        },
+        "accepted": true,
+        "reason": "settled",
+        "termination_reason": null,
+        "time_s": 0.25000000000000017,
+        "initial_settling_motion_m": 3.329152546471814e-06
+      },
+      "scene_config": {
+        "scene": "single",
+        "layers": 3,
+        "timestep": 0.001,
+        "seed": 0,
+        "block_dimensions": [
+          0.075,
+          0.025,
+          0.015
+        ],
+        "block_mass": 0.015,
+        "spacing": 0.0002,
+        "layer_gap": 0.0,
+        "table_top": 0.4,
+        "table_half_size": [
+          0.45,
+          0.45,
+          0.025
+        ],
+        "tower_xy": [
+          0.0,
+          0.0
+        ],
+        "tower_yaw": 0.0,
+        "robot_base_position": [
+          -0.7605,
+          0.0,
+          0.4
+        ],
+        "robot_base_quaternion": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "block_block_friction": [
+          0.4,
+          0.005,
+          0.0001
+        ],
+        "block_table_friction": [
+          0.4,
+          0.005,
+          0.0001
+        ],
+        "block_tool_friction": [
+          0.3,
+          0.001,
+          0.0001
+        ],
+        "block_friction": null,
+        "table_friction": null,
+        "pusher_friction": null,
+        "contact_solref": [
+          0.005,
+          1.0
+        ],
+        "contact_solimp": [
+          0.95,
+          0.99,
+          0.001
+        ],
+        "contact_dimension": 4,
+        "solver_iterations": 100,
+        "solver_tolerance": 1e-10,
+        "pusher_radius": 0.0025,
+        "pusher_shaft_length": 0.12,
+        "pusher_mass": 0.05,
+        "pusher_damping": 0.05,
+        "rail_stiffness": 400.0,
+        "rail_damping": 8.0,
+        "initial_settle_min_time": 0.2,
+        "initial_settle_max_time": 5.0,
+        "initial_settle_window": 0.25,
+        "initial_linear_speed": 0.001,
+        "initial_angular_speed": 0.01,
+        "initial_position_tolerance": 5e-05,
+        "initial_rotation_tolerance": 0.001,
+        "dimension_std": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "mass_std": 0.0,
+        "spacing_std": 0.0,
+        "position_std": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw_std": 0.0,
+        "measured_blocks": {}
+      },
+      "warnings": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "action_count": 0
+    },
+    "stack": {
+      "status": "ready",
+      "gate": {
+        "settled": true,
+        "finite": true,
+        "timed_out": false,
+        "elapsed_s": 0.2710000000000002,
+        "stable_window_s": 0.25000000000000017,
+        "max_linear_speed_m_s": 4.3827478483884954e-10,
+        "max_angular_speed_rad_s": 1.3507150394990947e-09,
+        "max_position_change_m": 6.963059647813186e-06,
+        "max_rotation_change_rad": 3.1959430261741937e-07,
+        "window_samples": 26,
+        "criteria": {
+          "minimum_time_s": 0.2,
+          "maximum_time_s": 5.0,
+          "window_s": 0.25,
+          "linear_speed_m_s": 0.001,
+          "angular_speed_rad_s": 0.01,
+          "position_change_m": 5e-05,
+          "rotation_change_rad": 0.001
+        },
+        "accepted": true,
+        "reason": "settled",
+        "termination_reason": null,
+        "time_s": 0.2710000000000002,
+        "initial_settling_motion_m": 1.664441640907993e-05
+      },
+      "scene_config": {
+        "scene": "stack",
+        "layers": 3,
+        "timestep": 0.001,
+        "seed": 0,
+        "block_dimensions": [
+          0.075,
+          0.025,
+          0.015
+        ],
+        "block_mass": 0.015,
+        "spacing": 0.0002,
+        "layer_gap": 0.0,
+        "table_top": 0.4,
+        "table_half_size": [
+          0.45,
+          0.45,
+          0.025
+        ],
+        "tower_xy": [
+          0.0,
+          0.0
+        ],
+        "tower_yaw": 0.0,
+        "robot_base_position": [
+          -0.7605,
+          0.0,
+          0.4
+        ],
+        "robot_base_quaternion": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "block_block_friction": [
+          0.4,
+          0.005,
+          0.0001
+        ],
+        "block_table_friction": [
+          0.4,
+          0.005,
+          0.0001
+        ],
+        "block_tool_friction": [
+          0.3,
+          0.001,
+          0.0001
+        ],
+        "block_friction": null,
+        "table_friction": null,
+        "pusher_friction": null,
+        "contact_solref": [
+          0.005,
+          1.0
+        ],
+        "contact_solimp": [
+          0.95,
+          0.99,
+          0.001
+        ],
+        "contact_dimension": 4,
+        "solver_iterations": 100,
+        "solver_tolerance": 1e-10,
+        "pusher_radius": 0.0025,
+        "pusher_shaft_length": 0.12,
+        "pusher_mass": 0.05,
+        "pusher_damping": 0.05,
+        "rail_stiffness": 400.0,
+        "rail_damping": 8.0,
+        "initial_settle_min_time": 0.2,
+        "initial_settle_max_time": 5.0,
+        "initial_settle_window": 0.25,
+        "initial_linear_speed": 0.001,
+        "initial_angular_speed": 0.01,
+        "initial_position_tolerance": 5e-05,
+        "initial_rotation_tolerance": 0.001,
+        "dimension_std": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "mass_std": 0.0,
+        "spacing_std": 0.0,
+        "position_std": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw_std": 0.0,
+        "measured_blocks": {}
+      },
+      "warnings": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "action_count": 0
+    },
+    "tower": {
+      "status": "ready",
+      "gate": {
+        "settled": true,
+        "finite": true,
+        "timed_out": false,
+        "elapsed_s": 0.2960000000000002,
+        "stable_window_s": 0.25000000000000017,
+        "max_linear_speed_m_s": 9.001784989931583e-08,
+        "max_angular_speed_rad_s": 4.6483812882886844e-07,
+        "max_position_change_m": 4.702511750697604e-06,
+        "max_rotation_change_rad": 3.5695668657445513e-06,
+        "window_samples": 26,
+        "criteria": {
+          "minimum_time_s": 0.2,
+          "maximum_time_s": 5.0,
+          "window_s": 0.25,
+          "linear_speed_m_s": 0.001,
+          "angular_speed_rad_s": 0.01,
+          "position_change_m": 5e-05,
+          "rotation_change_rad": 0.001
+        },
+        "accepted": true,
+        "reason": "settled",
+        "termination_reason": null,
+        "time_s": 0.2960000000000002,
+        "initial_settling_motion_m": 0.0003986807173321061
+      },
+      "scene_config": {
+        "scene": "tower",
+        "layers": 3,
+        "timestep": 0.001,
+        "seed": 0,
+        "block_dimensions": [
+          0.075,
+          0.025,
+          0.015
+        ],
+        "block_mass": 0.015,
+        "spacing": 0.0002,
+        "layer_gap": 0.0,
+        "table_top": 0.4,
+        "table_half_size": [
+          0.45,
+          0.45,
+          0.025
+        ],
+        "tower_xy": [
+          0.0,
+          0.0
+        ],
+        "tower_yaw": 0.0,
+        "robot_base_position": [
+          -0.7605,
+          0.0,
+          0.4
+        ],
+        "robot_base_quaternion": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "block_block_friction": [
+          0.4,
+          0.005,
+          0.0001
+        ],
+        "block_table_friction": [
+          0.4,
+          0.005,
+          0.0001
+        ],
+        "block_tool_friction": [
+          0.3,
+          0.001,
+          0.0001
+        ],
+        "block_friction": null,
+        "table_friction": null,
+        "pusher_friction": null,
+        "contact_solref": [
+          0.005,
+          1.0
+        ],
+        "contact_solimp": [
+          0.95,
+          0.99,
+          0.001
+        ],
+        "contact_dimension": 4,
+        "solver_iterations": 100,
+        "solver_tolerance": 1e-10,
+        "pusher_radius": 0.0025,
+        "pusher_shaft_length": 0.12,
+        "pusher_mass": 0.05,
+        "pusher_damping": 0.05,
+        "rail_stiffness": 400.0,
+        "rail_damping": 8.0,
+        "initial_settle_min_time": 0.2,
+        "initial_settle_max_time": 5.0,
+        "initial_settle_window": 0.25,
+        "initial_linear_speed": 0.001,
+        "initial_angular_speed": 0.01,
+        "initial_position_tolerance": 5e-05,
+        "initial_rotation_tolerance": 0.001,
+        "dimension_std": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "mass_std": 0.0,
+        "spacing_std": 0.0,
+        "position_std": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw_std": 0.0,
+        "measured_blocks": {}
+      },
+      "warnings": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "action_count": 0
+    },
+    "variable_stack": {
+      "status": "initialization_rejected",
+      "gate": {
+        "settled": false,
+        "finite": true,
+        "timed_out": true,
+        "elapsed_s": 5.000000000000004,
+        "stable_window_s": 0.0,
+        "max_linear_speed_m_s": 0.0003141239159680817,
+        "max_angular_speed_rad_s": 0.009663571224716816,
+        "max_position_change_m": 0.0,
+        "max_rotation_change_rad": 9.884312124119402e-08,
+        "window_samples": 1,
+        "criteria": {
+          "minimum_time_s": 0.2,
+          "maximum_time_s": 5.0,
+          "window_s": 0.25,
+          "linear_speed_m_s": 0.001,
+          "angular_speed_rad_s": 0.01,
+          "position_change_m": 5e-05,
+          "rotation_change_rad": 0.001
+        },
+        "accepted": false,
+        "reason": "unstable_initial_assembly",
+        "termination_reason": "initialization_rejected",
+        "time_s": 5.000000000000004,
+        "initial_settling_motion_m": 6.801988110164516e-05
+      },
+      "scene_config": {
+        "scene": "stack",
+        "layers": 3,
+        "timestep": 0.001,
+        "seed": 17,
+        "block_dimensions": [
+          0.075,
+          0.025,
+          0.015
+        ],
+        "block_mass": 0.015,
+        "spacing": 0.0002,
+        "layer_gap": 0.0,
+        "table_top": 0.4,
+        "table_half_size": [
+          0.45,
+          0.45,
+          0.025
+        ],
+        "tower_xy": [
+          0.0,
+          0.0
+        ],
+        "tower_yaw": 0.0,
+        "robot_base_position": [
+          -0.7605,
+          0.0,
+          0.4
+        ],
+        "robot_base_quaternion": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "block_block_friction": [
+          0.4,
+          0.005,
+          0.0001
+        ],
+        "block_table_friction": [
+          0.4,
+          0.005,
+          0.0001
+        ],
+        "block_tool_friction": [
+          0.3,
+          0.001,
+          0.0001
+        ],
+        "block_friction": null,
+        "table_friction": null,
+        "pusher_friction": null,
+        "contact_solref": [
+          0.005,
+          1.0
+        ],
+        "contact_solimp": [
+          0.95,
+          0.99,
+          0.001
+        ],
+        "contact_dimension": 4,
+        "solver_iterations": 100,
+        "solver_tolerance": 1e-10,
+        "pusher_radius": 0.0025,
+        "pusher_shaft_length": 0.12,
+        "pusher_mass": 0.05,
+        "pusher_damping": 0.05,
+        "rail_stiffness": 400.0,
+        "rail_damping": 8.0,
+        "initial_settle_min_time": 0.2,
+        "initial_settle_max_time": 5.0,
+        "initial_settle_window": 0.25,
+        "initial_linear_speed": 0.001,
+        "initial_angular_speed": 0.01,
+        "initial_position_tolerance": 5e-05,
+        "initial_rotation_tolerance": 0.001,
+        "dimension_std": [
+          2e-05,
+          2e-05,
+          1e-05
+        ],
+        "mass_std": 0.0001,
+        "spacing_std": 1e-05,
+        "position_std": [
+          1e-05,
+          1e-05,
+          0
+        ],
+        "yaw_std": 0.0001,
+        "measured_blocks": {}
+      },
+      "warnings": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "action_count": 0
+    }
+  },
+  "snapshots": {
+    "trace_max_absolute_difference": 0.0,
+    "integration_max_absolute_difference": 0.0,
+    "integration_spec": "mjSTATE_INTEGRATION",
+    "state_vector_size": 49,
+    "first_probe": "probe_complete",
+    "replayed_probe": "probe_complete",
+    "post_probe_time_s": 0.9000000000000007,
+    "post_withdrawal_time_s": 3.3009999999997475,
+    "post_withdrawal_target_displacement_m": 0.0009158425365534548,
+    "snapshot_note": "Arrays are comparison evidence; WorldState additionally carries controller, limits, warnings and episode bookkeeping."
+  },
+  "fixed_robot_and_live_episode": {
+    "base_poses": [
+      {
+        "target": "block_00_1",
+        "side": "-x",
+        "position_m": [
+          -0.7605,
+          0.0,
+          0.4
+        ],
+        "quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "target": "block_00_1",
+        "side": "+x",
+        "position_m": [
+          -0.7605,
+          0.0,
+          0.4
+        ],
+        "quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "target": "block_00_0",
+        "side": "-x",
+        "position_m": [
+          -0.7605,
+          0.0,
+          0.4
+        ],
+        "quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "target": "block_01_2",
+        "side": "+y",
+        "position_m": [
+          -0.7605,
+          0.0,
+          0.4
+        ],
+        "quaternion_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "approach_checks": [
+      {
+        "target": "block_00_0",
+        "side": "-x",
+        "feasible": true,
+        "stage": "complete",
+        "reason": "feasible"
+      },
+      {
+        "target": "block_00_1",
+        "side": "-x",
+        "feasible": true,
+        "stage": "complete",
+        "reason": "feasible"
+      },
+      {
+        "target": "block_00_1",
+        "side": "+x",
+        "feasible": false,
+        "stage": "approach",
+        "reason": "unreachable"
+      }
+    ],
+    "valid_candidates": [
+      {
+        "target": "block_00_0",
+        "side": "-x",
+        "speed": 0.01,
+        "max_travel": 0.1,
+        "force_limit": 2.0,
+        "probe_travel": 0.001,
+        "probe_only": true,
+        "timeout": 30.0,
+        "settle_time": 2.0,
+        "approach_gap": 0.003
+      },
+      {
+        "target": "block_00_1",
+        "side": "-x",
+        "speed": 0.01,
+        "max_travel": 0.1,
+        "force_limit": 2.0,
+        "probe_travel": 0.001,
+        "probe_only": true,
+        "timeout": 30.0,
+        "settle_time": 2.0,
+        "approach_gap": 0.003
+      }
+    ],
+    "live_outcomes": [
+      "probe_complete",
+      "withdrawal_complete",
+      "probe_complete"
+    ],
+    "live_times_s": [
+      0.2710000000000002,
+      4.961999999999992,
+      7.363000000000794,
+      10.568999999999582
+    ],
+    "first_target_displacement_after_retarget_m": 0.001317514330935036,
+    "warnings": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "limitation": "Sampled collision/IK filter uses current block poses; it does not predict post-contact block motion or certify continuous collision freedom."
+  }
+}

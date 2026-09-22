@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "checks": {
+    "20_completed_assemblies": true,
+    "120_full_removal_trials": true,
+    "six_prescribed_candidates_each": true,
+    "identical_snapshot_per_assembly": true,
+    "distinct_assembly_snapshots": true,
+    "actual_mass_variation": true,
+    "actual_thickness_variation": true,
+    "fixed_robot_and_tower_poses": true,
+    "multiple_load_levels": true,
+    "terminal_failures_require_recovery": true,
+    "reported_counts_match_records": true,
+    "initialization_denominator_matches_records": true,
+    "benchmark_and_physics_sources_unchanged": true,
+    "unrelated_module_launch_copy_verified": true
+  },
+  "published_record_counts": {
+    "assemblies": 20,
+    "trials": 120
+  },
+  "source_hash_changes_after_launch": {
+    "src/fr_jenga/information.py": {
+      "launch_sha256": "4e5a9fc95b3f306e1a4396d045e7c0642a1bce7ecc9e4c5ae02ca3d95a9c6933",
+      "publication_sha256": "9f7e0e42be3c5f6960f809bbd0bf56aee4317be13e1694602f50ffb8a793b645"
+    }
+  },
+  "source_note": "The benchmark never imports information.py. Its inference-only protocol was corrected during collection; its exact launch version is archived. Every benchmark and physics dependency remained unchanged.",
+  "artifact_sha256": {
+    "manifest.json": "aefaa842e5266cc2eb5d388376ac28330edf556c3b5864716c6ea876044b687d",
+    "report.json": "f4a29ee6d1f2b76dddd551c4bf4355b37b43ab1bea3b7f084b7baa331727d7c9",
+    "assemblies.jsonl": "086eedd9a5e5b4d1dabea541fa32968e93568fb1b135c24e7a4ea3c25b7cd50e",
+    "trials.jsonl": "f9b2510ee61216295565e861ff4bceb5e2507afc524b4e08458d711e63fe7eda"
+  },
+  "executed_command": "/home/ibrahim/miniconda3/envs/fr-jenga/bin/python scripts/benchmark_candidates.py --workers 6 --output results/benchmark-pilot"
+}

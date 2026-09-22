@@ -5,7 +5,42 @@ reported outcome agrees with the simulated motion. It does not establish that
 MuJoCo's force response matches a real Jenga set. The nominal dimensions, mass,
 friction, and contact compliance must be replaced or fitted using measurements.
 
-Run the regression checks in the project environment:
+The reviewable reports live in the repository:
+
+- [Published validation summary](evidence/validation/summary.md)
+- [Command results and source/environment provenance](evidence/validation/manifest.json)
+- [Contact regressions](evidence/validation/contact-report.md) and [individual checks](evidence/validation/contact-report.json)
+- [Persistent-world regressions](evidence/validation/world-report.md) and [individual checks](evidence/validation/world-report.json)
+- [Complete pytest output](evidence/validation/pytest-stdout.txt)
+
+Regenerate all three suites and refresh this compact evidence in the project
+environment:
+
+```bash
+conda run -n fr-jenga python scripts/publish_validation.py
+```
+
+The publisher runs `pytest -q`, contact validation including the FR3, and world
+validation including the live FR3 sequence. It captures combined stdout/stderr,
+command exit codes, individual report checks, and source hashes before and after
+each command. It returns a nonzero exit code if a command or report fails, the
+tested source changes during the run, the imported package comes from another
+checkout, or the Menagerie base commit differs from the pin. Existing compact
+reports are refreshed; complete action artifacts go to a new directory under
+`results/validation-evidence/`. Use `--raw-output` to select an empty raw-output
+directory and `--output` for a different compact-evidence directory. The publisher
+does not stage, commit, or push files.
+
+The manifest records the Git HEAD as a **base commit**, along with the actual
+working-tree dirty status. SHA-256 hashes identify the exact source, tests,
+validation scripts, configurations, lock file, environment definition, and FR3
+assets used. It also records Python, MuJoCo, NumPy, pytest and matplotlib versions,
+platform details, and the actual/pinned Menagerie revisions. A dirty working tree
+is reported explicitly; the evidence does not claim its changes belong to a
+clean commit. Per-command source hashes make the tested version auditable even
+before those changes are committed.
+
+To run individual suites without refreshing the published evidence:
 
 ```bash
 conda run -n fr-jenga pytest -q
@@ -22,11 +57,14 @@ comparing runs. A repeatability comparison uses identical settings and seed on
 the same installation. It does not promise bitwise reproducibility across CPU
 architectures or MuJoCo versions.
 
-The current reports are [contact validation](../results/validation-v2/report.md)
-and [world validation](../results/world-validation/report.md). Earlier reports
-under `results/validation/` describe the previous model: they used geometry-mixed
-friction, fixed-duration initial settling, and an action-dependent robot mounting.
-They remain archived observations, not verification of the present implementation.
+Directories under `results/` are ignored local output and are not required to
+review the published compact reports. Older local reports, including
+`results/validation/`, `results/validation-v2/`, and `results/world-validation/`,
+are historical runs; their presence or old pass counts do not verify a later
+revision. The oldest reports used geometry-mixed friction, fixed-duration initial
+settling, and an action-dependent robot mounting. Regenerate complete traces when
+investigating a compact report, using the commands and tested source/environment
+recorded in its manifest.
 
 The regression checks cover:
 
@@ -48,6 +86,22 @@ The regression checks cover:
   recorded as initialization rejection.
 - Exact same-installation continuation after integration/controller snapshots,
   and live probe effects retained across withdrawal and another target.
+- Collision precedence over a subsequent withdrawal timeout, and blocked
+  continuation after collision, transit collapse/disturbance, or incomplete
+  withdrawal.
+- Disturbance monitoring during transit and against the accepted assembly
+  throughout an episode, so changing targets cannot erase accumulated motion.
+
+The failure regressions in
+[test_failure_handling.py](../tests/test_failure_handling.py) check that a later
+withdrawal timeout cannot replace a collision with a routine outcome, and that
+transit disturbance or collapse stops the episode and blocks continuation.
+The failure event journal retains the observations, while `withdrawal_status`
+reports cleanup separately. A world with a latched failure rejects new primitives
+until the caller resets it or explicitly restores a valid snapshot. Per-action
+displacement starts before transit; episode displacement remains relative to the
+original accepted assembly. Restoring a comparison snapshot restores those
+references and failure records along with the simulator and controller state.
 
 The time-step comparison repeats the same single-block action at 1 ms and
 0.5 ms. Compare final target displacement, peak force, and force impulse.
