@@ -1,0 +1,30 @@
+{
+  "robot": true,
+  "scene": {
+    "scene": "stack",
+    "layers": 6,
+    "timestep": 0.001,
+    "tower_xy": [0.0, 0.0],
+    "tower_yaw": 0.0,
+    "robot_base_position": [-0.7605, 0.0, 0.4],
+    "robot_base_quaternion": [1.0, 0.0, 0.0, 0.0],
+    "dimension_std": [0.000001, 0.000001, 0.0000005],
+    "mass_std": 0.001,
+    "spacing_std": 0.000002,
+    "position_std": [0.000001, 0.000001, 0.0],
+    "yaw_std": 0.00001,
+    "seed": 1000,
+    "block_block_friction": [0.1, 0.005, 0.0001],
+    "block_table_friction": [0.1, 0.005, 0.0001],
+    "block_tool_friction": [0.1, 0.001, 0.0001]
+  },
+  "action": {
+    "target": "block_00_1",
+    "side": "-x",
+    "speed": 0.01,
+    "max_travel": 0.085,
+    "force_limit": 2.0,
+    "timeout": 30.0,
+    "settle_time": 2.0
+  }
+}
