@@ -11,6 +11,13 @@ dependencies = ["mujoco>=3.3,<4", "numpy>=1.26,<3", "matplotlib>=3.8,<4"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10"]
+# Real-robot control (Linux x86_64 wheels). panda-python bundles libfranka 0.9.2 and
+# only talks to the original Panda, not the FR3; it is kept for completeness.
+franka = [
+    "pylibfranka>=0.21,<0.22; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "franky-control>=2.0,<3; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "panda-python>=1.0,<2; sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
 
 [project.scripts]
 fr-jenga = "fr_jenga.cli:main"

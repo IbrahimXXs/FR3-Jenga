@@ -18,7 +18,7 @@ elif [[ "$(git -C "$task_vendor" rev-parse HEAD)" != "$task_revision" ]]; then
   exit 1
 fi
 if "$task_conda" run -n fr-jenga python -c 'import sys' >/dev/null 2>&1; then
-  "$task_conda" run -n fr-jenga python -m pip install -r requirements-lock.txt -e '.[dev]'
+  "$task_conda" run -n fr-jenga python -m pip install -r requirements-lock.txt -e '.[dev,franka]'
 else
   "$task_conda" env create -f environment.yml
 fi

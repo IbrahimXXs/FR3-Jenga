@@ -38,6 +38,12 @@ conda activate fr-jenga
 `vendor-revisions.json` pins the Menagerie commit. Its original FR3 files and
 Apache-2.0 license remain under `vendor/mujoco_menagerie/franka_fr3/`.
 
+## Real FR3
+
+`franka/` holds read-only and tiny-motion examples for the physical robot (franky,
+pylibfranka, torque control; panda-python is installed but Panda-only; franka_ros2 is built in `~/franka_ros2_ws`). See
+[franka/README.md](franka/README.md) before moving anything.
+
 ## Scenes and actions
 
 Each block is an independent rigid body with a free joint. A stack has three
