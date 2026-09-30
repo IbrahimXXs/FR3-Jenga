@@ -1,0 +1,23 @@
+{
+  "hint": null,
+  "direction_base": [
+    0.0,
+    0.0,
+    1.0
+  ],
+  "start_position_m": [
+    0.6635839343070984,
+    -0.05777152627706528,
+    0.49098384380340576
+  ],
+  "speed_m_s": 0.01,
+  "stop_force_N": 5.0,
+  "stop_reason": "max travel reached without reaching the stop force",
+  "force_offset_N": -0.12194959495540385,
+  "force_noise_sigma_N": 0.05,
+  "peak_contact_force_N": 2.3976773676681113,
+  "max_travel_mm": 32.34302997589111,
+  "libfranka_error": null,
+  "detected_above_5_sigma": false,
+  "detection_travel_mm": null
+}

@@ -1,0 +1,22 @@
+{
+  "direction_base": [
+    -1.0,
+    0.0,
+    0.0
+  ],
+  "start_position_m": [
+    0.5935820937156677,
+    -0.03541938215494156,
+    0.23232872784137726
+  ],
+  "speed_m_s": 0.003,
+  "stop_force_N": 1.0,
+  "stop_reason": "libfranka error: libfranka: Move command aborted: motion aborted by reflex! [\"joint_velocity_violation\"]",
+  "force_offset_N": -0.3703345114236826,
+  "force_noise_sigma_N": 0.0827617459406978,
+  "peak_contact_force_N": 0.01476384940204566,
+  "max_travel_mm": 0.1901388168334961,
+  "libfranka_error": "libfranka: Move command aborted: motion aborted by reflex! [\"joint_velocity_violation\"]",
+  "detected_above_5_sigma": false,
+  "detection_travel_mm": null
+}

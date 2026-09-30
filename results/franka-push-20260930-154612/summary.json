@@ -1,0 +1,32 @@
+{
+  "hint": null,
+  "direction_base": [
+    1.0,
+    0.0,
+    0.0
+  ],
+  "start_position_m": [
+    0.6902053356170654,
+    -0.05410432443022728,
+    0.2738017737865448
+  ],
+  "speed_m_s": 0.01,
+  "stop_force_N": 0.5,
+  "dwell_s": 2.0,
+  "stop_reason": "stop-force reached (commanded-vs-measured lead)",
+  "force_offset_N": 0.9306564939605606,
+  "force_noise_sigma_N": 0.061752652520457106,
+  "peak_contact_force_N": 0.22236068087499392,
+  "max_travel_mm": 15.398263931274414,
+  "libfranka_error": null,
+  "moving_baseline_armed": true,
+  "free_space_force_level_N": -3.7389115242977247,
+  "free_space_lead_mm": 2.862706420502225,
+  "armed_at_travel_mm": 14.0000581741333,
+  "peak_lead_force_N": 0.7446069648300387,
+  "detected_force_estimate": false,
+  "detection_travel_mm_force_estimate": null,
+  "detected_lead": true,
+  "detection_travel_mm_lead": 15.355825424194336,
+  "detected_above_5_sigma": false
+}

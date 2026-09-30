@@ -1,0 +1,22 @@
+{
+  "direction_base": [
+    -1.0,
+    0.0,
+    0.0
+  ],
+  "start_position_m": [
+    0.6635646820068359,
+    -0.0577821359038353,
+    0.49093160033226013
+  ],
+  "speed_m_s": 0.003,
+  "stop_force_N": 2.0,
+  "stop_reason": "tool not following the commanded motion (blocked, stuck or at a joint limit)",
+  "force_offset_N": -0.4729507577407372,
+  "force_noise_sigma_N": 0.05,
+  "peak_contact_force_N": 0.02848960876345753,
+  "max_travel_mm": 0.002384185791015625,
+  "libfranka_error": null,
+  "detected_above_5_sigma": false,
+  "detection_travel_mm": null
+}
