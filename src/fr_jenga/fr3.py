@@ -19,6 +19,8 @@ import numpy as np
 
 HOME = np.array([0.0, -0.45, 0.0, -2.1, 0.0, 1.7, -0.7853])
 TORQUE_LIMITS = np.array([87.0, 87.0, 87.0, 87.0, 12.0, 12.0, 12.0])
+# Extra initial-IK starting postures tried after the built-in three; empty keeps the original behavior.
+EXTRA_IK_SEEDS: tuple = ()
 
 
 def _numbers(values: Any) -> str:
@@ -44,6 +46,69 @@ def _rotation_error(target: np.ndarray, actual: np.ndarray) -> np.ndarray:
     mujoco.mju_mat2Quat(actual_quat, actual.ravel())
     mujoco.mju_subQuat(error, target_quat, actual_quat)
     return actual @ error
+
+
+def merge_fr3_assets(world: ET.Element, robot: ET.Element, robot_path: Path) -> None:
+    """Merge the Menagerie defaults/assets/contacts into ``world`` with prefixed names."""
+    # Prefix the imported assets and defaults to avoid scene-name collisions.
+    for node in robot.iter():
+        if node.tag == "joint":
+            # Menagerie's position-servo friction would swamp a 1--2 N
+            # tool force.  This first torque-control experiment uses ideal
+            # compensated dry friction; viscous damping/inertia remain.
+            node.set("frictionloss", "0")
+        for key in ("class", "childclass"):
+            if node.get(key) in {"visual", "collision"}:
+                node.set(key, "fr3_" + node.get(key))
+        if node.tag == "default" and node.get("class") in {"visual", "collision"}:
+            node.set("class", "fr3_" + node.get("class"))
+        if node.tag == "material" and node.get("name"):
+            node.set("name", "fr3_" + node.get("name"))
+        if node.get("material"):
+            node.set("material", "fr3_" + node.get("material"))
+        if node.tag == "mesh" and node.get("file"):
+            node.set("name", "fr3_" + (node.get("name") or Path(node.get("file")).stem))
+            node.set("file", str((robot_path.parent / "assets" / node.get("file")).resolve()))
+        if node.get("mesh"):
+            node.set("mesh", "fr3_" + node.get("mesh"))
+    for section_name in ("default", "asset", "contact"):
+        imported = robot.find(section_name)
+        if imported is None:
+            continue
+        section = world.find(section_name)
+        if section is None:
+            section = ET.SubElement(world, section_name)
+        section.extend(copy.deepcopy(list(imported)))
+
+
+def mount_fr3(world: ET.Element, robot: ET.Element, config: Any) -> tuple[ET.Element, np.ndarray, np.ndarray]:
+    """Place the robot on its fixed pedestal; returns ``(robot_base, position, wxyz)``."""
+    worldbody = world.find("worldbody")
+    assert worldbody is not None
+    robot_base = robot.find("worldbody/body")
+    assert robot_base is not None
+    table = worldbody.find("geom[@name='table']")
+    table_top = 0.4
+    if table is not None and table.get("type", "box") == "box":
+        table_top = float(table.get("pos", "0 0 0").split()[2]) + float(table.get("size").split()[2])
+    # The mounting transform is an environment property.  Choosing another
+    # target, side, speed, or tool standoff must never relocate the robot.
+    base_pos = np.asarray(config.robot_base_position, dtype=float)
+    base_quat = np.asarray(config.robot_base_quaternion, dtype=float)
+    base_quat /= np.linalg.norm(base_quat)
+    robot_base.set("pos", _numbers(base_pos))
+    robot_base.set("quat", _numbers(base_quat))
+    worldbody.append(robot_base)
+    ET.SubElement(worldbody, "geom", name="fr3_pedestal", type="cylinder",
+                  pos=_numbers([base_pos[0], base_pos[1], base_pos[2] / 2]),
+                  size=_numbers([0.13, base_pos[2] / 2]), rgba="0.22 0.25 0.29 1")
+    statistic = world.find("statistic")
+    if statistic is not None:
+        statistic.set("center", _numbers([(base_pos[0] + config.tower_xy[0]) / 2,
+                                         (base_pos[1] + config.tower_xy[1]) / 2,
+                                         table_top + 0.15]))
+        statistic.set("extent", "1.2")
+    return robot_base, base_pos, base_quat
 
 
 def attach_fr3(scene: Any, action: Any, menagerie_dir: str | Path | None = None):
@@ -75,62 +140,11 @@ def attach_fr3(scene: Any, action: Any, menagerie_dir: str | Path | None = None)
                 if child.get("name") == "pusher_motor" or child.get("joint") == "pusher_slide" or child.get("actuator") == "pusher_motor":
                     section.remove(child)
 
-    # Prefix the imported assets and defaults to avoid scene-name collisions.
-    for node in robot.iter():
-        if node.tag == "joint":
-            # Menagerie's position-servo friction would swamp a 1--2 N
-            # tool force.  This first torque-control experiment uses ideal
-            # compensated dry friction; viscous damping/inertia remain.
-            node.set("frictionloss", "0")
-        for key in ("class", "childclass"):
-            if node.get(key) in {"visual", "collision"}:
-                node.set(key, "fr3_" + node.get(key))
-        if node.tag == "default" and node.get("class") in {"visual", "collision"}:
-            node.set("class", "fr3_" + node.get("class"))
-        if node.tag == "material" and node.get("name"):
-            node.set("name", "fr3_" + node.get("name"))
-        if node.get("material"):
-            node.set("material", "fr3_" + node.get("material"))
-        if node.tag == "mesh" and node.get("file"):
-            node.set("name", "fr3_" + (node.get("name") or Path(node.get("file")).stem))
-            node.set("file", str((robot_path.parent / "assets" / node.get("file")).resolve()))
-        if node.get("mesh"):
-            node.set("mesh", "fr3_" + node.get("mesh"))
-    for section_name in ("default", "asset", "contact"):
-        imported = robot.find(section_name)
-        if imported is None:
-            continue
-        section = world.find(section_name)
-        if section is None:
-            section = ET.SubElement(world, section_name)
-        section.extend(copy.deepcopy(list(imported)))
-
-    robot_base = robot.find("worldbody/body")
-    assert robot_base is not None
+    merge_fr3_assets(world, robot, robot_path)
     direction = np.asarray(scene.direction, dtype=float)
-    table = worldbody.find("geom[@name='table']")
-    table_top = 0.4
-    if table is not None and table.get("type", "box") == "box":
-        table_top = float(table.get("pos", "0 0 0").split()[2]) + float(table.get("size").split()[2])
     from .config import SceneConfig
     config = SceneConfig(**scene.metadata["scene_config"])
-    # The mounting transform is an environment property.  Choosing another
-    # target, side, speed, or tool standoff must never relocate the robot.
-    base_pos = np.asarray(config.robot_base_position, dtype=float)
-    base_quat = np.asarray(config.robot_base_quaternion, dtype=float)
-    base_quat /= np.linalg.norm(base_quat)
-    robot_base.set("pos", _numbers(base_pos))
-    robot_base.set("quat", _numbers(base_quat))
-    worldbody.append(robot_base)
-    ET.SubElement(worldbody, "geom", name="fr3_pedestal", type="cylinder",
-                  pos=_numbers([base_pos[0], base_pos[1], base_pos[2] / 2]),
-                  size=_numbers([0.13, base_pos[2] / 2]), rgba="0.22 0.25 0.29 1")
-    statistic = world.find("statistic")
-    if statistic is not None:
-        statistic.set("center", _numbers([(base_pos[0] + config.tower_xy[0]) / 2,
-                                         (base_pos[1] + config.tower_xy[1]) / 2,
-                                         table_top + 0.15]))
-        statistic.set("extent", "1.2")
+    robot_base, base_pos, base_quat = mount_fr3(world, robot, config)
 
     geom = rail.find("geom[@name='pusher_geom']")
     assert geom is not None
@@ -171,9 +185,9 @@ def attach_fr3(scene: Any, action: Any, menagerie_dir: str | Path | None = None)
     metadata["robot"] = {"model": "Menagerie Franka FR3", "base_position_m": base_pos.tolist(),
                          "base_quaternion_wxyz": base_quat.tolist(),
                          "controller": "bounded Cartesian impedance with joint torque motors",
-                         "controller_gains": {"axial_stiffness_N_per_m": 450.0,
-                                              "transverse_stiffness_N_per_m": 1100.0,
-                                              "translation_damping_N_s_per_m": 55.0,
+                         "controller_gains": {"axial_stiffness_N_per_m": config.arm_axial_stiffness,
+                                              "transverse_stiffness_N_per_m": config.arm_transverse_stiffness,
+                                              "translation_damping_N_s_per_m": config.arm_translation_damping,
                                               "orientation_stiffness_Nm_per_rad": 45.0,
                                               "orientation_damping_Nm_s_per_rad": 5.0,
                                               "orientation_moment_limit_per_axis_Nm": 4.0,
@@ -186,7 +200,11 @@ def attach_fr3(scene: Any, action: Any, menagerie_dir: str | Path | None = None)
                          "joint_dry_friction": "ideal compensation (frictionloss=0); not calibrated",
                          "force_limit_semantics": "bounded commanded Cartesian force; measured contact peaks can overshoot"}
     integrated = replace(scene, model=model, xml=xml, metadata=metadata)
-    return integrated, FR3Driver(model, scene.pusher_start, direction, float(action.force_limit))
+    driver = FR3Driver(model, scene.pusher_start, direction, float(action.force_limit))
+    driver.axial_stiffness = config.arm_axial_stiffness
+    driver.transverse_stiffness = config.arm_transverse_stiffness
+    driver.damping = config.arm_translation_damping
+    return integrated, driver
 
 
 class FR3Driver:
@@ -206,6 +224,7 @@ class FR3Driver:
         self.last_effort = 0.0
         self.last_cartesian_force = np.zeros(3)
         self.saturated = False
+        self.axial_stiffness, self.transverse_stiffness, self.damping = 450.0, 1100.0, 55.0
         self.initial_position_error = float("nan")
         self.initial_orientation_error = float("nan")
         self._jacp = np.zeros((3, model.nv))
@@ -296,7 +315,7 @@ class FR3Driver:
         bounds = self.model.jnt_range[self.joints]
         best = (float("inf"), HOME.copy())
         for seed in (HOME, np.array([0, 0.3, 0, -2.4, 0, 2.5, -0.7853]),
-                     np.array([0, -0.7, 0, -1.5, 0, 2.2, 0])):
+                     np.array([0, -0.7, 0, -1.5, 0, 2.2, 0]), *EXTRA_IK_SEEDS):
             data.qpos[self.qpos_indices] = seed
             for _ in range(450):
                 mujoco.mj_forward(self.model, data)
@@ -331,7 +350,8 @@ class FR3Driver:
         # Axis compliance is deliberately soft; transverse tracking is firmer
         # while the total requested translational force remains bounded.
         axial_error = float(ep @ self.direction)
-        requested = 1100 * ep + (450 - 1100) * axial_error * self.direction + 55 * ev
+        requested = (self.transverse_stiffness * ep + (self.axial_stiffness - self.transverse_stiffness) * axial_error * self.direction
+                     + self.damping * ev)
         magnitude = float(np.linalg.norm(requested))
         self.saturated = magnitude > self.force_limit
         force = requested * min(1.0, self.force_limit / max(magnitude, 1e-12))

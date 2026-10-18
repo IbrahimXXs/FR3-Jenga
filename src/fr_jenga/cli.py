@@ -39,6 +39,25 @@ def _parser():
     episode = commands.add_parser("episode", help="Execute an explicit primitive sequence in one persistent world")
     episode.add_argument("--config", type=Path, required=True, help="JSON containing scene, robot, and primitives")
     episode.add_argument("--output", type=Path, help="Fresh episode artifact directory")
+    survey = commands.add_parser("survey", help="Plan wrist-camera viewpoints that read the tower's ArUco markers")
+    survey.add_argument("--config", type=Path, help="JSON with scene, camera, marker and planning sections")
+    survey.add_argument("--distance", type=float, help="Tower centre distance in front of the robot base, m")
+    survey.add_argument("--lateral", type=float, help="Tower offset to the base's left, m")
+    survey.add_argument("--yaw", type=float, help="Tower rotation about its axis, degrees")
+    survey.add_argument("--views-per-marker", type=int, help="Required readings per marker")
+    survey.add_argument("--workers", type=int, help="Worker processes (0 = all cores)")
+    survey.add_argument("--no-verify", action="store_true", help="Skip rendering and OpenCV detection of each viewpoint")
+    survey.add_argument("--sweep", action="store_true", help="Compare coverage over --distances x --yaws instead of planning")
+    survey.add_argument("--distances", type=float, nargs="+", default=[0.45, 0.55, 0.65, 0.75])
+    survey.add_argument("--yaws", type=float, nargs="+", default=[0.0, 20.0, 45.0])
+    survey.add_argument("--output", type=Path, help="Fresh output directory; defaults to timestamped results/")
+    study = commands.add_parser("push-study", help="Test every full push (reach, manipulability, physics) and find the best tower placement")
+    study.add_argument("--placement", type=float, nargs=3, metavar=("DISTANCE", "LATERAL", "YAW_DEG"),
+                       help="Skip the placement search and study this tower pose relative to the robot base")
+    study.add_argument("--shaft-length", type=float, default=0.20, help="Pusher shaft length in m (must exceed the stroke)")
+    study.add_argument("--force-limit", type=float, default=30.0, help="Commanded push force limit in N for the physical trials")
+    study.add_argument("--workers", type=int, default=0, help="Worker processes (0 = all cores)")
+    study.add_argument("--output", type=Path, default=Path("results/push-study"))
     replay = commands.add_parser("replay", help="View logged poses; this is playback, not a new experiment")
     replay.add_argument("directory", type=Path)
     replay.add_argument("--speed", type=float, default=1.0)
@@ -99,6 +118,59 @@ def main(argv=None):
                 "remaining_blocks": sorted(world.remaining_blocks)}, indent=2) + "\n")
             print(f"Artifacts: {output.resolve()}")
             return 0 if world.status == "ready" else 2
+        if args.command == "push-study":
+            from .push_study import run_final, search_placements
+            from .pushability import PushStudyConfig
+            from .survey import SurveyConfig, real_tower_scene
+            scene = real_tower_scene(pusher_shaft_length=args.shaft_length)
+            study = PushStudyConfig(force_limit=args.force_limit)
+            coarse = fine = best = None
+            if args.placement:
+                placement = tuple(args.placement)
+            else:
+                coarse, fine, best = search_placements(scene, SurveyConfig(scene=scene), args.output, workers=args.workers)
+                placement = tuple(best["placement"].values())
+            summary = run_final(scene, placement, study, args.output, workers=args.workers, coarse=coarse, fine=fine, best=best)
+            print(json.dumps(summary, indent=1))
+            print(f"Report: {(args.output / 'report.html').resolve()}")
+            return 0
+        if args.command == "survey":
+            from dataclasses import replace
+            import math
+            from .survey import SurveyConfig, sweep_placements
+            from .survey_report import run_survey
+            config = SurveyConfig.from_dict(json.loads(args.config.read_text()) if args.config else {})
+            scene = config.scene
+            if args.distance is not None or args.lateral is not None:
+                base = scene.robot_base_position
+                scene = replace(scene, tower_xy=(0.0, 0.0), robot_base_position=(
+                    -args.distance if args.distance is not None else base[0],
+                    -args.lateral if args.lateral is not None else base[1], base[2]))
+            if args.yaw is not None:
+                scene = replace(scene, tower_yaw=math.radians(args.yaw))
+            planning = config.planning
+            if args.views_per_marker is not None:
+                planning = replace(planning, views_per_marker=args.views_per_marker)
+            if args.workers is not None:
+                planning = replace(planning, workers=args.workers)
+            config = replace(config, scene=scene, planning=planning)
+            if args.sweep:
+                output = args.output or Path("results") / ("survey-sweep-" + datetime.now().strftime("%Y%m%d-%H%M%S"))
+                if output.exists() and any(output.iterdir()):
+                    raise FileExistsError(f"Sweep artifacts already exist in {output}")
+                output.mkdir(parents=True, exist_ok=True)
+                rows = sweep_placements(config, args.distances, args.yaws, [config.scene.robot_base_position[1] * -1], output / "textures")
+                (output / "sweep.json").write_text(json.dumps(rows, indent=1) + "\n")
+                print(f"Artifacts: {output.resolve()}")
+                return 0
+            result = run_survey(config, args.output, verify=not args.no_verify)
+            print(json.dumps({k: v for k, v in result["summary"].items() if k != "unreachable_markers"}, indent=1))
+            check = result.get("render_check")
+            if check:
+                print(f"Render check: {check['predicted_and_read']}/{check['predicted_reads']} predicted readings decoded; "
+                      f"marker position error median {check['position_error_mm']['median']:.2f} mm")
+            print(f"Artifacts: {result['output']}")
+            return 0
         if args.command == "run":
             settings = json.loads(args.config.read_text()) if args.config else {}
             unknown = set(settings) - {"scene", "action", "robot"}

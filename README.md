@@ -44,6 +44,13 @@ Apache-2.0 license remain under `vendor/mujoco_menagerie/franka_fr3/`.
 pylibfranka, torque control; panda-python is installed but Panda-only; franka_ros2 is built in `~/franka_ros2_ws`). See
 [franka/README.md](franka/README.md) before moving anything.
 
+## Wrist-camera survey
+
+`fr-jenga survey` plans FR3 viewpoints from which a flange-mounted camera reads the ArUco
+markers of the real 152 x 50 x 30 mm, 54-block tower. See [docs/survey.md](docs/survey.md).
+`fr-jenga push-study` checks every full push (reach, manipulability, physics) and finds the best
+tower placement: [docs/push-study.md](docs/push-study.md).
+
 ## Scenes and actions
 
 Each block is an independent rigid body with a free joint. A stack has three

@@ -53,6 +53,10 @@ class SceneConfig:
     contact_solref: tuple[float, float] = (0.005, 1.0)
     contact_solimp: tuple[float, float, float] = (0.95, 0.99, 0.001)
     contact_dimension: int = 4
+    arm_axial_stiffness: float = 450.0  # N/m, FR3 Cartesian impedance along the push
+    arm_transverse_stiffness: float = 1100.0  # N/m
+    arm_translation_damping: float = 55.0  # N s/m
+    contact_impratio: float = 1.0  # MuJoCo impratio: larger = stiffer friction (less elastic shear/creep)
     solver_iterations: int = 100
     solver_tolerance: float = 1e-10
     pusher_radius: float = 0.0025
@@ -138,6 +142,8 @@ class SceneConfig:
             raise ValueError("robot_base_quaternion must contain four finite values")
         if not math.isclose(sum(x * x for x in self.robot_base_quaternion), 1.0, abs_tol=1e-6):
             raise ValueError("robot_base_quaternion must be a unit quaternion in w,x,y,z order")
+        for name in ("contact_impratio", "arm_axial_stiffness", "arm_transverse_stiffness", "arm_translation_damping"):
+            _positive(name, getattr(self, name))
         if self.contact_dimension not in {1, 3, 4, 6}:
             raise ValueError("contact_dimension must be 1, 3, 4, or 6")
         if not isinstance(self.solver_iterations, int) or self.solver_iterations < 1:

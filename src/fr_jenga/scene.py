@@ -131,7 +131,7 @@ def build_scene(config: SceneConfig, action: ActionConfig) -> Scene:
 
     root = ET.Element("mujoco", model="fr_jenga_contact_experiment")
     ET.SubElement(root, "compiler", angle="radian", autolimits="true")
-    ET.SubElement(root, "option", timestep=str(config.timestep), gravity="0 0 -9.81", integrator="implicitfast", cone="elliptic", solver="Newton", iterations=str(config.solver_iterations), tolerance=str(config.solver_tolerance))
+    ET.SubElement(root, "option", timestep=str(config.timestep), gravity="0 0 -9.81", integrator="implicitfast", cone="elliptic", impratio=_fmt([config.contact_impratio]), solver="Newton", iterations=str(config.solver_iterations), tolerance=str(config.solver_tolerance))
     ET.SubElement(root, "size", memory="64M")
     ET.SubElement(root, "statistic", center=_fmt([*config.tower_xy, config.table_top + 0.09]), extent="0.55")
     visual = ET.SubElement(root, "visual")
