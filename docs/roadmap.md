@@ -13,7 +13,7 @@ the outcome of candidate pushes, the robot commits to a safe one and probes when
 | Tower position fixed with tape, 108 stickers (20 mm, `DICT_5X5_250`) on the end faces | done | `Markers/` |
 | Viewpoint planning (IK + collision + own RRT-Connect), real camera mount: 108/108 markers, 16 views | simulation only, no Hand geometry, ideal rendering | `fr-jenga survey --config configs/survey-real.json` |
 | Marker -> robot-frame check against the nominal tower | script ready, not run on the real tower | `camera/03_check_markers.py` |
-| Tower reconstruction from detections | **missing** | |
+| Tower reconstruction from detections (no assumed block order; hand-eye self-calibration; moved-block detection; MuJoCo twin that stands still) | done on one real scan (24 views): split-half repeatability median 0.9 mm; simulated shuffled-tower tests 0.3 mm / 0.2 deg | `src/fr_jenga/reconstruct*.py`, `scripts/reconstruct_tower.py`, `franka/14_capture_scan.py` |
 | Push model calibration (digital twin) | **missing**; current model is pessimistic (3 of 51 pushes succeed, friction 0.2 vs 0.4 changes nothing) | `docs/push-study.md` |
 | Imagination / safe-action selection | partial: `information.py` (probe value), `stability.py`, `feasibility.py` | |
 | Closed loop and experiments | **missing** | |

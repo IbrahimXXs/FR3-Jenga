@@ -6,4 +6,4 @@ dependencies:
   - pip
   - pip:
       - -r requirements-lock.txt
-      - -e .[dev,franka]
+      - -e .[dev,franka,camera]

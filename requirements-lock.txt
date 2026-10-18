@@ -14,6 +14,8 @@ kiwisolver==1.5.1
 matplotlib==3.11.2
 mujoco==3.13.0
 numpy==2.4.6
+ompl==2.0.1 ; sys_platform == "linux" and platform_machine == "x86_64"
+opencv-contrib-python==4.14.0.94
 packaging==26.3
 panda-python==1.0.0 ; sys_platform == "linux" and platform_machine == "x86_64"
 pillow==12.3.0
@@ -22,9 +24,12 @@ Pygments==2.21.0
 pylibfranka==0.21.3 ; sys_platform == "linux" and platform_machine == "x86_64"
 PyOpenGL==3.1.10
 pyparsing==3.3.3
+pyrealsense2==2.59.1.11053 ; sys_platform == "linux" and platform_machine == "x86_64"
 pytest==9.1.1
 python-dateutil==2.9.0.post0
+reportlab==5.0.1
 requests==2.34.2 ; sys_platform == "linux" and platform_machine == "x86_64"
+scipy==1.17.1
 six==1.17.0
 typing_extensions==4.16.0
 urllib3==2.8.0 ; sys_platform == "linux" and platform_machine == "x86_64"

@@ -205,3 +205,15 @@ coverage grid of the 108 markers. `python franka/13_scan_demo.py --ip 172.16.0.2
 (twin only). Output: `results/scan-demo-<time>/demo.mp4`, per-view snapshots and `scan.json` (IDs read by each
 camera against the prediction). The 1 kHz control process is pinned to its own CPU core (`DualArm`), which is what
 keeps libfranka from rejecting a leg while the recorder is busy.
+
+## Scan dataset and tower reconstruction (`14_capture_scan.py`, `scripts/reconstruct_tower.py`)
+
+`python franka/14_capture_scan.py --ip 172.16.0.2 -y` runs a 3x-redundant viewpoint tour with the tower standing and saves
+8 D405 frames per viewpoint plus the joint angles measured before/after (the arm must be still). If the camera drops it
+waits for you to re-plug it with the arm standing still. `python scripts/reconstruct_tower.py results/scan-data-<time>`
+then builds the tower with no assumed block order (see `src/fr_jenga/reconstruct.py`): marker poses from corner
+reprojection, block poses from the sticker geometry, tower yaw / layer lattice / slots from the poses, a joint
+bundle adjustment of every block and a shared hand-eye correction, detection of blocks that moved during the scan,
+physical constraints (blocks on the table-anchored lattice, no overlaps) and a MuJoCo twin that must stand still
+under gravity. `reconstruction/report.md` lists the checks that need no ground truth; the simulated shuffled-tower
+tests (`tests/test_reconstruct.py`) check accuracy against the truth.

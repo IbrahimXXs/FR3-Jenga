@@ -220,13 +220,20 @@ class Viewpoint:
 class SurveyWorld:
     """Kinematic scene: tower + stickers + FR3 with a wrist camera."""
 
-    def __init__(self, config: SurveyConfig, texture_dir: Path):
+    def __init__(self, config: SurveyConfig, texture_dir: Path,
+                 marker_ids: dict[tuple[str, str], int] | None = None):
+        """``marker_ids`` maps ``(block name, end)`` to the sticker ID on that end (default: the numbered order of
+        the sticker sheet). A shuffled mapping models a tower whose blocks were stacked in arbitrary order."""
         config.validate()
         self.config = config
         scene = config.scene
         built = build_scene(scene, ActionConfig(target="block_00_1"))
         self.blocks = built.metadata["blocks"]
         self.markers = markers_for_blocks(self.blocks, config.marker, scene.tower_yaw)
+        if marker_ids is not None:
+            for m in self.markers:
+                m.id = marker_ids[(m.block, m.end)]
+            self.markers.sort(key=lambda m: m.id)
         world = ET.fromstring(built.xml)
         worldbody = world.find("worldbody")
         assert worldbody is not None
