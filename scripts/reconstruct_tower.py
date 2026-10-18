@@ -102,7 +102,7 @@ def overlay(rec, view, cal, image, path):
         phi = b.markers.get(mid, 0.0)
         s = -1.0 if end_of(mid) == "A" else 1.0
         R = b.R()
-        X = obj @ (R @ R_K_M(end_of(mid), phi)).T + R @ np.array([s * 0.152 / 2, 0, 0]) + np.array([b.x, b.y, b.z])
+        X = obj @ (R @ R_K_M(end_of(mid), phi)).T + R @ np.array([s * cal.block[0] / 2, 0, 0]) + np.array([b.x, b.y, b.z])
         uv = project(X, T_CB, cal.K, cal.dist)
         cv2.polylines(img, [corners.astype(np.int32).reshape(-1, 1, 2)], True, (0, 255, 0), 2, cv2.LINE_AA)
         cv2.polylines(img, [uv.astype(np.int32).reshape(-1, 1, 2)], True, (0, 0, 255), 1, cv2.LINE_AA)
@@ -115,6 +115,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("directory")
     parser.add_argument("--no-self-calibration", action="store_true")
+    parser.add_argument("--layer-height-mm", type=float,
+                        help="impose a measured layer pitch (default: estimated from the data). Imposing a wrong value pushes the twin away from what the camera sees")
     args = parser.parse_args()
     directory = Path(args.directory)
     out = directory / "reconstruction"
@@ -129,13 +131,14 @@ def main() -> None:
     data, cal, views, images = load(directory, world, detector)
     print(f"{len(views)} views, markers per view: {[len(v.corners) for v in views]}")
     t0 = time.time()
-    rec = reconstruct(views, cal, self_calibrate=not args.no_self_calibration, progress=print)
+    layer_height = args.layer_height_mm / 1000 if args.layer_height_mm else None  # default: estimated from the data
+    rec = reconstruct(views, cal, self_calibrate=not args.no_self_calibration, progress=print, layer_height=layer_height)
     print(f"reconstructed {len(rec.blocks)}/54 blocks in {time.time() - t0:.1f} s; missing blocks {rec.missing}")
 
     # repeatability: reconstruct from two disjoint halves of the views and compare
     half = {}
     for name, sel in (("even", views[0::2]), ("odd", views[1::2])):
-        half[name] = reconstruct([replace(v, index=i) for i, v in enumerate(sel)], cal, self_calibrate=not args.no_self_calibration)
+        half[name] = reconstruct([replace(v, index=i) for i, v in enumerate(sel)], cal, self_calibrate=not args.no_self_calibration, layer_height=layer_height)
     common = sorted(set(half["even"].blocks) & set(half["odd"].blocks))
     diffs = [1000 * math.hypot(half["even"].blocks[n].x - half["odd"].blocks[n].x, half["even"].blocks[n].y - half["odd"].blocks[n].y) for n in common]
     yaw_diffs = []
@@ -150,6 +153,7 @@ def main() -> None:
 
     # MuJoCo twin of the reconstruction + physical check
     twin_config, marker_ids, block_names = to_survey_config(rec, config)
+    twin_config = replace(twin_config, marker=replace(twin_config.marker, size=rec.cal.marker_size))  # the stickers' measured size
     he = rec.metrics.get("hand_eye_correction")
     if he:  # the twin's camera is the corrected one the reconstruction found
         T_fc = cal.T_flange_cam @ np.array(he["matrix"])
@@ -180,7 +184,7 @@ def main() -> None:
     rec.metrics["twin_fidelity"] = twin_fidelity(twin, renderer, detector, views, images)
     shown = np.linspace(0, len(views) - 1, 6).astype(int)
     for i in shown:
-        overlay(rec, getattr(rec, "views_corrected", views)[i], cal, images[i][0], out / f"overlay_view_{i + 1:02d}.png")
+        overlay(rec, getattr(rec, "views_corrected", views)[i], rec.cal, images[i][0], out / f"overlay_view_{i + 1:02d}.png")
         twin.set_q(images[i][1])
         mujoco.mj_forward(twin.model, twin.data)
         renderer.update_scene(twin.data, camera="wrist_cam")
@@ -226,6 +230,8 @@ def write_report(out: Path, state: dict, rec) -> None:
         lines.append(f"* repeatability, two disjoint halves of the views: median {sh['xy_median_mm']:.2f} mm, 90th percentile {sh['xy_p90_mm']:.2f} mm, "
                      f"yaw median {sh['yaw_median_deg']:.2f} deg ({sh['blocks']} blocks); blocks differing by more than 5 mm: {sh['over_5mm'] or 'none'}")
     lines.append(f"* block confidence (high: both stickers, >= 4 observations; low: one observation): {m['block_confidence']}")
+    if "sticker_size_mm" in m:
+        lines.append(f"* printed sticker size from the fit: {m['sticker_size_mm']:.2f} mm (assumed {20.0:.1f} mm, scale {m['sticker_size_scale']:.3f}); block length {m['block_length_mm']:.2f} mm")
     he = m.get("hand_eye_correction")
     if he:
         lines.append(f"* hand-eye correction found by the joint fit: {np.round(he['translation_mm'], 2).tolist()} mm, {he['rotation_deg']:.2f} deg")

@@ -85,7 +85,10 @@ def to_survey_config(rec: Reconstruction, base: SurveyConfig) -> tuple[SurveyCon
             d = R0.T @ np.array([b.x - a.x, b.y - a.y, 0.0])
             pitches.append(abs(d[1] if layer % 2 == 0 else d[0]))
     length, width, _ = scene.block_dimensions
+    length = rec.cal.block[0] if getattr(rec, "cal", None) is not None else length
     spacing = float(np.clip(np.median(pitches) - width, 0.0, 0.004)) if pitches else scene.spacing
+    # The layer pitch is what a layer really spans (each layer stands on its thickest block, so it exceeds the mean block
+    # thickness by a few tenths of a mm). Gaps between layers would just close under gravity, so blocks get the pitch.
     scene = replace(scene, block_dimensions=(length, width, rec.layer_height), spacing=spacing)
     rec.projection = project_to_physical(rec, (length, width))
     shift = np.asarray(scene.robot_base_position)[:2]

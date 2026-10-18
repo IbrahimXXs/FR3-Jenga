@@ -158,6 +158,7 @@ class Reconstruction:
     metrics: dict[str, Any] = field(default_factory=dict)
     missing: list[int] = field(default_factory=list)
     moved: dict[int, dict] = field(default_factory=dict)  # blocks that changed place during the scan
+    cal: Any = None  # the calibration finally used (sticker size and block length after the global fit)
 
 
 # -------------------------------------------------------------------------------------------------- stage 1
@@ -276,7 +277,7 @@ def fit_block(block: BlockEstimate, markers_obs, cal: Calibration, sigma=0.5, pr
 
 
 # -------------------------------------------------------------------------------------------------- stage 4
-def infer_structure(blocks: dict[int, BlockEstimate], cal: Calibration) -> dict[str, Any]:
+def infer_structure(blocks: dict[int, BlockEstimate], cal: Calibration, fixed_h: float | None = None) -> dict[str, Any]:
     """Tower yaw (mod 90), layer lattice, layer parity and slots from rough block poses. Mutates layer/slot.
 
     The bottom layer stands on the table (z0 = table height, known), so layer l has its centre at
@@ -290,12 +291,15 @@ def infer_structure(blocks: dict[int, BlockEstimate], cal: Calibration) -> dict[
     # layer offset a and height h by regression z = a + (layer + 1/2) h; start from the circular mean of the phase
     phase = (z - cal.table_z) / H0 - 0.5
     a = cal.table_z + 0.5 / math.pi * math.atan2(np.mean(np.sin(2 * math.pi * phase)), np.mean(np.cos(2 * math.pi * phase))) * H0
-    h = H0
+    h = H0 if fixed_h is None else fixed_h
     for _ in range(8):
         layers = np.round((z - a) / h - 0.5).astype(int)
-        design = np.column_stack([np.ones(len(z)), layers + 0.5])
-        a_new, h_new = np.linalg.lstsq(design, z, rcond=None)[0]
-        h_new = float(np.clip(h_new, 0.97 * H0, 1.05 * H0))
+        if fixed_h is None:
+            design = np.column_stack([np.ones(len(z)), layers + 0.5])
+            a_new, h_new = np.linalg.lstsq(design, z, rcond=None)[0]
+            h_new = float(np.clip(h_new, 0.97 * H0, 1.05 * H0))
+        else:  # measured layer height: only the offset is estimated
+            a_new, h_new = float(np.mean(z - (layers + 0.5) * fixed_h)), fixed_h
         if abs(h_new - h) < 1e-8 and abs(a_new - a) < 1e-8:
             break
         a, h = float(a_new), h_new
@@ -370,7 +374,7 @@ def _latest_consistent(number: int, mids: list[int], obs: dict[int, list], cal: 
     return last
 
 
-def _estimate(views: list[View], cal: Calibration, sigma: float, min_views: int = 1, log=lambda *_: None):
+def _estimate(views: list[View], cal: Calibration, sigma: float, min_views: int = 1, log=lambda *_: None, fixed_h: float | None = None):
     """Stages 1-4 for given camera poses. Returns the reconstruction, the per-block observation bundles and the
     structure info. Blocks whose views disagree are re-fitted on their latest consistent views (``rec.moved``)."""
     per_marker_obs: dict[int, list[tuple[int, np.ndarray, np.ndarray]]] = {}
@@ -398,12 +402,12 @@ def _estimate(views: list[View], cal: Calibration, sigma: float, min_views: int 
     blocks = {n: b[0] for n, b in built.items()}
     bundles = {n: b[1] for n, b in built.items()}
     log(f"{len(markers)} markers fitted, {len(blocks)} blocks, {len(moved)} moved during the scan")
-    info = infer_structure(blocks, cal)
+    info = infer_structure(blocks, cal, fixed_h)
     for n, b in blocks.items():
         refined = fit_block(b, bundles[n], cal, sigma, priors=_structure_priors(b, info, cal))
         refined.layer, refined.slot = b.layer, b.slot
         blocks[n] = refined
-    info = infer_structure(blocks, cal)
+    info = infer_structure(blocks, cal, fixed_h)
     rec = Reconstruction(blocks, markers, info["tower_yaw"], info["center"], info["z0"], info["h"], info["z0_table"])
     rec.missing = sorted(set(range(54)) - set(blocks))
     rec.moved = moved
@@ -422,15 +426,20 @@ def _structure_priors(b: BlockEstimate, info: dict, cal: Calibration, anchored: 
 
 
 def refine_global(rec: Reconstruction, bundles: dict, info: dict, cal: Calibration, sigma: float = 0.5,
-                  prior_mm: float = 5.0, prior_deg: float = 1.0):
-    """Joint bundle adjustment of one shared camera-frame correction (hand-eye error) and every block pose.
+                  prior_mm: float = 5.0, prior_deg: float = 1.0, fit_scale: bool = True):
+    """Joint bundle adjustment of every block pose and four global nuisance parameters.
 
-    The tower is rigid and seen from many directions, so a hand-eye error shows up as reprojection residuals that
-    no single block pose can absorb. Returns (4x4 correction ``D`` with T_base_cam_corrected = T_base_cam @ D, blocks).
+    * a camera-frame correction (hand-eye error): the tower is rigid and seen from many directions, so such an error
+      shows up as reprojection residuals that no single block pose can absorb;
+    * the printed sticker size (kappa, relative) and the block length: camera positions come from the robot's
+      kinematics, so the baseline between views fixes metric scale independently of the assumed sticker size. (The
+      printed stickers are easily a percent or two off, which would stretch the whole reconstruction.)
+
+    Returns ``(D, kappa, length, blocks)`` with T_base_cam_corrected = T_base_cam @ D.
     """
     from scipy.sparse import lil_matrix
 
-    obj = marker_corners_local(cal.marker_size)
+    base_obj = marker_corners_local(cal.marker_size)
     order = sorted(rec.blocks)
     items = []  # (block position in `order`, end, phi, T_CB, corners)
     for i, n in enumerate(order):
@@ -438,21 +447,20 @@ def refine_global(rec: Reconstruction, bundles: dict, info: dict, cal: Calibrati
             for T_CB, corners in obs:
                 items.append((i, end_of(mid), phi, T_CB, corners))
     pri = [_structure_priors(rec.blocks[n], info, cal, anchored=True) for n in order]
-    L = cal.block[0]
+    L0 = cal.block[0]
     n_blocks = len(order)
-    n_par = 6 + 6 * n_blocks
+    G = 8  # global parameters: 6 correction, kappa, length
+    n_par = G + 6 * n_blocks
     n_data = 8 * len(items)
-    n_prior = 6 + 4 * n_blocks
-
-    def unpack(x):
-        D = make_T(cv2.Rodrigues(x[:3])[0], x[3:6])
-        return D
+    n_prior = 6 + 2 + 4 * n_blocks
 
     def fun(x):
-        D = unpack(x)
+        D = make_T(cv2.Rodrigues(x[:3])[0], x[3:6])
         Dinv = inv_T(D)
+        kappa, L = (x[6], x[7]) if fit_scale else (1.0, L0)
+        obj = base_obj * kappa
         res = np.empty(n_data + n_prior)
-        P = x[6:].reshape(n_blocks, 6)
+        P = x[G:].reshape(n_blocks, 6)
         k = 0
         for i, end, phi, T_CB, corners in items:
             px, py, pz, yaw, roll, pitch = P[i]
@@ -466,7 +474,9 @@ def refine_global(rec: Reconstruction, bundles: dict, info: dict, cal: Calibrati
             k += 8
         res[k:k + 3] = x[3:6] / (prior_mm / 1000)
         res[k + 3:k + 6] = x[:3] / math.radians(prior_deg)
-        k += 6
+        res[k + 6] = (x[6] - 1.0) / 0.05
+        res[k + 7] = (x[7] - L0) / 0.008
+        k += 8
         for i in range(n_blocks):
             px, py, pz, yaw, roll, pitch = P[i]
             pr = pri[i]
@@ -479,22 +489,26 @@ def refine_global(rec: Reconstruction, bundles: dict, info: dict, cal: Calibrati
 
     S = lil_matrix((n_data + n_prior, n_par), dtype=int)
     for r, (i, *_) in enumerate(items):
-        S[8 * r:8 * r + 8, 0:6] = 1
-        S[8 * r:8 * r + 8, 6 + 6 * i:12 + 6 * i] = 1
-    S[n_data:n_data + 6, 0:6] = 1
+        S[8 * r:8 * r + 8, 0:G] = 1
+        S[8 * r:8 * r + 8, G + 6 * i:G + 6 + 6 * i] = 1
+    S[n_data:n_data + 8, 0:G] = 1
     for i in range(n_blocks):
-        S[n_data + 6 + 4 * i:n_data + 10 + 4 * i, 6 + 6 * i:12 + 6 * i] = 1
+        S[n_data + 8 + 4 * i:n_data + 12 + 4 * i, G + 6 * i:G + 6 + 6 * i] = 1
     x0 = np.zeros(n_par)
+    x0[6], x0[7] = 1.0, L0
     for i, n in enumerate(order):
         b = rec.blocks[n]
-        x0[6 + 6 * i:12 + 6 * i] = [b.x, b.y, b.z, b.yaw, b.roll, b.pitch]
-    x_scale = np.tile([0.005, 0.005, 0.005, 0.02, 0.02, 0.02], 1 + n_blocks)
-    sol = least_squares(fun, x0, jac_sparsity=S, loss="soft_l1", f_scale=2.0, x_scale=x_scale, max_nfev=60)
-    D = unpack(sol.x)
+        x0[G + 6 * i:G + 6 + 6 * i] = [b.x, b.y, b.z, b.yaw, b.roll, b.pitch]
+    x_scale = np.concatenate([[0.005] * 3, [0.02] * 3, [0.02, 0.005], np.tile([0.005, 0.005, 0.005, 0.02, 0.02, 0.02], n_blocks)])
+    lo, hi = np.full(n_par, -np.inf), np.full(n_par, np.inf)
+    if not fit_scale:
+        lo[6], hi[6], lo[7], hi[7] = 1.0 - 1e-9, 1.0 + 1e-9, L0 - 1e-9, L0 + 1e-9
+    sol = least_squares(fun, x0, jac_sparsity=S, loss="soft_l1", f_scale=2.0, x_scale=x_scale, max_nfev=80, bounds=(lo, hi))
+    D = make_T(cv2.Rodrigues(sol.x[:3])[0], sol.x[3:6])
+    kappa, length = float(sol.x[6]), float(sol.x[7])
     out = {}
-    P = sol.x[6:].reshape(n_blocks, 6)
+    P = sol.x[G:].reshape(n_blocks, 6)
     data = sol.fun[:n_data] * sigma
-    row = 0
     per_block = {n: [] for n in order}
     for i, (bi, *_rest) in enumerate(items):
         per_block[order[bi]].append(data[8 * i:8 * i + 8])
@@ -504,27 +518,39 @@ def refine_global(rec: Reconstruction, bundles: dict, info: dict, cal: Calibrati
         r = np.concatenate(per_block[n])
         nb.rms_px, nb.n_obs, nb.sigma_xy_mm, nb.sigma_yaw_deg = float(np.sqrt(np.mean(r ** 2))), len(per_block[n]), b.sigma_xy_mm, b.sigma_yaw_deg
         out[n] = nb
-    return D, out
+    return D, kappa, length, out
 
 
 def reconstruct(views: list[View], cal: Calibration, sigma: float = 0.5, min_views: int = 1, self_calibrate: bool = True,
-                progress=None) -> Reconstruction:
-    """Blocks, tower structure and (optionally) a hand-eye correction, from the marker corners of all views."""
+                progress=None, layer_height: float | None = None, fit_scale: bool = True) -> Reconstruction:
+    """Blocks, tower structure and (optionally) the global corrections from the marker corners of all views.
+
+    ``layer_height``: the measured block thickness (m). With it the table-anchored height lattice is metric, which
+    also fixes the sticker-size scale; without it the layer height is estimated from the data.
+    """
+    from dataclasses import replace
+
     log = progress or (lambda *_: None)
-    rec, bundles, info = _estimate(views, cal, sigma, min_views, log)
+    rec, bundles, info = _estimate(views, cal, sigma, min_views, log, layer_height)
     rec.metrics["hand_eye_correction"] = None
+    rec.cal = cal
     if self_calibrate:
-        D, _ = refine_global(rec, bundles, info, cal, sigma)
-        corrected = [View(v.index, v.T_base_cam @ D, v.corners) for v in views]
-        rec, bundles, info = _estimate(corrected, cal, sigma, min_views, log)
-        D2, _ = refine_global(rec, bundles, info, cal, sigma)  # second pass: residual correction
-        total = D @ D2
-        corrected = [View(v.index, v.T_base_cam @ total, v.corners) for v in views]
-        rec, bundles, info = _estimate(corrected, cal, sigma, min_views, log)
+        total, kappa_total, cur_views, cur_cal = np.eye(4), 1.0, views, cal
+        for _ in range(2):  # a second pass picks up what the first one left
+            D, kappa, length, _ = refine_global(rec, bundles, info, cur_cal, sigma, fit_scale=fit_scale)
+            total = total @ D
+            kappa_total *= kappa
+            cur_cal = replace(cur_cal, marker_size=cur_cal.marker_size * kappa, block=(length, cur_cal.block[1], cur_cal.block[2]))
+            cur_views = [View(v.index, v.T_base_cam @ total, v.corners) for v in views]
+            rec, bundles, info = _estimate(cur_views, cur_cal, sigma, min_views, log, layer_height)
         rec.metrics["hand_eye_correction"] = dict(
             translation_mm=(1000 * total[:3, 3]).tolist(), rotation_deg=math.degrees(np.linalg.norm(cv2.Rodrigues(total[:3, :3])[0])),
             matrix=total.tolist())
-        rec.views_corrected = corrected  # type: ignore[attr-defined]
+        rec.metrics["sticker_size_mm"] = 1000 * cur_cal.marker_size
+        rec.metrics["sticker_size_scale"] = kappa_total
+        rec.metrics["block_length_mm"] = 1000 * cur_cal.block[0]
+        rec.views_corrected = cur_views  # type: ignore[attr-defined]
+        rec.cal = cur_cal
     return rec
 
 

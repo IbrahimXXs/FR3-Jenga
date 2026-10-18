@@ -56,6 +56,7 @@ def test_reconstruction_of_a_shuffled_tower_matches_the_truth(scan):
     correction = rec.metrics["hand_eye_correction"]
     assert 2.0 < np.linalg.norm(correction["translation_mm"]) < 7.0  # it found the error that was injected
     assert rec.moved == {}
+    assert rec.metrics["sticker_size_scale"] == pytest.approx(1.0, abs=0.02)  # the stickers really are 20 mm here
 
 
 @pytest.mark.slow
