@@ -1,0 +1,6 @@
+{'distance': 0.6, 'lateral': 0.0, 'yaw_deg': 45}
+Reusing kinematic.json
+51 pushes are kinematically feasible; running them physically...
+  nominal (mu 0.4, arm 450 N/m): 3/51 pushes removed the block
+  low friction (mu 0.2, arm 450 N/m): 3/51 pushes removed the block
+  stiff arm and friction (mu 0.4, arm 2000 N/m, impratio 100): 4/51 pushes removed the block

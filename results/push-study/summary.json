@@ -1,0 +1,34 @@
+{
+ "placement": {
+  "distance": 0.6,
+  "lateral": 0.0,
+  "yaw_deg": 45.0
+ },
+ "kinematic": {
+  "pushes": 108,
+  "feasible_pushes": 51,
+  "blocks_pushable": 51,
+  "blocks_total": 54,
+  "both_sides": 0,
+  "mean_yoshikawa": 0.053525901492253086,
+  "min_force_margin": 4.07412449145365,
+  "median_force_margin": 17.840626687618684
+ },
+ "physical": {
+  "nominal (mu 0.4, arm 450 N/m)": {
+   "removed": 3,
+   "tried": 51,
+   "blocks": 3
+  },
+  "low friction (mu 0.2, arm 450 N/m)": {
+   "removed": 3,
+   "tried": 51,
+   "blocks": 3
+  },
+  "stiff arm and friction (mu 0.4, arm 2000 N/m, impratio 100)": {
+   "removed": 4,
+   "tried": 51,
+   "blocks": 4
+  }
+ }
+}
