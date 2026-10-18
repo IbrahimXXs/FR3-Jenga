@@ -1,0 +1,43 @@
+{
+ "note": "Calibration constants from the merged two-scan reconstruction (2026-10-18). Reuse with scripts/reconstruct_tower.py --fix-globals camera/calibration/reconstruction_globals.json. The x/y part of the hand-eye correction is uncertain by about 1.2 mm (tower-translation gauge); z (-6.2 mm) was stable across scans.",
+ "globals": {
+  "hand_eye_matrix": [
+   [
+    0.9999395263821933,
+    -0.0032651766566005064,
+    -0.010501533219306478,
+    0.00023828305178712206
+   ],
+   [
+    0.003285194982844361,
+    0.9999928185332193,
+    0.0018895438372050384,
+    -0.0014989242170249067
+   ],
+   [
+    0.01049528810846565,
+    -0.0019239291538974365,
+    0.9999430720916721,
+    -0.006171891646862189
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "sticker_size_m": 0.019041854489353353,
+  "block_length_m": 0.15248708736024583,
+  "layer_height_m": 0.03100550564926115
+ },
+ "hand_eye_correction_mm": [
+  0.23828305178712206,
+  -1.4989242170249066,
+  -6.171891646862189
+ ],
+ "hand_eye_correction_deg": 0.6395202000964909,
+ "sticker_size_mm": 19.041854489353355,
+ "block_length_mm": 152.48708736024582,
+ "layer_height_mm": 31.005505649261153
+}

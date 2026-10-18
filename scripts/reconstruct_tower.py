@@ -113,32 +113,49 @@ def overlay(rec, view, cal, image, path):
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("directory")
+    parser.add_argument("directory", nargs="+", help="scan dataset(s); several are merged in the order given (the last one wins "
+                                                     "for blocks that moved between them)")
+    parser.add_argument("--fix-globals", help="tower_state.json of an earlier fit: reuse its hand-eye correction, sticker size, "
+                                              "block length and layer pitch instead of re-estimating them")
+    parser.add_argument("--output", help="output directory (default: <last dataset>/reconstruction)")
     parser.add_argument("--no-self-calibration", action="store_true")
     parser.add_argument("--layer-height-mm", type=float,
                         help="impose a measured layer pitch (default: estimated from the data). Imposing a wrong value pushes the twin away from what the camera sees")
     args = parser.parse_args()
-    directory = Path(args.directory)
-    out = directory / "reconstruction"
-    out.mkdir(exist_ok=True)
+    dirs = [Path(d) for d in args.directory]
+    out = Path(args.output) if args.output else dirs[-1] / "reconstruction"
+    out.mkdir(exist_ok=True, parents=True)
 
-    data = json.loads((directory / "dataset.json").read_text())
+    data = json.loads((dirs[-1] / "dataset.json").read_text())
     config = SurveyConfig.from_dict(data["config"])
     world = SurveyWorld(config, Path(tempfile.mkdtemp()))
     params = cv2.aruco.DetectorParameters()
     params.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
     detector = cv2.aruco.ArucoDetector(config.marker.aruco_dictionary(), params)
-    data, cal, views, images = load(directory, world, detector)
+    views, images, cal = [], {}, None
+    for d in dirs:
+        data_d, cal_d, views_d, images_d = load(d, world, detector)
+        cal = cal or cal_d
+        for v in views_d:  # one running index across datasets: later views are later in time
+            new = len(views)
+            views.append(View(new, v.T_base_cam, v.corners))
+            images[new] = images_d[v.index]
+    directory = dirs[-1]
+    fixed = None
+    if args.fix_globals:
+        g = json.loads(Path(args.fix_globals).read_text())["globals"]
+        fixed = dict(hand_eye_matrix=g["hand_eye_matrix"], sticker_size_m=g["sticker_size_m"], block_length_m=g["block_length_m"],
+                     layer_height_m=g["layer_height_m"])
     print(f"{len(views)} views, markers per view: {[len(v.corners) for v in views]}")
     t0 = time.time()
     layer_height = args.layer_height_mm / 1000 if args.layer_height_mm else None  # default: estimated from the data
-    rec = reconstruct(views, cal, self_calibrate=not args.no_self_calibration, progress=print, layer_height=layer_height)
+    rec = reconstruct(views, cal, self_calibrate=not args.no_self_calibration, progress=print, layer_height=layer_height, fixed_globals=fixed)
     print(f"reconstructed {len(rec.blocks)}/54 blocks in {time.time() - t0:.1f} s; missing blocks {rec.missing}")
 
     # repeatability: reconstruct from two disjoint halves of the views and compare
     half = {}
     for name, sel in (("even", views[0::2]), ("odd", views[1::2])):
-        half[name] = reconstruct([replace(v, index=i) for i, v in enumerate(sel)], cal, self_calibrate=not args.no_self_calibration, layer_height=layer_height)
+        half[name] = reconstruct([replace(v, index=i) for i, v in enumerate(sel)], cal, self_calibrate=not args.no_self_calibration, layer_height=layer_height, fixed_globals=fixed)
     common = sorted(set(half["even"].blocks) & set(half["odd"].blocks))
     diffs = [1000 * math.hypot(half["even"].blocks[n].x - half["odd"].blocks[n].x, half["even"].blocks[n].y - half["odd"].blocks[n].y) for n in common]
     yaw_diffs = []
@@ -149,7 +166,7 @@ def main() -> None:
         blocks=len(common), xy_median_mm=float(np.median(diffs)) if diffs else None, xy_p90_mm=float(np.percentile(diffs, 90)) if diffs else None,
         xy_max_mm=float(np.max(diffs)) if diffs else None, yaw_median_deg=float(np.median(yaw_diffs)) if yaw_diffs else None,
         over_5mm=[int(n) for n, d in zip(common, diffs) if d > 5.0],
-        hand_eye_correction_halves_mm=[np.round(half[k].metrics["hand_eye_correction"]["translation_mm"], 2).tolist() for k in ("even", "odd")] if not args.no_self_calibration else None)
+        hand_eye_correction_halves_mm=[np.round(half[k].metrics["hand_eye_correction"]["translation_mm"], 2).tolist() for k in ("even", "odd")] if (fixed is None and not args.no_self_calibration) else None)
 
     # MuJoCo twin of the reconstruction + physical check
     twin_config, marker_ids, block_names = to_survey_config(rec, config)
@@ -167,7 +184,9 @@ def main() -> None:
     twin = SurveyWorld(twin_config, Path(tempfile.mkdtemp()), marker_ids=marker_ids)
 
     state = dict(
-        dataset=str(directory), tower=dict(yaw_deg=math.degrees(rec.tower_yaw), center_base_xy_m=rec.tower_center, table_z_m=rec.z0,
+        dataset=[str(d) for d in dirs], globals=dict(hand_eye_matrix=(rec.metrics.get("hand_eye_correction") or {}).get("matrix"),
+                                                   sticker_size_m=rec.cal.marker_size, block_length_m=rec.cal.block[0], layer_height_m=rec.layer_height),
+        tower=dict(yaw_deg=math.degrees(rec.tower_yaw), center_base_xy_m=rec.tower_center, table_z_m=rec.z0,
                                            layer_height_m=rec.layer_height),
         missing_blocks=rec.missing, metrics=rec.metrics,
         blocks={str(n): dict(sticker_ids=[2 * n, 2 * n + 1], scene_block=block_names.get(n), layer=b.layer, slot=b.slot,

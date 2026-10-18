@@ -23,7 +23,7 @@ Pipeline (all positions in the robot base frame, z up, z = 0 at the table):
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import cv2
@@ -522,15 +522,27 @@ def refine_global(rec: Reconstruction, bundles: dict, info: dict, cal: Calibrati
 
 
 def reconstruct(views: list[View], cal: Calibration, sigma: float = 0.5, min_views: int = 1, self_calibrate: bool = True,
-                progress=None, layer_height: float | None = None, fit_scale: bool = True) -> Reconstruction:
+                progress=None, layer_height: float | None = None, fit_scale: bool = True,
+                fixed_globals: dict | None = None) -> Reconstruction:
     """Blocks, tower structure and (optionally) the global corrections from the marker corners of all views.
 
     ``layer_height``: the measured block thickness (m). With it the table-anchored height lattice is metric, which
     also fixes the sticker-size scale; without it the layer height is estimated from the data.
     """
-    from dataclasses import replace
-
     log = progress or (lambda *_: None)
+    if fixed_globals is not None:
+        # global constants (hand-eye correction, sticker size, block length, layer pitch) from an earlier, longer fit:
+        # apply them and estimate only the blocks, so scans of the same setup are mutually consistent
+        D = np.array(fixed_globals["hand_eye_matrix"])
+        cal = replace(cal, marker_size=fixed_globals["sticker_size_m"], block=(fixed_globals["block_length_m"], cal.block[1], cal.block[2]))
+        corrected = [View(v.index, v.T_base_cam @ D, v.corners) for v in views]
+        rec, bundles, info = _estimate(corrected, cal, sigma, min_views, log, fixed_globals.get("layer_height_m", layer_height))
+        rec.metrics.update(hand_eye_correction=dict(translation_mm=(1000 * D[:3, 3]).tolist(),
+                                                    rotation_deg=math.degrees(np.linalg.norm(cv2.Rodrigues(D[:3, :3])[0])), matrix=D.tolist()),
+                           sticker_size_mm=1000 * cal.marker_size, sticker_size_scale=cal.marker_size / 0.020,
+                           block_length_mm=1000 * cal.block[0], globals_fixed=True)
+        rec.views_corrected, rec.cal = corrected, cal
+        return rec
     rec, bundles, info = _estimate(views, cal, sigma, min_views, log, layer_height)
     rec.metrics["hand_eye_correction"] = None
     rec.cal = cal

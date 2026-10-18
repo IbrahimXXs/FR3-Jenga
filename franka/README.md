@@ -215,5 +215,5 @@ then builds the tower with no assumed block order (see `src/fr_jenga/reconstruct
 reprojection, block poses from the sticker geometry, tower yaw / layer lattice / slots from the poses, a joint
 bundle adjustment of every block and a shared hand-eye correction, detection of blocks that moved during the scan,
 physical constraints (blocks on the table-anchored lattice, no overlaps) and a MuJoCo twin that must stand still
-under gravity. `reconstruction/report.md` lists the checks that need no ground truth; the simulated shuffled-tower
+under gravity. Several datasets can be merged (`reconstruct_tower.py scan-a scan-b --output merged`), and `--fix-globals <file>` re-uses the hand-eye correction, sticker size (19.04 mm on this setup), block length and layer pitch of an earlier fit (`camera/calibration/reconstruction_globals.json`), so scans of the same setup are consistent with each other. `reconstruction/report.md` lists the checks that need no ground truth; the simulated shuffled-tower
 tests (`tests/test_reconstruct.py`) check accuracy against the truth.
