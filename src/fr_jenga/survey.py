@@ -29,6 +29,7 @@ import numpy as np
 
 from .config import ActionConfig, SceneConfig, _positive
 from .fr3 import HOME, _numbers, _rotation_error, merge_fr3_assets, mount_fr3
+from .hand import FINGER_JOINTS, HAND_END_Z, HAND_TOP_X, MAX_OPENING, attach_franka_hand
 from .markers import Marker, MarkerConfig, add_stickers, markers_for_blocks
 from .scene import build_scene
 
@@ -63,7 +64,11 @@ class CameraConfig:
     fovy_deg: float = 58.0
     mount_position: tuple[float, float, float] = (0.0, 0.0, 0.05)
     mount_rpy_deg: tuple[float, float, float] = (0.0, 0.0, 0.0)
-    housing: tuple[float, float, float] = (0.042, 0.042, 0.023)  # D405 body, collision proxy
+    housing: tuple[float, float, float] = (0.042, 0.042, 0.023)  # D405 body (W x H x D), collision proxy
+    # Centre of the housing in the optical frame; None keeps the old placement (back of the box at the optical
+    # centre). The D405 colour frame sits at the left imager, 4.2 mm behind the front glass and 9 mm to the
+    # left of the housing centre: (+0.009, 0, -(0.023 / 2 - 0.0042)).
+    housing_offset: tuple[float, float, float] | None = None
     min_range: float = 0.10  # m, depth along the optical axis
     max_range: float = 0.45
     max_incidence_deg: float = 60.0  # between marker normal and the direction to the camera
@@ -84,12 +89,29 @@ class CameraConfig:
         _positive("border_px", self.border_px, allow_zero=True)
         if len(self.mount_position) != 3 or len(self.mount_rpy_deg) != 3 or len(self.housing) != 3:
             raise ValueError("mount_position, mount_rpy_deg and housing need three values each")
+        if self.housing_offset is not None and len(self.housing_offset) != 3:
+            raise ValueError("housing_offset needs three values")
         if self.min_range >= self.max_range or not 0 < self.max_incidence_deg < 90:
             raise ValueError("need min_range < max_range and 0 < max_incidence_deg < 90")
 
     def mount_rotation(self) -> np.ndarray:
         roll, pitch, yaw = np.radians(self.mount_rpy_deg)
         return _rot_z(yaw) @ _rot_y(pitch) @ _rot_x(roll)
+
+
+@dataclass(frozen=True)
+class HandConfig:
+    """The real Franka Hand (``hand.py``) on the flange, with its two fingers.
+
+    ``gripper_width`` is the total finger opening [m] used for collision checks and display (0.08 = fully
+    open, the worst case for sweeping the fingers through the scene; 0 = closed).
+    """
+    enabled: bool = False  # opt in with "hand": {"enabled": true}; configs/survey-real.json does
+    gripper_width: float = MAX_OPENING
+
+    def validate(self) -> None:
+        if not 0.0 <= self.gripper_width <= MAX_OPENING:
+            raise ValueError(f"gripper_width must be within [0, {MAX_OPENING}] m")
 
 
 @dataclass(frozen=True)
@@ -107,6 +129,9 @@ class PlanningConfig:
     ik_iterations: int = 120
     workers: int = 0  # 0 = all cores
     seed: int = 0
+    # Extra static obstacles as (x, y, z, half_x, half_y, half_z) in the ROBOT BASE frame (x ahead, y left, z up,
+    # z = 0 at the table). The real lab has things the model does not know; list them here.
+    keep_out: tuple[tuple[float, float, float, float, float, float], ...] = ()
 
     def validate(self) -> None:
         for name in ("distances", "azimuths_deg", "elevations_deg", "rolls_deg"):
@@ -125,10 +150,11 @@ class SurveyConfig:
     camera: CameraConfig = field(default_factory=CameraConfig)
     marker: MarkerConfig = field(default_factory=MarkerConfig)
     planning: PlanningConfig = field(default_factory=PlanningConfig)
+    hand: HandConfig = field(default_factory=HandConfig)
 
     @classmethod
     def from_dict(cls, settings: dict[str, Any]) -> "SurveyConfig":
-        unknown = set(settings) - {"scene", "camera", "marker", "planning"}
+        unknown = set(settings) - {"scene", "camera", "marker", "planning", "hand"}
         if unknown:
             raise ValueError(f"Unknown survey sections: {sorted(unknown)}")
 
@@ -141,13 +167,19 @@ class SurveyConfig:
         return cls(scene=build(SceneConfig, {**_scene_defaults(), **settings.get("scene", {})}),
                    camera=build(CameraConfig, settings.get("camera", {})),
                    marker=build(MarkerConfig, settings.get("marker", {})),
-                   planning=build(PlanningConfig, settings.get("planning", {})))
+                   planning=build(PlanningConfig, {k: (tuple(tuple(b) for b in v) if k == "keep_out" else v)
+                                                   for k, v in settings.get("planning", {}).items()}),
+                   hand=build(HandConfig, settings.get("hand", {})))
 
     def validate(self) -> None:
         self.scene.validate()
         self.camera.validate()
         self.marker.validate()
         self.planning.validate()
+        self.hand.validate()
+        for box in self.planning.keep_out:
+            if len(box) != 6 or min(box[3:]) <= 0:
+                raise ValueError("keep_out boxes are (x, y, z, half_x, half_y, half_z) with positive half sizes")
         if self.scene.scene != "tower":
             raise ValueError("the survey needs the 54-block tower scene")
         if self.marker.size > min(self.scene.block_dimensions[1:]):
@@ -217,9 +249,12 @@ class SurveyWorld:
         merge_fr3_assets(world, robot, robot_path)
         robot_base, self.base_position, _ = mount_fr3(world, robot, scene)
         self._add_camera(robot_base)
+        self._add_hand(world, robot_base)
+        self._add_keep_out(worldbody)
         self.xml = ET.tostring(world, encoding="unicode")
         self.model = mujoco.MjModel.from_xml_string(self.xml)
         self.data = mujoco.MjData(self.model)
+        self.gripper_width = config.hand.gripper_width
         self._index()
 
     def _fit_table(self, worldbody: ET.Element) -> None:
@@ -248,13 +283,85 @@ class SurveyWorld:
         ET.SubElement(body, "camera", name="wrist_cam", quat="0 1 0 0", fovy=str(cam.fovy_deg),
                       resolution=f"{cam.width} {cam.height}")
         hx, hy, hz = np.asarray(cam.housing) / 2
-        ET.SubElement(body, "geom", name="fr3_camera_housing", type="box", pos=_numbers([0, 0, -hz]),
+        center = np.array([0.0, 0.0, -hz]) if cam.housing_offset is None else np.asarray(cam.housing_offset, float)
+        self.camera_housing_center = center
+        ET.SubElement(body, "geom", name="fr3_camera_housing", type="box", pos=_numbers(center),
                       size=_numbers([hx, hy, hz]), group="3", mass="0", rgba="0.15 0.15 0.18 1")
-        # Bracket from the flange face to the back of the housing (flange origin in camera frame).
-        flange = -np.asarray(cam.mount_position)
-        flange = cam.mount_rotation().T @ flange
-        ET.SubElement(body, "geom", name="fr3_camera_bracket", type="capsule", group="3", mass="0",
-                      fromto=_numbers([*flange, 0, 0, -2 * hz]), size=str(min(hx, hy) * 0.7), rgba="0.3 0.3 0.33 1")
+        # Visible D405: dark body plus the two imagers on the front glass (cosmetic, no collisions). The colour frame
+        # origin is the left imager; the right imager is one 18 mm baseline further along +x.
+        ET.SubElement(body, "geom", name="d405_visual_body", type="box", pos=_numbers(center), size=_numbers([hx, hy, hz]),
+                      contype="0", conaffinity="0", group="2", mass="0", rgba="0.12 0.12 0.14 1")
+        if cam.housing_offset is not None:
+            for i, x in enumerate((0.0, 0.018)):
+                ET.SubElement(body, "geom", name=f"d405_visual_imager{i}", type="cylinder", contype="0", conaffinity="0",
+                              group="2", mass="0", pos=_numbers([x, 0.0, center[2] + hz - 0.0004]),
+                              euler="0 0 0", size="0.0045 0.0006", rgba="0.02 0.03 0.08 1")
+        # Bracket: a capsule from the flange to the back of the housing. With the hand model enabled it is replaced by
+        # a spacer between the hand's top face and the housing base (see _add_hand).
+        flange = cam.mount_rotation().T @ -np.asarray(cam.mount_position)
+        if not self.config.hand.enabled:
+            ET.SubElement(body, "geom", name="fr3_camera_bracket", type="capsule", group="3", mass="0",
+                          fromto=_numbers([*flange, 0, 0, -2 * hz]), size=str(min(hx, hy) * 0.7), rgba="0.3 0.3 0.33 1")
+
+    def _add_hand(self, world: ET.Element, robot_base: ET.Element) -> None:
+        if not self.config.hand.enabled:
+            return
+        link7 = robot_base.find(".//body[@name='fr3_link7']")
+        assert link7 is not None
+        attach_franka_hand(world, link7)
+        # The camera bracket is modelled as a capsule from the flange, which passes through the hand body;
+        # the real bracket clamps onto it. Camera and hand never collide with each other.
+        contact = world.find("contact")
+        assert contact is not None
+        for body in ("fh_hand", "fh_left_finger", "fh_right_finger"):
+            ET.SubElement(contact, "exclude", body1=CAMERA_BODY, body2=body)
+        self._add_spacer(robot_base)
+
+    def _camera_in_hand(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Camera rotation, optical centre and housing centre in the hand frame (flange turned -45 deg about z)."""
+        cam = self.config.camera
+        to_hand = _rot_z(math.radians(45.0))
+        rotation = to_hand @ cam.mount_rotation()
+        position = to_hand @ np.asarray(cam.mount_position)
+        return rotation, position, position + rotation @ self.camera_housing_center
+
+    def _add_spacer(self, robot_base: ET.Element) -> None:
+        """Plate between the hand's top face and the camera base (visual + collision), sized from the geometry."""
+        cam = self.config.camera
+        camera = robot_base.find(f".//body[@name='{CAMERA_BODY}']")
+        assert camera is not None
+        hx, hy, hz = np.asarray(cam.housing) / 2
+        rotation, _, housing_hand = self._camera_in_hand()
+        if rotation[0, 1] > -0.9:  # camera "down" must point at the hand's top face (the +x side of the hand frame)
+            self.mount_gap = None
+            return
+        gap = float(housing_hand[0] - hy - HAND_TOP_X)  # housing base to hand top face
+        self.mount_gap = gap
+        if gap <= 0.0005:
+            return
+        center = self.camera_housing_center
+        pos = _numbers([center[0], center[1] + hy + gap / 2, center[2]])
+        size = _numbers([hx, gap / 2, hz])
+        ET.SubElement(camera, "geom", name="fr3_camera_spacer", type="box", pos=pos, size=size, group="3", mass="0",
+                      rgba="0.3 0.3 0.33 1")
+        ET.SubElement(camera, "geom", name="d405_visual_spacer", type="box", pos=pos, size=size, contype="0", conaffinity="0",
+                      group="2", mass="0", rgba="0.35 0.35 0.38 1")
+
+    def mount_report(self) -> dict[str, float]:
+        """Where the camera housing sits relative to the hand, in mm (compare with a ruler on the real robot)."""
+        hy, hz = self.config.camera.housing[1] / 2, self.config.camera.housing[2] / 2
+        rotation, _, housing_hand = self._camera_in_hand()
+        front_z = float((housing_hand + rotation @ np.array([0.0, 0.0, hz]))[2])
+        return dict(gap_hand_top_to_camera_base_mm=1000 * float(housing_hand[0] - hy - HAND_TOP_X),
+                    camera_front_to_plastic_end_mm=1000 * (HAND_END_Z - front_z),
+                    housing_offset_along_finger_axis_mm=1000 * float(housing_hand[1]))
+
+    def _add_keep_out(self, worldbody: ET.Element) -> None:
+        base = np.asarray(self.config.scene.robot_base_position)
+        for i, (x, y, z, hx, hy, hz) in enumerate(self.config.planning.keep_out):
+            ET.SubElement(worldbody, "geom", name=f"keep_out_{i}", type="box", contype="1", conaffinity="1",
+                          pos=_numbers([base[0] + x, base[1] + y, base[2] + z]), size=_numbers([hx, hy, hz]),
+                          rgba="1 0.3 0.3 0.4")
 
     def _index(self) -> None:
         model = self.model
@@ -262,6 +369,7 @@ class SurveyWorld:
         self.qadr = model.jnt_qposadr[self.joints]
         self.dadr = model.jnt_dofadr[self.joints]
         self.lo, self.hi = model.jnt_range[self.joints].T
+        self.finger_qadr = [int(model.jnt_qposadr[model.joint(n).id]) for n in FINGER_JOINTS] if self.config.hand.enabled else []
         self.site = model.site("camera_optical").id
         self.camera_id = model.camera("wrist_cam").id
         base = model.body("fr3_link0").id
@@ -284,6 +392,7 @@ class SurveyWorld:
         # Static environment collides only with the robot; blocks never test against each other.
         for gid in self.env_geoms:
             model.geom_contype[gid], model.geom_conaffinity[gid] = 2, 0
+        self.tower_geoms = [int(model.geom(m.block + "_geom").id) for m in self.markers]
         for gid in self.robot_geoms:
             model.geom_conaffinity[gid] = 3
             model.geom_margin[gid] = self.config.planning.clearance
@@ -300,10 +409,25 @@ class SurveyWorld:
         self._jacp = np.zeros((3, model.nv))
         self._jacr = np.zeros((3, model.nv))
 
+    def set_tower_collidable(self, collidable: bool) -> None:
+        """Include or ignore the 54 blocks in robot collision checks (the table etc. always count).
+
+        Used while the physical tower is not on the table: motions are planned against the virtual tower,
+        except a first leg out of a pose that overlaps it.
+        """
+        for gid in self.tower_geoms:
+            self.model.geom_contype[gid] = 2 if collidable else 0
+
     # -- kinematics ---------------------------------------------------------------------
     def set_q(self, q: np.ndarray) -> None:
         self.data.qpos[self.qadr] = q
+        if self.finger_qadr:
+            self.data.qpos[self.finger_qadr] = self.gripper_width / 2
         mujoco.mj_kinematics(self.model, self.data)
+
+    def set_gripper(self, width: float) -> None:
+        """Total finger opening [m]; applies to the next ``set_q`` and to all collision checks."""
+        self.gripper_width = float(np.clip(width, 0.0, MAX_OPENING))
 
     def camera_pose(self, q: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
         if q is not None:
@@ -532,26 +656,29 @@ def _shortcut(world: SurveyWorld, path: list[np.ndarray], rng: np.random.Generat
     return path
 
 
-def order_tour(world: SurveyWorld, views: list[Viewpoint], chosen: list[int]) -> tuple[list[int], list[dict[str, Any]]]:
+def order_tour(world: SurveyWorld, views: list[Viewpoint], chosen: list[int], start: np.ndarray | None = None,
+               planner=None) -> tuple[list[int], list[dict[str, Any]]]:
     """Nearest-neighbour tour from the HOME posture; each leg is collision-checked in joint space.
 
     A leg is ``direct`` when straight joint interpolation is free, otherwise ``planned`` with
     intermediate joint waypoints from RRT-connect, or ``blocked`` if none was found.
     """
+    planner = plan_path if planner is None else planner
+    first = HOME.copy() if start is None else np.asarray(start, float)
     remaining = list(chosen)
-    order, here = [], HOME.copy()
+    order, here = [], first.copy()
     while remaining:
         nearest = min(remaining, key=lambda i: float(np.max(np.abs(views[i].q - here))))
         remaining.remove(nearest)
         order.append(nearest)
         here = views[nearest].q
-    legs, here = [], HOME.copy()
+    legs, here = [], first.copy()
     for i in order:
         target = views[i].q
         waypoints: list[np.ndarray] = []
         route = "direct"
         if not world.segment_free(here, target):
-            path = plan_path(world, here, target, seed=world.config.planning.seed + i)
+            path = planner(world, here, target, seed=world.config.planning.seed + i)
             route, waypoints = ("planned", path[1:-1]) if path else ("blocked", [])
         legs.append(dict(to=i, max_joint_delta_rad=float(np.max(np.abs(target - here))), route=route,
                          waypoints=[w.tolist() for w in waypoints]))

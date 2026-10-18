@@ -19,6 +19,9 @@ franka = [
     "panda-python>=1.0,<2; sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
 
+# D405 wrist camera + calibration board (camera/). OpenCV 5 dropped calibrateHandEye, so stay on 4.x.
+camera = ["opencv-contrib-python>=4.10,<5", "pyrealsense2>=2.55", "reportlab>=4"]
+
 [project.scripts]
 fr-jenga = "fr_jenga.cli:main"
 

@@ -179,3 +179,29 @@ early in the stroke (under 0.1-0.5 N after 14 mm). Stationary offsets also chang
 (-0.9 N to +1.0 N), so they are not a usable reference. Practical sensitivity is about 1 N. A block that
 slides at 0.1-0.3 N is below that; a block that stops the tool (several N) is clearly visible. For
 forces of a few hundred mN while moving, an external force/torque sensor at the wrist is needed.
+
+## Twin + real survey (`11_dual_view.py`)
+
+Plans a survey of the virtual tower (Franka Hand modelled, OMPL RRTConnect, `src/fr_jenga/planner.py`) and
+runs it on the MuJoCo twin and, with `--ip`, on the real robot at the same time from one command stream
+(`src/fr_jenga/dual.py`: rest-to-rest quintic at 1 kHz, checked sample by sample, measured joints compared with
+the command, abort at 0.08 rad). The tower is not placed: motions avoid it virtually.
+
+```bash
+python franka/11_dual_view.py --plan-only                      # twin-only plan, nothing moves
+python franka/11_dual_view.py                                  # twin + viewer only
+python franka/11_dual_view.py --ip 172.16.0.2 --plan-only      # reads the real pose, plans, no motion
+python franka/11_dual_view.py --ip 172.16.0.2 --views 2 --speed 0.1 --camera   # first real test
+```
+
+Unknown obstacles go in `configs/survey-real.json` as `planning.keep_out` boxes `[x, y, z, hx, hy, hz]`
+in the robot base frame (z = 0 at the table). The wrist joint (7) turns up to 2 rad between views; watch the camera cable.
+
+## Scan demo video (`13_scan_demo.py`)
+
+Runs the full viewpoint tour (tower assumed standing, every leg checked against it) and records a 1080p video: the
+simulated robot and tower, the real D405 feed and the simulated camera feed with live ArUco detection, and a
+coverage grid of the 108 markers. `python franka/13_scan_demo.py --ip 172.16.0.2` (real) or without `--ip`
+(twin only). Output: `results/scan-demo-<time>/demo.mp4`, per-view snapshots and `scan.json` (IDs read by each
+camera against the prediction). The 1 kHz control process is pinned to its own CPU core (`DualArm`), which is what
+keeps libfranka from rejecting a leg while the recorder is busy.

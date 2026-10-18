@@ -224,7 +224,7 @@ def run_survey(config: SurveyConfig, output: Path | None = None, *, verify: bool
                     "poses are in the robot base frame (x forward, y left, z up), metres.",
         scene=dict(asdict(config.scene), tower_base_in_robot_frame=tower_in_base.tolist()),
         camera=dict(asdict(config.camera), intrinsics=config.camera.matrix.tolist()),
-        marker=asdict(config.marker), planning=asdict(config.planning), summary=summary,
+        marker=asdict(config.marker), planning=asdict(config.planning), hand=asdict(config.hand), summary=summary,
         tour_start_q=[float(x) for x in __import__("fr_jenga.fr3", fromlist=["HOME"]).HOME],
         viewpoints=records, markers=marker_records(world), render_check=result.get("render_check"))
     (output / "viewpoints.json").write_text(json.dumps(document, indent=1) + "\n")

@@ -1,0 +1,334 @@
+"""One command stream for the real FR3 and its MuJoCo twin.
+
+A joint path (waypoints) becomes a rest-to-rest quintic trajectory sampled at 1 kHz. The same samples are
+(a) streamed to the robot as joint-position commands by a child process and (b) shown in the MuJoCo viewer,
+indexed by the robot's own clock. The twin therefore moves exactly as commanded; the measured joints are
+compared against the command and the run is aborted if they deviate. Without ``ip`` only the twin runs.
+"""
+
+from __future__ import annotations
+
+import multiprocessing as mp
+import os
+import queue
+import time
+from dataclasses import dataclass
+
+import numpy as np
+
+DT = 0.001  # s, libfranka control period
+FR3_QD_MAX = np.array([2.62, 2.62, 2.62, 2.62, 5.26, 4.18, 5.26])  # rad/s
+FR3_QDD_MAX = np.array([10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0])  # rad/s^2 (documented limit is higher)
+MAX_TRACKING_ERROR = 0.08  # rad between command and measurement before the run is aborted
+START_TOLERANCE = 0.01  # rad between the robot's pose and the trajectory start
+# libfranka example thresholds: contact above these stops the robot.
+COLLISION_TORQUE = [20.0, 20.0, 18.0, 18.0, 16.0, 14.0, 12.0]
+COLLISION_FORCE = [20.0, 20.0, 20.0, 25.0, 25.0, 25.0]
+
+
+@dataclass
+class Trajectory:
+    q: np.ndarray  # (N, 7) at 1 kHz
+    knots: list[int]  # sample index of every waypoint (the arm is at rest there)
+
+    @property
+    def duration(self) -> float:
+        return (len(self.q) - 1) * DT
+
+
+def _quintic(n: int) -> np.ndarray:
+    tau = np.linspace(0.0, 1.0, n)
+    return 10 * tau ** 3 - 15 * tau ** 4 + 6 * tau ** 5
+
+
+def build_trajectory(path: list[np.ndarray], speed: float = 0.15, accel: float = 0.15, min_time: float = 1.5) -> Trajectory:
+    """Rest-to-rest quintic between consecutive waypoints; ``speed``/``accel`` are fractions of the FR3 limits.
+
+    Straight joint-space segments, so the collision-checked polyline is exactly what is executed.
+    Peak velocity of a quintic is 1.875 d/T and peak acceleration 5.77 d/T^2.
+    """
+    if not 0 < speed <= 0.5 or not 0 < accel <= 0.5:
+        raise ValueError("speed and accel fractions must be in (0, 0.5]")
+    samples, knots = [np.asarray(path[0], float)[None]], [0]
+    for a, b in zip(path, path[1:]):
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        delta = np.abs(b - a)
+        duration = max(min_time, float(np.max(1.875 * delta / (speed * FR3_QD_MAX))),
+                       float(np.max(np.sqrt(5.77 * delta / (accel * FR3_QDD_MAX)))))
+        n = int(round(duration / DT))
+        samples.append(a + np.outer(_quintic(n + 1)[1:], b - a))
+        knots.append(knots[-1] + n)
+    return Trajectory(np.vstack(samples), knots)
+
+
+def validate_trajectory(world, traj: Trajectory, check_step: float = 0.01) -> list[str]:
+    """Problems with a trajectory: joint limits, speed/acceleration, and collisions every ``check_step`` rad."""
+    problems = []
+    q = traj.q
+    inside = (q >= world.lo + 0.02) & (q <= world.hi - 0.02)
+    if not inside.all():
+        problems.append("joint limit: the path comes within 0.02 rad of a joint limit")
+    speed_ratio = np.max(np.abs(np.diff(q, axis=0)) / DT / FR3_QD_MAX)
+    if speed_ratio > 0.5:
+        problems.append(f"speed reaches {speed_ratio:.2f} of the joint velocity limit")
+    last, bad = None, None
+    for i in range(len(q)):
+        if last is None or np.max(np.abs(q[i] - last)) >= check_step or i == len(q) - 1:
+            last = q[i]
+            found = world.collisions(q[i])
+            if found:
+                bad = (i, found)
+                break
+    if bad:
+        problems.append(f"collision at t={bad[0] * DT:.2f} s: {', '.join(bad[1][:3])}")
+    return problems
+
+
+# ---------------------------------------------------------------------------------------------------
+# Real robot: a child process owns the FCI connection (the 1 kHz loop must never wait for the GUI).
+# ---------------------------------------------------------------------------------------------------
+def _worker(ip: str, commands, results, shared, abort) -> None:
+    import pylibfranka as pf
+
+    robot = pf.Robot(ip, pf.RealtimeConfig.kIgnore)
+    robot.automatic_error_recovery()
+    robot.set_collision_behavior(COLLISION_TORQUE, COLLISION_TORQUE, COLLISION_FORCE, COLLISION_FORCE)
+    robot.set_joint_impedance([3000.0, 3000.0, 3000.0, 2500.0, 2500.0, 2000.0, 2000.0])
+    robot.set_cartesian_impedance([2000.0] * 3 + [200.0] * 3)
+    try:
+        gripper = pf.Gripper(ip)
+    except Exception:  # no hand / gripper server not running
+        gripper = None
+    results.put(("ready", None))
+    while True:
+        kind, payload = commands.get()
+        if kind == "quit":
+            return
+        if kind == "state":
+            state = robot.read_once()
+            width = None
+            if gripper is not None:
+                try:
+                    width = float(gripper.read_once().width)
+                except Exception:
+                    width = None
+            results.put(("state", dict(q=list(state.q), mode=str(state.robot_mode), pose=list(state.O_T_EE), gripper_width=width)))
+            continue
+        if kind == "gripper":
+            try:
+                if gripper is None:
+                    raise RuntimeError("no gripper connection")
+                gripper.move(float(payload["width"]), float(payload["speed"]))
+                results.put(("done", "ok"))
+            except Exception as exc:
+                results.put(("error", f"gripper: {type(exc).__name__}: {exc}"))
+            continue
+        traj = payload
+        try:
+            robot.automatic_error_recovery()
+            q0 = np.array(robot.read_once().q)
+            offset = q0 - traj[0]
+            if np.max(np.abs(offset)) > START_TOLERANCE:
+                results.put(("error", f"robot is {np.max(np.abs(offset)):.3f} rad from the trajectory start"))
+                continue
+            # libfranka wants the first command to equal the measured pose (an arm that idled sags by ~1e-3 rad):
+            # start there and fade the small offset out over the first 0.5 s.
+            fade = 0.5 * (1.0 + np.cos(np.pi * np.clip(np.arange(len(traj)) / 500.0, 0.0, 1.0)))
+            traj = traj + fade[:, None] * offset[None, :]
+            control = robot.start_joint_position_control(pf.ControllerMode.JointImpedance)
+            t, n = 0.0, len(traj)
+            while True:
+                state, period = control.readOnce()
+                t += period.to_sec()
+                k = t / DT
+                i = int(k)
+                finished = i >= n - 1 or abort.is_set()
+                if i >= n - 1:
+                    q_cmd = traj[-1]
+                else:
+                    q_cmd = traj[i] + (k - i) * (traj[i + 1] - traj[i])
+                shared[0] = k
+                shared[1:8] = q_cmd
+                shared[8:15] = state.q
+                command = pf.JointPositions(q_cmd.tolist())
+                command.motion_finished = finished
+                control.writeOnce(command)
+                if finished:
+                    break
+            results.put(("done", "aborted" if abort.is_set() else "ok"))
+        except Exception as exc:  # libfranka control exceptions carry the reason in the message
+            results.put(("error", f"{type(exc).__name__}: {exc}"))
+
+
+class DualArm:
+    """Runs joint paths on the MuJoCo twin and, if ``ip`` is given, on the real robot at the same time."""
+
+    def __init__(self, world, ip: str | None = None, viewer: bool = True, speed: float = 0.15, accel: float = 0.15):
+        self.world, self.ip, self.speed, self.accel = world, ip, speed, accel
+        self.viewer = None
+        self.q = None
+        self.gripper_width = None
+        self.worker = None
+        if ip:
+            ctx = mp.get_context("spawn")
+            self.commands, self.results = ctx.Queue(), ctx.Queue()
+            self.shared = ctx.Array("d", 15, lock=False)
+            self.abort = ctx.Event()
+            self.worker = ctx.Process(target=_worker, args=(ip, self.commands, self.results, self.shared, self.abort), daemon=True)
+            self.worker.start()
+            self._isolate_control_core()
+            kind, payload = self._wait(30)
+            if kind != "ready":
+                raise RuntimeError(f"robot connection failed: {payload}")
+            state = self.real_state()
+            if "Idle" not in state["mode"] and "Move" not in state["mode"]:
+                raise RuntimeError(f"robot is in mode {state['mode']}; release the stop / unlock the joints / activate FCI")
+            self.q = np.array(state["q"])
+            self.gripper_width = state["gripper_width"]
+            if self.gripper_width is not None and self.gripper_width > world.gripper_width + 0.003:
+                raise RuntimeError(f"real fingers are open {self.gripper_width * 1000:.0f} mm but the twin plans with "
+                                   f"{world.gripper_width * 1000:.0f} mm; raise hand.gripper_width in the config")
+        if viewer:
+            import mujoco.viewer
+
+            self.viewer = mujoco.viewer.launch_passive(world.model, world.data)
+        if self.q is not None:
+            self._show(self.q)
+
+    def _isolate_control_core(self) -> None:
+        """Give the 1 kHz control process a core (and its hyper-thread sibling) to itself.
+
+        Rendering, OpenCV and video encoding in this process otherwise compete with the loop; a few missed
+        1 ms cycles are enough for libfranka's velocity/acceleration discontinuity reflex.
+        """
+        try:
+            cores = sorted(os.sched_getaffinity(0))
+            if len(cores) < 4:
+                return
+            core = cores[-1]
+            sibling_file = f"/sys/devices/system/cpu/cpu{core}/topology/thread_siblings_list"
+            siblings = {core}
+            try:
+                for part in open(sibling_file).read().strip().split(","):
+                    lo, _, hi = part.partition("-")
+                    siblings.update(range(int(lo), int(hi or lo) + 1))
+            except OSError:
+                pass
+            os.sched_setaffinity(self.worker.pid, {core})
+            os.sched_setaffinity(0, set(cores) - siblings)  # this process and the threads it starts afterwards
+            self.control_core = core
+        except (AttributeError, OSError):
+            pass  # not Linux, or not permitted: run unpinned
+
+    def _wait(self, timeout: float):
+        deadline = time.time() + timeout
+        while True:
+            try:
+                return self.results.get(timeout=0.2)
+            except queue.Empty:
+                if not self.worker.is_alive():
+                    raise RuntimeError("robot process died")
+                if time.time() > deadline:
+                    raise RuntimeError("timed out waiting for the robot process")
+
+    def real_state(self) -> dict:
+        self.commands.put(("state", None))
+        kind, payload = self._wait(10)
+        if kind != "state":
+            raise RuntimeError(str(payload))
+        return payload
+
+    def set_gripper(self, width: float, speed: float = 0.05) -> None:
+        """Open/close the fingers (total opening in m, 0-0.08) on the real hand and on the twin."""
+        width = float(np.clip(width, 0.0, 0.08))
+        speed = float(np.clip(speed, 0.01, 0.1))
+        if self.worker is not None:
+            self.commands.put(("gripper", dict(width=width, speed=speed)))
+            kind, payload = self._wait(30)
+            if kind == "error":
+                raise RuntimeError(payload)
+            self.gripper_width = width
+        self.world.set_gripper(width)
+        self._show(self.q if self.q is not None else self.world.data.qpos[self.world.qadr])
+
+    def _show(self, q) -> None:
+        if self.viewer is not None and self.viewer.is_running():
+            with self.viewer.lock():
+                self.world.set_q(q)
+            self.viewer.sync()
+        else:
+            self.world.set_q(q)
+
+    def hold(self, seconds: float, on_tick=None) -> None:
+        """Stay at the current pose, calling ``on_tick`` (e.g. to record video) for ``seconds``."""
+        end = time.perf_counter() + seconds
+        while time.perf_counter() < end:
+            if on_tick is not None:
+                on_tick(self.q, 0.0)
+            else:
+                time.sleep(0.02)
+
+    def run(self, path: list[np.ndarray], label: str = "", tower: bool = True, on_tick=None, retried: bool = False) -> dict:
+        """Execute one path (rest-to-rest segments). Returns timing and tracking statistics.
+
+        ``on_tick(q_cmd, tracking_error)`` is called from this thread about every 80 ms for video/overlays; it may
+        take longer than that (the robot is driven by its own process), the twin simply updates less often.
+        """
+        self.world.set_tower_collidable(tower)
+        traj = build_trajectory(path, self.speed, self.accel)
+        problems = validate_trajectory(self.world, traj)
+        if problems:
+            raise RuntimeError(f"{label}: trajectory rejected: {'; '.join(problems)}")
+        start = time.perf_counter()
+        worst = 0.0
+        last_tick = 0.0
+
+        def tick(q, err):
+            nonlocal last_tick
+            if on_tick is not None and time.perf_counter() - last_tick >= 0.08:
+                last_tick = time.perf_counter()
+                on_tick(q, err)
+
+        if self.worker is None:
+            for i in range(0, len(traj.q), 10):
+                q = traj.q[min(i, len(traj.q) - 1)]
+                self._show(q)
+                tick(q, 0.0)
+                time.sleep(max(0.0, start + i * DT - time.perf_counter()))
+        else:
+            self.abort.clear()
+            self.commands.put(("run", traj.q))
+            outcome = None
+            while outcome is None:
+                k = int(min(self.shared[0], len(traj.q) - 1))
+                if k > 0:
+                    q_cmd, q_meas = np.array(self.shared[1:8]), np.array(self.shared[8:15])
+                    self._show(q_cmd)
+                    err = float(np.max(np.abs(q_cmd - q_meas)))
+                    worst = max(worst, err)
+                    tick(q_cmd, err)
+                    if err > MAX_TRACKING_ERROR and not self.abort.is_set():
+                        self.abort.set()
+                try:
+                    outcome = self.results.get(timeout=0.02)
+                except queue.Empty:
+                    if not self.worker.is_alive():
+                        raise RuntimeError("robot process died during a motion")
+            if outcome[0] == "error" and "start_pose_invalid" in str(outcome[1]) and not retried:
+                print(f"{label}: start pose rejected by the robot, retrying once", flush=True)
+                return self.run(path, label, tower, on_tick, retried=True)
+            if outcome[0] == "error":
+                raise RuntimeError(f"{label}: {outcome[1]}")
+            if outcome[1] != "ok":
+                raise RuntimeError(f"{label}: aborted, tracking error reached {worst:.3f} rad")
+        self.q = traj.q[-1].copy()
+        self._show(self.q)
+        return dict(label=label, duration_s=traj.duration, wall_s=time.perf_counter() - start, max_tracking_error_rad=worst,
+                    waypoints=len(path))
+
+    def close(self) -> None:
+        if self.worker is not None and self.worker.is_alive():
+            self.commands.put(("quit", None))
+            self.worker.join(5)
+        if self.viewer is not None:
+            self.viewer.close()

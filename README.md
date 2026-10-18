@@ -44,6 +44,10 @@ Apache-2.0 license remain under `vendor/mujoco_menagerie/franka_fr3/`.
 pylibfranka, torque control; panda-python is installed but Panda-only; franka_ros2 is built in `~/franka_ros2_ws`). See
 [franka/README.md](franka/README.md) before moving anything.
 
+## Real camera, calibration and roadmap
+
+`camera/` has the D405 tools (printable A4 ChArUco board, hand-eye calibration, live tower-placement overlay, real-tower marker check); see [camera/README.md](camera/README.md). The plan for the perceive-reconstruct-calibrate-imagine-extract pipeline is in [docs/roadmap.md](docs/roadmap.md).
+
 ## Wrist-camera survey
 
 `fr-jenga survey` plans FR3 viewpoints from which a flange-mounted camera reads the ArUco
