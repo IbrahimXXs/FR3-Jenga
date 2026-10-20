@@ -20,6 +20,7 @@ import math
 import subprocess
 import sys
 import textwrap
+import threading
 import time
 from dataclasses import replace
 from pathlib import Path
@@ -39,7 +40,7 @@ from fr_jenga.dual import DT, DualArm, Trajectory
 from fr_jenga.planner import plan_path_ompl
 from fr_jenga.reconstruct_sim import flange_T_base
 from fr_jenga.survey import SurveyConfig, SurveyWorld
-from fr_jenga.toolgrasp import load_scene, obstacle_boxes
+from fr_jenga.toolgrasp import camera_target_for_tcp, load_scene, obstacle_boxes
 from plan_tool_pick import build_world
 
 _spec = importlib.util.spec_from_file_location("push19", ROOT / "franka" / "19_push_tool.py")
@@ -59,6 +60,76 @@ PUSH_ACCEL = 0.20
 def label(img, text, org, color=WHITE, scale=0.8, thick=2):
     cv2.putText(img, text, org, cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0), thick + 3, cv2.LINE_AA)
     cv2.putText(img, text, org, cv2.FONT_HERSHEY_SIMPLEX, scale, color, thick, cv2.LINE_AA)
+
+
+class LiveCamera:
+    """The D405 read continuously in its own thread: planning, rendering and encoding in the main thread can pause for seconds,
+    and a camera nobody is reading goes stale, times out and gets restarted (which can drop the USB link to USB 2)."""
+
+    def __init__(self):
+        from hardware import D405
+
+        self.cam = D405(depth=True)
+        self.K, self.dist = self.cam.K, self.cam.dist
+        self.lock = threading.Lock()
+        self.color = self.depth = None
+        self.seq = 0
+        self.stamp = time.perf_counter()
+        self.errors = 0
+        self.stop = False
+        self.thread = threading.Thread(target=self._loop, daemon=True)
+        self.thread.start()
+        t0 = time.perf_counter()
+        while self.color is None:
+            if time.perf_counter() - t0 > 15:
+                raise RuntimeError("the camera delivered no frame")
+            time.sleep(0.02)
+
+    def _loop(self):
+        failures = 0
+        while not self.stop:
+            try:
+                color, depth = self.cam.read_rgbd()
+                with self.lock:
+                    self.color, self.depth, self.seq, self.stamp = color, depth, self.seq + 1, time.perf_counter()
+                failures = 0
+            except Exception:
+                self.errors += 1
+                failures += 1
+                time.sleep(0.2)
+                if failures == 3:  # restart the stream once
+                    try:
+                        self.cam.pipeline.stop()
+                        self.cam._start()
+                    except Exception:
+                        pass
+
+    def age(self):
+        return time.perf_counter() - self.stamp
+
+    def read_latest(self):
+        with self.lock:
+            color = self.color.copy()
+        if self.age() > 2.0:
+            cv2.putText(color, "camera link lost", (400, 360), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 0, 255), 3)
+        return color
+
+    def read_rgbd(self):
+        """The next new colour+depth pair (up to 3 s), so repeated calls are independent frames."""
+        seq = self.seq
+        t0 = time.perf_counter()
+        while self.seq == seq and time.perf_counter() - t0 < 3.0:
+            time.sleep(0.005)
+        with self.lock:
+            return self.color.copy(), self.depth.copy()
+
+    def close(self):
+        self.stop = True
+        self.thread.join(2)
+        try:
+            self.cam.close()
+        except Exception:
+            pass
 
 
 class SimRGBD:
@@ -103,7 +174,7 @@ class Demo:
         scene = load_scene(ROOT / "results" / "tool-view" / "scene_top.npz", self.D, meta["marker_mm"])
         scene.top_center = np.array(meta["top_center_base_m"])
         boxes, _ = obstacle_boxes(scene, tower_xy=self.state["tower"]["center_base_xy_m"])
-        hand = replace(base.hand, tool=True, gripper_width=0.080 if args.dry_run else 0.065)
+        hand = replace(base.hand, tool=True, gripper_width=0.080)  # the demo opens the fingers fully first; the executor needs the model at least as wide as the real hand
         # the nominal tower with the stickers arranged so that ID 91 is on the block where the real one is
         self.marker_ids = self.marker_assignment(base)
         self.world, _ = build_world(base, self.state, boxes, 0.025, hand=hand, marker_ids=self.marker_ids)
@@ -143,9 +214,7 @@ class Demo:
         self.free.lookat = self.base_pos + np.array([0.45, 0.10, 0.33])
         self.free.distance, self.free.azimuth, self.free.elevation = 1.5, 217, -18
         if self.live:
-            from hardware import D405
-
-            self.cam = D405(depth=True)
+            self.cam = LiveCamera()
         else:
             self.cam = SimRGBD(self)
         params = cv2.aruco.DetectorParameters()
@@ -229,7 +298,9 @@ class Demo:
         Returns (centre, normal, pixel size, n frames used) or None."""
         q = np.array(self.arm.real_state()["q"]) if self.live else self.arm.q
         T_bc = flange_T_base(self.world, q) @ T_fc
-        centres, normals, sides = [], [], []
+        centres, normals, sides, xs, ys = [], [], [], [], []
+        h = size_mm / 2000
+        obj = np.array([[-h, h, 0], [h, h, 0], [h, -h, 0], [-h, -h, 0]], np.float32)
         for _ in range(frames):
             color, depth = self.cam.read_rgbd()
             self.tick(self.arm.q, 0.0, frame=color)
@@ -250,10 +321,15 @@ class Demo:
                 nrm = -nrm  # towards the camera
             centres.append(T_bc[:3, :3] @ C + T_bc[:3, 3])
             normals.append(T_bc[:3, :3] @ nrm)
+            n_sol, rvecs, _, _ = cv2.solvePnPGeneric(obj, corners.astype(np.float32), self.cam.K, self.cam.dist, flags=cv2.SOLVEPNP_IPPE_SQUARE)
+            best = max((cv2.Rodrigues(r)[0] for r in rvecs), key=lambda R_: R_[:, 2] @ nrm)  # the pose whose normal matches the stereo plane
+            xs.append(T_bc[:3, :3] @ best[:, 0])
+            ys.append(T_bc[:3, :3] @ best[:, 1])
             sides.append(np.mean([np.linalg.norm(corners[k] - corners[(k + 1) % 4]) for k in range(4)]))
         if len(centres) < 5:
             return None
         n = np.mean(normals, axis=0)
+        self.last_axes = (np.mean(xs, axis=0), np.mean(ys, axis=0))
         return np.median(centres, axis=0), n / np.linalg.norm(n), float(np.median(sides)), len(centres)
 
     # ------------------------------------------------------------------ video
@@ -469,6 +545,8 @@ class Demo:
     # ------------------------------------------------------------------ the demo
     def finish(self, ok=True):
         self.writer.release()
+        if self.live:
+            self.cam.close()
         cv2.destroyAllWindows()
         raw, final = self.out / "demo_raw.mp4", self.out / "demo.mp4"
         code = subprocess.call(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", str(final)])
@@ -532,19 +610,55 @@ class Demo:
         path = self.plan(self.arm.q, self.q_top, "to a viewpoint above the tool", seed=4)
         self.run(path, "above the tool")
         self.hold(0.8)
-        found = self.locate(200, TOOL_MARKER_MM, self.T_fc_raw)
-        if found is None:
-            raise RuntimeError("marker 200 was not seen above the tool")
-        c, n, side, nframes = found
         plan_top = np.array(self.pick["cube_center_m"]) + np.array([0, 0, 0.020])
-        off = 1000 * (c - plan_top)
+        for attempt in range(3):  # a camera dropout gives garbage depth: look again before believing a reading that is far off
+            found = self.locate(200, TOOL_MARKER_MM, self.T_fc_raw)
+            if found is None:
+                raise RuntimeError("marker 200 was not seen above the tool")
+            c, n, side, nframes = found
+            off = 1000 * (c - plan_top)
+            if np.linalg.norm(off[:2]) <= 8 and abs(off[2]) <= 10:
+                break
+            self.facts.append((f"odd reading ({np.round(off, 0).tolist()} mm off), looking again", AMBER))
+            self.hold(2.0)
         self.phase = "STEP 2 - tool identified: marker 200 on the handle"
         self.facts += [(f"marker 200 seen ({side:.0f} px wide): handle top at {np.round(1000 * c, 0).astype(int).tolist()} mm", GREEN),
                        (f"matches the socket position of the twin to {np.linalg.norm(off[:2]):.1f} mm sideways, {off[2]:+.1f} mm in height", AMBER)]
         self.hold(2.5)
         if np.linalg.norm(off[:2]) > 8 or abs(off[2]) > 10:
             raise RuntimeError(f"the tool is not where it should be (off by {np.round(off, 1).tolist()} mm)")
-        q_pre, q_grasp = np.array(self.pick["q_pre"]), np.array(self.pick["q_grasp"])
+        q_pre_stored, q_grasp_stored = np.array(self.pick["q_pre"]), np.array(self.pick["q_grasp"])
+        # aim the grasp at where the handle is NOW (it has play in the socket). Grasp 15.5 mm below the marker plane, not at the cube
+        # centre (-20 mm): a fully seated tool bottoms out with the TCP at ~224.5 mm, and pads closed lower than that push the hand up
+        # (Reflex, measured: hand lifted 4.5 mm, 11 N)
+        cube = c - np.array([0.0, 0.0, 0.0155])
+        ax_y = self.last_axes[1][:2] / np.linalg.norm(self.last_axes[1][:2])
+        stored_close = np.array(self.pick["hand_R"])[:2, 1]
+        if ax_y @ stored_close < 0:  # keep the camera on the same side as the stored (checked) grasp
+            ax_y = -ax_y
+        R_WH = np.column_stack([np.cross(ax_y.tolist() + [0.0], [0, 0, -1.0]), ax_y.tolist() + [0.0], [0, 0, -1.0]])
+        self.facts.append((f"handle yaw differs from the first pick-up by {math.degrees(math.acos(np.clip(ax_y @ stored_close, -1, 1))):.1f} deg", WHITE))
+        cam = self.world.config.camera
+        R_WF = R_WH @ push19.R_FH.T
+
+        def ik_line(heights, q_seed):
+            out, q_prev = [], q_seed
+            for hh in heights:
+                p_F = cube + np.array([0.0, 0.0, hh]) - 0.1034 * R_WH[:, 2]
+                q = push19.precise_ik(self.world, p_F + R_WF @ np.asarray(cam.mount_position) + self.base_pos, R_WF @ cam.mount_rotation(), q_prev)
+                if q is None or (out and np.max(np.abs(q - out[-1])) > 0.02):
+                    raise RuntimeError(f"no clean vertical line to the live grasp pose at {1000 * hh:.0f} mm")
+                out.append(q)
+                q_prev = q
+            return np.array(out)
+
+        heights = np.arange(0.120, -1e-9, -push19.STEP)
+        line_down = ik_line(heights, q_pre_stored)  # from the pre-grasp height down to the grasp pose
+        q_pre, q_grasp = line_down[0], line_down[-1]
+        print(f"live grasp: cube {np.round(1000 * cube, 1).tolist()} mm; stored plan differs by {np.max(np.abs(q_grasp - q_grasp_stored)):.3f} rad")
+        if np.max(np.abs(q_grasp - q_grasp_stored)) > 0.15:
+            raise RuntimeError("the live grasp pose is far from the stored one; check the tool")
+        self.facts.append((f"grasp aimed at the live handle position, {1000 * np.linalg.norm((cube - np.array(self.pick['cube_center_m']))[:2]):.1f} mm from the first pick-up", WHITE))
         self.world.set_gripper(0.08)
         path = self.plan(self.arm.q, q_pre, "to the grasp pose above the tool", seed=5)
         self.phase = "STEP 2 - moving above the tool"
@@ -554,20 +668,24 @@ class Demo:
         self.world.set_gripper(self.pick["opening"])
         self.world.set_tool_state("standing", collide_standing=False)
         self.path_pts = []
-        self.phase = "STEP 2 - lowering the open fingers around the handle"
-        self.run([q_pre, q_grasp], "descend", speed=0.05, validate=False)
+        self.phase = "STEP 2 - lowering the open fingers around the handle (straight down)"
+        self.run([self.arm.q, line_down[0]], "align above the handle", speed=0.05, validate=False)  # rest, exactly on the line (as for the socket insertion)
+        spline_d = CubicSpline(np.arange(len(line_down)) * push19.STEP, line_down, axis=0)
+        s_d = push19.speed_profile((len(line_down) - 1) * push19.STEP, 0.020, 0.03)
+        self.arm.run([], "descend", tower=True, on_tick=self.on_tick, traj=Trajectory(spline_d(s_d), [0, len(s_d) - 1]), validate=False)
         self.phase = "STEP 2 - grasping the handle"
         if self.live:
-            res = self.arm.grasp(0.040, speed=0.03, force=40.0, eps_inner=0.025, eps_outer=0.025)
+            res = self.arm.grasp(0.040, speed=0.03, force=20.0, eps_inner=0.025, eps_outer=0.025)
             if not res["success"]:
                 raise RuntimeError(f"grasp failed: {res}")
             self.facts.append((f"grasp closed on the handle at {1000 * res['width']:.1f} mm, holding", GREEN))
         self.world.set_gripper(0.032)
         self.world.set_tool_state("held")
         self.holding = True
-        self.hold(0.8)
-        self.phase = "STEP 2 - lifting the tool out of its socket"
-        self.run([q_grasp, q_pre], "lift", speed=0.05, validate=False)
+        self.hold(0.5)
+        self.phase = "STEP 2 - lifting the tool out of its socket (straight up)"
+        s_u = push19.speed_profile((len(line_down) - 1) * push19.STEP, 0.020, 0.03)
+        self.arm.run([], "lift", tower=True, on_tick=self.on_tick, traj=Trajectory(spline_d((len(line_down) - 1) * push19.STEP - s_u), [0, len(s_u) - 1]), validate=False)
 
     def step3_push(self):
         self.phase = "STEP 3 - plan the approach to marker 91 and the push"

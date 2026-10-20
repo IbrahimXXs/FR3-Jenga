@@ -70,6 +70,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--stage", required=True, choices=["pre", "descend", "grasp", "lift"])
     parser.add_argument("--speed", type=float, default=0.1)
+    parser.add_argument("--force", type=float, default=20.0, help="grasp force [N]")
     parser.add_argument("--plan", default=str(ROOT / "results" / "tool-view" / "pick_plan.json"))
     args = parser.parse_args()
 
@@ -84,6 +85,8 @@ def main() -> None:
     world, _ = build_world(base, state, boxes, 0.03)
     q_pre, q_grasp, opening = np.array(plan["q_pre"]), np.array(plan["q_grasp"]), plan["opening"]
     world.set_gripper(0.08 if args.stage == "pre" else opening)  # the approach is planned with the fingers fully open
+    # the twin now has the tool standing in its socket: an obstacle for the approach, but the open fingers must straddle it later
+    world.set_tool_state("standing", collide_standing=(args.stage == "pre"))
     arm = DualArm(world, ip=IP, viewer=False, speed=args.speed)
     try:
         q = arm.q
@@ -111,7 +114,7 @@ def main() -> None:
         elif args.stage == "grasp":
             if np.max(np.abs(q - q_grasp)) > 0.02:
                 sys.exit("the arm is not at the grasp pose")
-            res = arm.grasp(CUBE, speed=0.03, force=20.0, eps_inner=0.02, eps_outer=0.02)
+            res = arm.grasp(CUBE, speed=0.03, force=args.force, eps_inner=0.02, eps_outer=0.02)
             print("grasp:", res)
             if not res["success"] or abs(res["width"] - CUBE) > 0.01:
                 print("WARNING: the grasp did not close on a 40 mm object")
