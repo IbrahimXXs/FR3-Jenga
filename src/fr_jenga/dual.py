@@ -293,7 +293,8 @@ class DualArm:
                 time.sleep(0.02)
 
     def run(self, path: list[np.ndarray], label: str = "", tower: bool = True, on_tick=None, retried: bool = False,
-            force_limit: float | None = None, traj: "Trajectory | None" = None, validate: bool = True) -> dict:
+            force_limit: float | None = None, traj: "Trajectory | None" = None, validate: bool = True,
+            force_stop_ok: bool = False) -> dict:
         """Execute one path (rest-to-rest segments). Returns timing and tracking statistics.
 
         ``on_tick(q_cmd, tracking_error)`` is called from this thread about every 80 ms for video/overlays; it may
@@ -302,6 +303,8 @@ class DualArm:
         ``traj`` runs a prebuilt 1 kHz trajectory instead of building one from ``path`` (``validate=False`` if the caller
         has already checked it). ``force_limit`` [N] aborts the run when the external force estimate deviates from its
         value before the run by more than that; the deviation history is in ``self.force_log`` as (time, sample, |dF|).
+        ``force_stop_ok=True`` treats that force stop as the expected end of a guarded move (e.g. a tool touching its socket
+        floor): the result then has ``stopped_by_force`` and the pose reached, instead of raising.
         """
         self.world.set_tower_collidable(tower)
         if traj is None:
@@ -357,6 +360,11 @@ class DualArm:
             if outcome[0] == "error" and "start_pose_invalid" in str(outcome[1]) and not retried:
                 print(f"{label}: start pose rejected by the robot, retrying once", flush=True)
                 return self.run(path, label, tower, on_tick, retried=True, force_limit=force_limit, traj=traj, validate=False)
+            if outcome[0] == "error" and force_stop_ok and abort_reason and abort_reason.startswith("force"):
+                self.q = np.array(self.real_state()["q"])  # where the guarded move stopped
+                self._show(self.q)
+                return dict(label=label, stopped_by_force=True, reason=abort_reason, wall_s=time.perf_counter() - start,
+                            max_force_deviation_N=max((f[2] for f in self.force_log), default=0.0))
             if outcome[0] == "error":
                 raise RuntimeError(f"{label}: {outcome[1]}")
             if outcome[1] != "ok":

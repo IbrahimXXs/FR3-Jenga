@@ -121,6 +121,31 @@ class HandConfig:
 
 
 @dataclass(frozen=True)
+class ToolStandConfig:
+    """The pushing tool standing upright in its 3D-printed socket on the table (digital twin of the real pick-up place).
+
+    ``x``, ``y`` are the tool axis in the robot base frame (z = 0 at the table); ``cube_top`` the height of the marker plane.
+    Sizes follow the real tool: 240 mm long, a cube handle (across x along the closing axis) and a 15 mm rod. The socket
+    size is an estimate (the camera never sees it from above). ``marker_yaw_deg`` is the marker's x axis direction.
+    """
+    enabled: bool = False
+    x: float = 0.294
+    y: float = 0.3757
+    cube_top: float = 0.2382  # stereo reading of the marker plane from the pre-grasp pose
+    cube: tuple[float, float, float] = (0.032, 0.032, 0.040)
+    rod_radius: float = 0.0075
+    total_length: float = 0.240
+    socket_radius: float = 0.017  # assumed
+    socket_height: float = 0.030  # assumed
+    marker_mm: float = 28.59
+    marker_id: int = 200
+    marker_yaw_deg: float = 100.8  # marker x axis (-0.188, 0.982) in the base frame
+
+    def validate(self) -> None:
+        _positive("cube_top", self.cube_top)
+
+
+@dataclass(frozen=True)
 class PlanningConfig:
     distances: tuple[float, ...] = (0.22, 0.32)  # camera-to-marker candidates, m
     azimuths_deg: tuple[float, ...] = (-45.0, -25.0, 0.0, 25.0, 45.0)  # about world z, from the face normal
@@ -157,10 +182,11 @@ class SurveyConfig:
     marker: MarkerConfig = field(default_factory=MarkerConfig)
     planning: PlanningConfig = field(default_factory=PlanningConfig)
     hand: HandConfig = field(default_factory=HandConfig)
+    tool_stand: ToolStandConfig = field(default_factory=ToolStandConfig)
 
     @classmethod
     def from_dict(cls, settings: dict[str, Any]) -> "SurveyConfig":
-        unknown = set(settings) - {"scene", "camera", "marker", "planning", "hand"}
+        unknown = set(settings) - {"scene", "camera", "marker", "planning", "hand", "tool_stand"}
         if unknown:
             raise ValueError(f"Unknown survey sections: {sorted(unknown)}")
 
@@ -175,7 +201,8 @@ class SurveyConfig:
                    marker=build(MarkerConfig, settings.get("marker", {})),
                    planning=build(PlanningConfig, {k: (tuple(tuple(b) for b in v) if k == "keep_out" else v)
                                                    for k, v in settings.get("planning", {}).items()}),
-                   hand=build(HandConfig, settings.get("hand", {})))
+                   hand=build(HandConfig, settings.get("hand", {})),
+                   tool_stand=build(ToolStandConfig, settings.get("tool_stand", {})))
 
     def validate(self) -> None:
         self.scene.validate()
@@ -183,6 +210,7 @@ class SurveyConfig:
         self.marker.validate()
         self.planning.validate()
         self.hand.validate()
+        self.tool_stand.validate()
         for box in self.planning.keep_out:
             if len(box) != 6 or min(box[3:]) <= 0:
                 raise ValueError("keep_out boxes are (x, y, z, half_x, half_y, half_z) with positive half sizes")
@@ -264,11 +292,14 @@ class SurveyWorld:
         self._add_camera(robot_base)
         self._add_hand(world, robot_base)
         self._add_keep_out(worldbody)
+        self._add_tool_stand(world, worldbody, texture_dir)
         self.xml = ET.tostring(world, encoding="unicode")
         self.model = mujoco.MjModel.from_xml_string(self.xml)
         self.data = mujoco.MjData(self.model)
         self.gripper_width = config.hand.gripper_width
         self._index()
+        if config.tool_stand.enabled:
+            self.set_tool_state("standing")
 
     def _fit_table(self, worldbody: ET.Element) -> None:
         """One table under both the tower and the robot base (the base sits at table height)."""
@@ -384,6 +415,74 @@ class SurveyWorld:
         return dict(gap_hand_top_to_camera_base_mm=1000 * float(housing_hand[0] - hy - HAND_TOP_X),
                     camera_front_to_plastic_end_mm=1000 * (HAND_END_Z - front_z),
                     housing_offset_along_finger_axis_mm=1000 * float(housing_hand[1]))
+
+    def _add_tool_stand(self, world: ET.Element, worldbody: ET.Element, texture_dir: Path) -> None:
+        """Static tool + socket at the pick-up place: collision geoms (group 3) and visible copies (group 2)."""
+        t = self.config.tool_stand
+        self.tool_stand_geoms = []
+        if not t.enabled:
+            return
+        base = np.asarray(self.config.scene.robot_base_position)
+        top_z = base[2] + t.cube_top
+        cx, cy, cz = t.cube
+        centre = np.array([base[0] + t.x, base[1] + t.y])
+        yaw = math.radians(t.marker_yaw_deg)
+        quat = _numbers(_quat(_rot_z(yaw)))
+        # texture for the marker on the cube top: white cube face with the black marker centred
+        side = round(t.marker_mm * 10)
+        size_px = round(cx * 1000 * 10)
+        code = cv2.aruco.generateImageMarker(self.config.marker.aruco_dictionary(), t.marker_id, side, borderBits=1)
+        image = np.full((size_px, size_px), 255, np.uint8)
+        o = (size_px - side) // 2
+        image[o:o + side, o:o + side] = code
+        texture_dir.mkdir(parents=True, exist_ok=True)
+        path = texture_dir / f"tool_marker_{t.marker_id}.png"
+        cv2.imwrite(str(path), cv2.cvtColor(image, cv2.COLOR_GRAY2BGR))
+        asset = world.find("asset")
+        if asset is None:
+            asset = ET.SubElement(world, "asset")
+        ET.SubElement(asset, "texture", name="tex_tool_marker", type="2d", file=str(path.resolve()))
+        ET.SubElement(asset, "material", name="mat_tool_marker", texture="tex_tool_marker", texuniform="false", specular="0", shininess="0", reflectance="0")
+        body = ET.SubElement(worldbody, "body", name="tool_stand", pos=_numbers([centre[0], centre[1], 0.0]), quat=quat)
+        z_cube_centre = top_z - cz / 2
+        z_rod_top, z_rod_bottom = top_z - cz, top_z - t.total_length
+        specs = [
+            ("tool_cube", dict(type="box", pos=_numbers([0, 0, z_cube_centre]), size=_numbers([cx / 2, cy / 2, cz / 2])), "0.93 0.93 0.93 1"),
+            ("tool_rod", dict(type="cylinder", fromto=_numbers([0, 0, z_rod_top, 0, 0, z_rod_bottom]), size=str(t.rod_radius)), "0.96 0.96 0.96 1"),
+            ("tool_socket", dict(type="cylinder", fromto=_numbers([0, 0, base[2], 0, 0, base[2] + t.socket_height]), size=str(t.socket_radius)), "0.97 0.97 0.97 1"),
+        ]
+        # the body origin is on the table at the tool axis: heights above are absolute world z
+        for name, kw, rgba in specs:
+            ET.SubElement(body, "geom", name=f"{name}_col", group="3", contype="1", conaffinity="1", rgba=rgba, **kw)
+            ET.SubElement(body, "geom", name=f"{name}_vis", group="2", contype="0", conaffinity="0", rgba=rgba, **kw)
+        ET.SubElement(body, "geom", name="tool_marker_vis", type="box", group="2", contype="0", conaffinity="0",
+                      pos=_numbers([0, 0, top_z + 5e-5]), size=_numbers([cx / 2, cy / 2, 5e-5]), material="mat_tool_marker")
+        self.tool_stand_geoms = ["tool_cube_col", "tool_rod_col", "tool_socket_col", "tool_cube_vis", "tool_rod_vis", "tool_socket_vis", "tool_marker_vis"]
+
+    def set_tool_state(self, state: str, collide_standing: bool = True) -> None:
+        """Where the tool is: ``standing`` in the socket, ``held`` in the fingers, or ``none``.
+
+        Visible copies appear/disappear; collision geoms follow. ``collide_standing=False`` keeps the standing tool visible
+        but non-colliding (the fingers must straddle it while grasping).
+        """
+        model = self.model
+        for name in self.tool_stand_geoms:
+            gid = model.geom(name).id
+            visible = state == "standing"
+            if name.endswith("_col"):
+                model.geom_contype[gid], model.geom_conaffinity[gid] = ((2, 0) if (visible and collide_standing) else (0, 0))
+            else:
+                model.geom_rgba[gid, 3] = 1.0 if visible else 0.0
+        for name in ("fh_tool_cube", "fh_tool_rod", "fh_tool_cube_visual", "fh_tool_rod_visual"):
+            try:
+                gid = model.geom(name).id
+            except KeyError:
+                continue
+            held = state == "held"
+            if name.endswith("_visual"):
+                model.geom_rgba[gid, 3] = 1.0 if held else 0.0
+            else:
+                model.geom_contype[gid], model.geom_conaffinity[gid] = (1, 3) if held else (0, 0)
 
     def _add_keep_out(self, worldbody: ET.Element) -> None:
         base = np.asarray(self.config.scene.robot_base_position)

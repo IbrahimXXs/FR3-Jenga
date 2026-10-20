@@ -14,8 +14,12 @@ _SEEDED = False
 
 
 def plan_path_ompl(world: SurveyWorld, start: np.ndarray, goal: np.ndarray, *, timeout: float = 5.0,
-                   seed: int = 0, step: float = 0.3, check_resolution: float = 0.02) -> list[np.ndarray] | None:
+                   seed: int = 0, step: float = 0.3, check_resolution: float = 0.02, tree: list | None = None,
+                   stats: dict | None = None) -> list[np.ndarray] | None:
     """RRTConnect from ``start`` to ``goal`` (both must be collision free); waypoints incl. both ends.
+
+    If a list is passed as ``tree`` it is filled with the search tree's edges as ``(q_from, q_to)`` pairs (for drawing the
+    search); ``stats`` receives ``nodes``, ``edges``, ``solve_s`` and the path length in joint space.
 
     ``step`` is RRTConnect's maximum extension [rad]; every motion is validated at ``check_resolution`` rad
     of the largest joint, the same resolution the executor re-checks. The path is shortened by OMPL and
@@ -63,7 +67,22 @@ def plan_path_ompl(world: SurveyWorld, start: np.ndarray, goal: np.ndarray, *, t
     planner.setRange(step)
     planner.setProblemDefinition(problem)
     planner.setup()
-    if not planner.solve(float(timeout)):
+    import time as _time
+
+    t0 = _time.perf_counter()
+    solved = planner.solve(float(timeout))
+    if tree is not None or stats is not None:
+        data = ob.PlannerData(info)
+        planner.getPlannerData(data)
+        nodes = data.numVertices()
+        if tree is not None:
+            qs = [np.array([data.getVertex(i).getState()[k] for k in range(7)]) for i in range(nodes)]
+            for i in range(nodes):
+                for j in data.getEdges(i):
+                    tree.append((qs[i], qs[j]))
+        if stats is not None:
+            stats.update(nodes=nodes, edges=data.numEdges(), solve_s=_time.perf_counter() - t0)
+    if not solved:
         return None
     path = problem.getSolutionPath()
     simplifier = og.PathSimplifier(info)
@@ -72,4 +91,7 @@ def plan_path_ompl(world: SurveyWorld, start: np.ndarray, goal: np.ndarray, *, t
     waypoints[0], waypoints[-1] = start, goal
     if not all(world.segment_free(a, b, step=check_resolution) for a, b in zip(waypoints, waypoints[1:])):
         return None
+    if stats is not None:
+        stats["path_rad"] = float(sum(np.max(np.abs(b - a)) for a, b in zip(waypoints, waypoints[1:])))
+        stats["waypoints"] = len(waypoints)
     return waypoints
