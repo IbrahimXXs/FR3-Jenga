@@ -1,6 +1,7 @@
 """RealSense D405 and FR3 state access for the camera scripts."""
 
 import multiprocessing as mp
+import os
 import sys
 import time
 
@@ -164,6 +165,13 @@ class RobotState:
         self.stop = mp.Event()
         self.process = mp.Process(target=_robot_worker, args=(ip, freedrive, self.shared, self.stop), daemon=True)
         self.process.start()
+        try:  # keep the 1 kHz control loop on its own core (see fr_jenga.dual.DualArm._isolate_control_core)
+            cores = sorted(os.sched_getaffinity(0))
+            if len(cores) >= 4:
+                os.sched_setaffinity(self.process.pid, {cores[-1]})
+                os.sched_setaffinity(0, set(cores[:-1]))
+        except (AttributeError, OSError):
+            pass
         t0 = time.time()
         while self.shared[0] == 0:
             if not self.process.is_alive() or time.time() - t0 > 10:

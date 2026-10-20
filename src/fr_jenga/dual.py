@@ -114,6 +114,17 @@ def _worker(ip: str, commands, results, shared, abort) -> None:
                     width = None
             results.put(("state", dict(q=list(state.q), mode=str(state.robot_mode), pose=list(state.O_T_EE), gripper_width=width)))
             continue
+        if kind == "grasp":
+            try:
+                if gripper is None:
+                    raise RuntimeError("no gripper connection")
+                g = payload
+                success = gripper.grasp(g["width"], g["speed"], g["force"], g["eps_inner"], g["eps_outer"])
+                state = gripper.read_once()
+                results.put(("grasp", dict(success=bool(success), width=float(state.width), is_grasped=bool(state.is_grasped))))
+            except Exception as exc:
+                results.put(("error", f"grasp: {type(exc).__name__}: {exc}"))
+            continue
         if kind == "gripper":
             try:
                 if gripper is None:
@@ -250,6 +261,18 @@ class DualArm:
             self.gripper_width = width
         self.world.set_gripper(width)
         self._show(self.q if self.q is not None else self.world.data.qpos[self.world.qadr])
+
+    def grasp(self, width: float, speed: float = 0.03, force: float = 20.0, eps_inner: float = 0.02, eps_outer: float = 0.02) -> dict:
+        """Close on an object of expected ``width`` (m). Returns success, the measured width and the gripper's is_grasped flag."""
+        if self.worker is None:
+            raise RuntimeError("grasping needs the real robot")
+        self.commands.put(("grasp", dict(width=width, speed=speed, force=force, eps_inner=eps_inner, eps_outer=eps_outer)))
+        kind, payload = self._wait(40)
+        if kind == "error":
+            raise RuntimeError(payload)
+        self.gripper_width = payload["width"]
+        self.world.set_gripper(payload["width"])
+        return payload
 
     def _show(self, q) -> None:
         if self.viewer is not None and self.viewer.is_running():
