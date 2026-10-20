@@ -108,6 +108,12 @@ class HandConfig:
     """
     enabled: bool = False  # opt in with "hand": {"enabled": true}; configs/survey-real.json does
     gripper_width: float = MAX_OPENING
+    # The pushing tool held by the fingers: a cube handle clamped at the TCP and a rod along the hand's z axis (the finger
+    # direction) starting at the cube's far face. Off by default.
+    tool: bool = False
+    tool_cube: tuple[float, float, float] = (0.032, 0.032, 0.040)  # handle: across the fingers, other horizontal, along the tool
+    tool_rod_radius: float = 0.0075
+    tool_rod_length: float = 0.200
 
     def validate(self) -> None:
         if not 0.0 <= self.gripper_width <= MAX_OPENING:
@@ -316,6 +322,8 @@ class SurveyWorld:
         link7 = robot_base.find(".//body[@name='fr3_link7']")
         assert link7 is not None
         attach_franka_hand(world, link7)
+        if self.config.hand.tool:
+            self._add_held_tool(link7)
         # The camera bracket is modelled as a capsule from the flange, which passes through the hand body;
         # the real bracket clamps onto it. Camera and hand never collide with each other.
         contact = world.find("contact")
@@ -323,6 +331,20 @@ class SurveyWorld:
         for body in ("fh_hand", "fh_left_finger", "fh_right_finger"):
             ET.SubElement(contact, "exclude", body1=CAMERA_BODY, body2=body)
         self._add_spacer(robot_base)
+
+    def _add_held_tool(self, link7: ET.Element) -> None:
+        """The tool in the fingers: a collision cube and rod (group 3) with visible copies (group 2), in the hand body."""
+        hand = self.config.hand
+        body = link7.find("body[@name='fh_hand']")
+        assert body is not None
+        z0 = 0.1034  # the TCP, at the centre of the cube
+        cx, cy, cz = hand.tool_cube
+        z_rod0, z_rod1 = z0 + cz / 2, z0 + cz / 2 + hand.tool_rod_length
+        for name, kw in (("fh_tool_cube", dict(type="box", pos=_numbers([0, 0, z0]), size=_numbers([cx / 2, cy / 2, cz / 2]))),
+                         ("fh_tool_rod", dict(type="cylinder", fromto=_numbers([0, 0, z_rod0, 0, 0, z_rod1]), size=str(hand.tool_rod_radius)))):
+            ET.SubElement(body, "geom", name=name, group="3", mass="0", rgba="0.9 0.9 0.9 1", **kw)
+            ET.SubElement(body, "geom", name=name + "_visual", group="2", mass="0", contype="0", conaffinity="0", rgba="0.95 0.95 0.95 1", **kw)
+        self.tool_tip_in_hand = np.array([0.0, 0.0, z_rod1])
 
     def _camera_in_hand(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Camera rotation, optical centre and housing centre in the hand frame (flange turned -45 deg about z)."""

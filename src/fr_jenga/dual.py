@@ -112,7 +112,7 @@ def _worker(ip: str, commands, results, shared, abort) -> None:
                     width = float(gripper.read_once().width)
                 except Exception:
                     width = None
-            results.put(("state", dict(q=list(state.q), mode=str(state.robot_mode), pose=list(state.O_T_EE), gripper_width=width)))
+            results.put(("state", dict(q=list(state.q), mode=str(state.robot_mode), pose=list(state.O_T_EE), gripper_width=width, force=list(state.O_F_ext_hat_K))))
             continue
         if kind == "grasp":
             try:
@@ -161,6 +161,7 @@ def _worker(ip: str, commands, results, shared, abort) -> None:
                 shared[0] = k
                 shared[1:8] = q_cmd
                 shared[8:15] = state.q
+                shared[15:21] = state.O_F_ext_hat_K
                 command = pf.JointPositions(q_cmd.tolist())
                 command.motion_finished = finished
                 control.writeOnce(command)
@@ -183,7 +184,7 @@ class DualArm:
         if ip:
             ctx = mp.get_context("spawn")
             self.commands, self.results = ctx.Queue(), ctx.Queue()
-            self.shared = ctx.Array("d", 15, lock=False)
+            self.shared = ctx.Array("d", 21, lock=False)
             self.abort = ctx.Event()
             self.worker = ctx.Process(target=_worker, args=(ip, self.commands, self.results, self.shared, self.abort), daemon=True)
             self.worker.start()
@@ -291,17 +292,27 @@ class DualArm:
             else:
                 time.sleep(0.02)
 
-    def run(self, path: list[np.ndarray], label: str = "", tower: bool = True, on_tick=None, retried: bool = False) -> dict:
+    def run(self, path: list[np.ndarray], label: str = "", tower: bool = True, on_tick=None, retried: bool = False,
+            force_limit: float | None = None, traj: "Trajectory | None" = None, validate: bool = True) -> dict:
         """Execute one path (rest-to-rest segments). Returns timing and tracking statistics.
 
         ``on_tick(q_cmd, tracking_error)`` is called from this thread about every 80 ms for video/overlays; it may
         take longer than that (the robot is driven by its own process), the twin simply updates less often.
+
+        ``traj`` runs a prebuilt 1 kHz trajectory instead of building one from ``path`` (``validate=False`` if the caller
+        has already checked it). ``force_limit`` [N] aborts the run when the external force estimate deviates from its
+        value before the run by more than that; the deviation history is in ``self.force_log`` as (time, sample, |dF|).
         """
         self.world.set_tower_collidable(tower)
-        traj = build_trajectory(path, self.speed, self.accel)
-        problems = validate_trajectory(self.world, traj)
-        if problems:
-            raise RuntimeError(f"{label}: trajectory rejected: {'; '.join(problems)}")
+        if traj is None:
+            traj = build_trajectory(path, self.speed, self.accel)
+        if validate:
+            problems = validate_trajectory(self.world, traj)
+            if problems:
+                raise RuntimeError(f"{label}: trajectory rejected: {'; '.join(problems)}")
+        self.force_log = []
+        base_force = np.array(self.real_state()["force"][:3]) if self.worker is not None else None
+        abort_reason = None
         start = time.perf_counter()
         worst = 0.0
         last_tick = 0.0
@@ -330,7 +341,13 @@ class DualArm:
                     err = float(np.max(np.abs(q_cmd - q_meas)))
                     worst = max(worst, err)
                     tick(q_cmd, err)
+                    dev = float(np.linalg.norm(np.array(self.shared[15:18]) - base_force))
+                    self.force_log.append((time.perf_counter() - start, k, dev))
                     if err > MAX_TRACKING_ERROR and not self.abort.is_set():
+                        abort_reason = f"tracking error reached {err:.3f} rad"
+                        self.abort.set()
+                    if force_limit is not None and dev > force_limit and not self.abort.is_set():
+                        abort_reason = f"force estimate deviated by {dev:.1f} N (limit {force_limit:.1f} N)"
                         self.abort.set()
                 try:
                     outcome = self.results.get(timeout=0.02)
@@ -339,15 +356,15 @@ class DualArm:
                         raise RuntimeError("robot process died during a motion")
             if outcome[0] == "error" and "start_pose_invalid" in str(outcome[1]) and not retried:
                 print(f"{label}: start pose rejected by the robot, retrying once", flush=True)
-                return self.run(path, label, tower, on_tick, retried=True)
+                return self.run(path, label, tower, on_tick, retried=True, force_limit=force_limit, traj=traj, validate=False)
             if outcome[0] == "error":
                 raise RuntimeError(f"{label}: {outcome[1]}")
             if outcome[1] != "ok":
-                raise RuntimeError(f"{label}: aborted, tracking error reached {worst:.3f} rad")
+                raise RuntimeError(f"{label}: aborted, {abort_reason or 'tracking error ' + format(worst, '.3f') + ' rad'}")
         self.q = traj.q[-1].copy()
         self._show(self.q)
         return dict(label=label, duration_s=traj.duration, wall_s=time.perf_counter() - start, max_tracking_error_rad=worst,
-                    waypoints=len(path))
+                    waypoints=len(path), max_force_deviation_N=max((f[2] for f in self.force_log), default=0.0))
 
     def close(self) -> None:
         if self.worker is not None and self.worker.is_alive():

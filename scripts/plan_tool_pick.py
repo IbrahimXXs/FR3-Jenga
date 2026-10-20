@@ -28,14 +28,14 @@ from fr_jenga.toolgrasp import CUBE_HALF, ToolScene, camera_target_for_tcp, hand
 PRE_HEIGHT = 0.12  # m above the grasp pose
 
 
-def build_world(base: SurveyConfig, state: dict, boxes, clearance: float, tool_boxes=()):
+def build_world(base: SurveyConfig, state: dict, boxes, clearance: float, tool_boxes=(), hand=None):
     cx, cy = state["tower"]["center_base_xy_m"]
     b = base.scene.robot_base_position
     scene = replace(base.scene, robot_base_position=(-cx, -cy, b[2]), tower_xy=(0.0, 0.0), tower_yaw=math.radians(state["tower"]["yaw_deg"]),
                     block_dimensions=(base.scene.block_dimensions[0], base.scene.block_dimensions[1], state["tower"]["layer_height_m"]))
     # keep-out boxes are given in the robot base frame, so re-express them relative to the (moved) base position
     planning = replace(base.planning, clearance=clearance, keep_out=tuple(tuple(map(float, bx)) for bx in (*boxes, *tool_boxes)))
-    world = SurveyWorld(replace(base, scene=scene, planning=planning), Path(tempfile.mkdtemp()))
+    world = SurveyWorld(replace(base, scene=scene, planning=planning, hand=hand if hand is not None else base.hand), Path(tempfile.mkdtemp()))
     return world, np.array([cx, cy])
 
 
