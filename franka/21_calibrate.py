@@ -34,6 +34,7 @@ demo20 = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(demo20)
 push19 = demo20.push19
 from fr_jenga.dual import DT, Trajectory
+from fr_jenga.planner import plan_path_ompl
 
 FORCE_LIMIT = 20.0  # N deviation of the force estimate that aborts a push (15 N down to layer 10; layer 8 and below carry more)
 STANDOFF = 0.030
@@ -70,6 +71,8 @@ class Calibrator(demo20.Demo):
         args.no_video, args.fps, args.no_window = True, 15, True
         super().__init__(args)
         self.faces: dict[int, dict] = {}
+        self._open_gripper = self.arm.set_gripper
+        self.arm.set_gripper = self._guarded_gripper  # never let go of the tool anywhere but in its socket
         self.tip_cam = np.zeros(3)
         self.tip_px0 = None
         self.runs_dir = ROOT / "results" / "calibration" / "runs"
@@ -100,6 +103,30 @@ class Calibrator(demo20.Demo):
             flipped = abs(delta) > math.pi / 2
             ids[(b["scene_block"], "A")], ids[(b["scene_block"], "B")] = (2 * int(n) + 1, 2 * int(n)) if flipped else (2 * int(n), 2 * int(n) + 1)
         return ids
+
+    def _guarded_gripper(self, width, *a, **k):
+        """Opening the fingers while the tool is in the hand is only allowed with the handle in its socket (hand within 20 mm of the
+        socket axis and below 250 mm): anything else raises, so a failure or a bug cannot drop the tool onto the tower or the table."""
+        if self.holding and width > 0.045:
+            tcp = self.ee_point(self.arm.q) - self.base_pos
+            socket = np.array(self.pick["cube_center_m"])
+            if np.linalg.norm(tcp[:2] - socket[:2]) > 0.020 or tcp[2] > 0.250:
+                raise RuntimeError(f"refusing to open the gripper with the tool in the hand away from its socket (TCP {np.round(1000 * tcp, 0).tolist()} mm)")
+        return self._open_gripper(width, *a, **k)
+
+    def plan(self, q0, q1, title, seed=1, timeout=30):
+        """OMPL plan with a fine collision check, validated exactly as the executor will (every 0.01 rad); other seeds on a rejection."""
+        from fr_jenga.dual import build_trajectory, validate_trajectory
+
+        for k in range(8):
+            path = plan_path_ompl(self.world, q0, q1, timeout=timeout, seed=seed + 11 * k, check_resolution=0.003)
+            if path is None:
+                continue
+            problems = validate_trajectory(self.world, build_trajectory(path, self.arm.speed, self.arm.accel))
+            if not problems:
+                return path
+            print(f"{title}: plan {k + 1} rejected ({problems[0]}), trying another seed", flush=True)
+        raise RuntimeError(f"{title}: no collision-free path")
 
     # ---------------------------------------------------------------- geometry
     def face_of(self, marker: int):
