@@ -487,7 +487,7 @@ class SurveyWorld:
     def _add_keep_out(self, worldbody: ET.Element) -> None:
         base = np.asarray(self.config.scene.robot_base_position)
         for i, (x, y, z, hx, hy, hz) in enumerate(self.config.planning.keep_out):
-            ET.SubElement(worldbody, "geom", name=f"keep_out_{i}", type="box", contype="1", conaffinity="1",
+            ET.SubElement(worldbody, "geom", name=f"keep_out_{i}", type="box", contype="1", conaffinity="1", group="3",  # group 3: planning only, never occludes a marker's line of sight
                           pos=_numbers([base[0] + x, base[1] + y, base[2] + z]), size=_numbers([hx, hy, hz]),
                           rgba="1 0.3 0.3 0.4")
 

@@ -74,17 +74,18 @@ class Calibrator(demo20.Demo):
         self.tip_px0 = None
         self.runs_dir = ROOT / "results" / "calibration" / "runs"
 
-    TOWER_PAD = 0.04  # m of extra distance the free-space planner keeps from the tower (cable slack), on top of the model's own clearance
+    TOWER_PAD = 0.10  # m of extra distance the free-space planner keeps from the tower (cable slack, protruding blocks), on top of the model's clearance
 
     def extra_keepout(self):
-        """An axis-aligned box around the tower (its footprint rotated by the yaw, padded by TOWER_PAD): the planner cannot enter it, so the
-        arm, the tool and the cable stay clear. The last 150 mm in front of a face is a straight line planned with the stroke world."""
+        """Boxes following the tower's turned footprint, padded by TOWER_PAD: the planner cannot enter them, so the arm, the tool and the
+        cable stay clear. The last 150-300 mm in front of a face is a straight line planned with the stroke world."""
         import math
 
+        from fr_jenga.padding import padded_tower_boxes
+
         t = self.state["tower"]
-        half = (0.076 + self.TOWER_PAD) * (abs(math.cos(math.radians(t["yaw_deg"]))) + abs(math.sin(math.radians(t["yaw_deg"]))))
-        top = t["table_z_m"] + 18 * t["layer_height_m"] + 0.06
-        return [(t["center_base_xy_m"][0], t["center_base_xy_m"][1], top / 2, half, half, top / 2)]
+        return padded_tower_boxes(t["center_base_xy_m"][0], t["center_base_xy_m"][1], math.radians(t["yaw_deg"]), 0.076, self.TOWER_PAD,
+                                  t["table_z_m"] + 18 * t["layer_height_m"] + 0.06 + self.TOWER_PAD / 2)
 
     def marker_assignment(self, base):
         """Sticker numbers as in the reconstruction (block n owns 2n and 2n+1; yaw folded into (-90, 90] swaps the ends)."""
@@ -228,10 +229,11 @@ class Calibrator(demo20.Demo):
         stroke = STANDOFF + push_mm / 1000
         self.stroke_world_for(block["scene_block"])
         planned, back = None, 0.0
-        for back in (0.15, 0.10, 0.05):  # the approach line: free-space planning ends this far in front of the standoff, outside the padded tower box
+        for back in (0.10, 0.15, 0.20, 0.25, 0.30):  # the approach line: free-space planning ends this far in front of the standoff, outside the padded tower box
             planned = self.plan_stroke(face_now, n, d, stroke, back=back)
-            if planned is not None:
+            if planned is not None and not self.world.collisions(planned[1][0]):  # the waypoint must be clear of the padded tower box
                 break
+            planned = None
         if planned is None:
             raise RuntimeError(f"marker {marker}: no collision-free straight stroke")
         quarter, qs_full = planned
@@ -323,6 +325,7 @@ def main():
     parser.add_argument("--experiments", help="marker:push_mm:speed_mm_s,...")
     parser.add_argument("--look", action="store_true", help="re-localise each target live before picking the tool up (extra arm motion)")
     parser.add_argument("--return-tool", action="store_true", help="the tool is in the hand (after an aborted run): put it back in its socket and stop")
+    parser.add_argument("--go-pre", action="store_true", help="carry the empty hand from where it is (e.g. a scan viewpoint inside the padded zone) to above the tool socket, planning without the padding, and stop")
     parser.add_argument("--plan-only", action="store_true", help="report which marker faces admit a straight stroke (twin only)")
     parser.add_argument("--output")
     args = parser.parse_args()
@@ -331,6 +334,8 @@ def main():
     if not args.ip and not args.dry_run:
         parser.error("give --ip or --dry-run")
     args.dry_run = args.dry_run or not args.ip
+    if args.go_pre:
+        Calibrator.TOWER_PAD = 0.0  # the arm may be standing inside the padded zone: plan this one move with the model's own clearance
     cal = Calibrator(args)
     try:
         if args.plan_only:
@@ -346,6 +351,10 @@ def main():
                 if found:
                     ok.append(marker)
             print("pushable:", ok)
+            return
+        if args.go_pre:
+            cal.arm_open()
+            cal.run(cal.plan(cal.arm.q, np.array(cal.pick["q_pre"]), "to above the tool socket", seed=8), "go above the tool socket")
             return
         if args.return_tool:
             cal.holding = True

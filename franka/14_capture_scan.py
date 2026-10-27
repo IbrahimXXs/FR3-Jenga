@@ -58,19 +58,36 @@ def main() -> None:
     parser.add_argument("--return-start", action="store_true")
     parser.add_argument("-y", "--yes", action="store_true")
     parser.add_argument("--output")
+    parser.add_argument("--tower-pad", type=float, default=0.10, help="extra distance (m) the arm, hand and cable keep from the tower: the planner sees an oversized box around it (blocks protrude after pushes, the camera cable has slack)")
+    parser.add_argument("--assume-ready", action="store_true", help="with --plan-only: plan as if the arm were above the tool socket (where the calibration cycles end)")
+    parser.add_argument("--plan-only", action="store_true", help="plan the tour, print it and exit without moving")
     args = parser.parse_args()
 
     config = SurveyConfig.from_dict(json.loads(Path(args.config).read_text()))
     config = replace(config, planning=replace(config.planning, views_per_marker=args.views_per_marker))
+    if args.tower_pad > 0 and not args.no_tower:
+        from fr_jenga.padding import padded_tower_boxes
+
+        sc = config.scene
+        cx, cy = sc.tower_xy[0] - sc.robot_base_position[0], sc.tower_xy[1] - sc.robot_base_position[1]  # tower centre in the robot base frame
+        boxes = padded_tower_boxes(cx, cy, sc.tower_yaw, sc.block_dimensions[0] / 2, args.tower_pad, 18 * sc.block_dimensions[2] + 0.06 + args.tower_pad / 2)
+        config = replace(config, planning=replace(config.planning, keep_out=(*config.planning.keep_out, *boxes)))
     out = Path(args.output or ROOT / "results" / f"scan-data-{time.strftime('%Y%m%d-%H%M%S')}")
     (out / "images").mkdir(parents=True, exist_ok=True)
     world = SurveyWorld(config, Path(tempfile.mkdtemp()))
     arm = DualArm(world, ip=args.ip, viewer=False, speed=args.speed)
     q_start = arm.q
+    if args.plan_only and args.assume_ready:
+        q_start = np.array(json.loads((ROOT / "results" / "tool-view" / "pickup_pose_socket.json").read_text())["q_pre"])  # above the tool socket, where calibration runs end
     print("planning the tour...")
     tour = plan_tour(world, config, q_start, tower_present=not args.no_tower, views_limit=args.views, return_start=args.return_start)
     total = sum(build_trajectory(leg.path, args.speed).duration for leg in tour.legs) + (args.settle + 1.5) * len(tour.order)
     print(f"{len(tour.order)} viewpoints, about {total / 60:.1f} min")
+    if args.plan_only:
+        print({k: v for k, v in tour.summary.items() if not isinstance(v, (list, dict))})
+        print("plan only: nothing moved")
+        arm.close()
+        return
     if not args.yes:
         print("REAL ROBOT WILL MOVE through all viewpoints (tower " + ("absent!)" if args.no_tower else "present, checked)") + ".")
         if input("Type 'go' (user stop in hand): ").strip().lower() != "go":

@@ -106,6 +106,7 @@ def main():
     ap.add_argument("--max-minutes", type=float, default=100)
     ap.add_argument("--min-yaw", type=float, default=122.0)
     ap.add_argument("--scan-tag", type=int, default=7)
+    ap.add_argument("--rescan-first", action="store_true", help="the tower was touched (a block put back): move above the tool socket and re-scan before the first push")
     ap.add_argument("--skip-blocks", type=int, nargs="*", default=[], help="blocks already pushed in this tower")
     ap.add_argument("--carrier-layers", type=int, nargs="*", default=[], help="layers where a load-carrying block has already been found")
     args = ap.parse_args()
@@ -119,6 +120,24 @@ def main():
     tag = args.scan_tag
     last_side = 0
     log(f"start: state {state.name}, layers {args.layers}, up to {args.max_minutes:.0f} minutes")
+    if args.rescan_first:
+        r = sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--go-pre", "--state", state], timeout=900)
+        if r.returncode != 0:
+            log("could not move above the tool socket:\n" + r.stdout[-600:] + r.stderr[-600:])
+            return
+        tag += 1
+        scan_state = rescan(tag)
+        if scan_state is None:
+            log("no usable scan: stopping")
+            return
+        problems = check_tower(state, scan_state, set(range(54)), args.min_yaw)  # every block may have moved: only the absolute checks count
+        k = int(re.search(r"(\d+)", latest_state().name).group(1)) + 1
+        nxt = STATES / f"state_{k:03d}.json"
+        nxt.write_text(scan_state.read_text())
+        state, last_scan = nxt, nxt
+        if problems:
+            log("STOP: " + "; ".join(problems))
+            return
     for layer in args.layers:
         carrier_found = layer in args.carrier_layers
         blocks = layer_blocks(json.loads(state.read_text()), layer)
