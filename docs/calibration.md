@@ -69,6 +69,29 @@ Findings:
 * The tool turns in the 20 N grasp under a loaded push (rod tip up to 15 mm out of place; this broke the insertion). The grasp
   force is 40 N now and the runner checks the rod tip pixel before every push.
 
+## Push, observe, update (second tower, scan-data-4 to scan-data-5)
+
+One block per cycle (`scripts/calibration_cycle.py`: push, analyse, update the state from the markers that moved), full re-scan
+when the local update is not enough. Results, 20 mm pushes at 4 mm/s:
+
+| layer | block (marker) | contact force N | what moved |
+| --- | --- | --- | --- |
+| 14 | middle (93) | 5.25 | layer-16 blocks 8-9 mm along the push, neighbours 1-2 mm |
+| 14 | side (91) | 0.06 | nothing |
+| 14 | side (94) | 0.24 | nothing |
+| 13 | middle (80) | 8.5 | **layers 13-17 turned as one stack by 6.7 degrees**, 9 mm sideways, up to 27 mm along the push |
+
+* Taking the middle block as the one that carries the weight above its layer, the friction is `F / (2 W + m g)`: layer 14 0.18,
+  layer 13 0.22, layer 11 0.17, layer 9 0.15 (W from 155 g blocks). The layer sums (all three blocks) give 0.17 (layer 14) and 0.17
+  (layer 9). **Kinetic block-block friction is about 0.17 (+-0.03)**, not the 0.4 the twin used.
+* In every layer measured the middle block carries almost all the weight above it, the two side blocks next to nothing.
+* The twin with the weight spread evenly gives 2-3 N for the middle blocks (real 5-8.5 N) and about 2 N for side blocks (real 0.1-0.2 N).
+  With the side blocks 0.2 mm thinner (`scene_from_state(..., thickness=...)`) it matches the side blocks (0.22 and 0.23 N) and the motion of
+  their neighbours (0.3 mm); the middle block's force stays near 2.6 N whatever the thickness (the twin's layer above rocks and loads
+  the sides), and the collective turn of the upper stack (6.7 degrees) is not reproduced (the twin moves them 3-4 mm, no rotation).
+* A local marker update cannot follow a rotation of a stack: a full re-scan is needed after a push that moves the layers above.
+  After the layer-13 push the stack of layers 13-17 has moved up to 27 mm and turned 6.7 degrees: deeper pushes risk the tower.
+
 ## Camera and USB
 
 The D405 shares an xHCI controller with the keyboard, mouse, Wi-Fi and USB Ethernet. A stream restart or `hardware_reset()`

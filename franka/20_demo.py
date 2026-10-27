@@ -155,6 +155,7 @@ class SimRGBD:
 
 
 class Demo:
+    GRASP_JOINT_TOL = 0.15
     GRASP_FORCE = 20.0  # N; the calibration pushes load the rod with up to 13 N at its tip (2.6 Nm on the handle), see Calibrator
     def __init__(self, args):
         self.args = args
@@ -668,7 +669,9 @@ class Demo:
         line_down = ik_line(heights, q_pre_stored)  # from the pre-grasp height down to the grasp pose
         q_pre, q_grasp = line_down[0], line_down[-1]
         print(f"live grasp: cube {np.round(1000 * cube, 1).tolist()} mm; stored plan differs by {np.max(np.abs(q_grasp - q_grasp_stored)):.3f} rad")
-        if np.max(np.abs(q_grasp - q_grasp_stored)) > 0.15:
+        yaw_diff = math.degrees(math.acos(float(np.clip(ax_y @ stored_close, -1, 1))))
+        print(f"handle turned {yaw_diff:.1f} deg from the first pick-up (the hand follows it)")
+        if np.max(np.abs(q_grasp - q_grasp_stored)) > self.GRASP_JOINT_TOL + math.radians(yaw_diff):  # a turned handle turns the hand: that is expected
             raise RuntimeError("the live grasp pose is far from the stored one; check the tool")
         self.facts.append((f"grasp aimed at the live handle position, {1000 * np.linalg.norm((cube - np.array(self.pick['cube_center_m']))[:2]):.1f} mm from the first pick-up", WHITE))
         self.world.set_gripper(0.08)

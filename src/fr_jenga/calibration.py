@@ -64,7 +64,7 @@ def load_masses(path: str | Path) -> dict[int, float]:
 
 
 def scene_from_state(state: dict, base: SceneConfig, masses: dict[int, float] | None = None, default_mass: float | None = None,
-                     skip: tuple[int, ...] = ()) -> tuple[SceneConfig, dict[int, str], dict]:
+                     skip: tuple[int, ...] = (), thickness: dict[int, float] | None = None) -> tuple[SceneConfig, dict[int, str], dict]:
     """Tower of the reconstruction as a ``SceneConfig`` (tower-centred world; add ``-centre`` to base-frame x, y).
 
     Returns the config, ``{block number: scene block name}`` and a report of how far the physical projection (no overlaps,
@@ -102,6 +102,8 @@ def scene_from_state(state: dict, base: SceneConfig, masses: dict[int, float] | 
             if abs(delta) > math.pi / 2:
                 delta = wrap_pi(delta + math.pi)
             entry = dict(position_offset=(R.T @ (world - np.asarray(nominal[name]["position"]))).tolist(), yaw_offset=float(delta))
+            if thickness and b.number in thickness:  # thickness[n] <= 0: this block is thinner than its layer's thickest by that much (m); its bottom stays on the layer below
+                entry["dimensions"] = [length, width, pitch + float(thickness[b.number])]
             m = (masses or {}).get(b.number, default_mass)
             if m is not None:
                 entry["mass"] = float(m)

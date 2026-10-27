@@ -19,12 +19,12 @@ from fr_jenga.calibration import PushSim, PushSpec, read_push_log, scene_from_st
 from fr_jenga.survey import SurveyConfig
 
 
-def replay(run: Path, mu: float, mass: float = 0.155, extra: dict | None = None):
+def replay(run: Path, mu: float, mass: float = 0.155, extra: dict | None = None, thickness: dict | None = None):
     meta = json.loads((run / "meta.json").read_text())
     analysis = json.loads((run / "analysis.json").read_text())
     state = json.loads((ROOT / meta["state_file"]).read_text())
     base = SurveyConfig.from_dict(json.loads((ROOT / "configs/survey-real.json").read_text())).scene
-    scene, names, _ = scene_from_state(state, base, default_mass=mass)
+    scene, names, _ = scene_from_state(state, base, default_mass=mass, thickness=thickness)
     scene = replace(scene, block_block_friction=(mu, 0.005, 0.0001), **(extra or {}))
     log = read_push_log(run / "push.csv")
     cx, cy = state["tower"]["center_base_xy_m"]
@@ -56,9 +56,11 @@ def main():
     parser.add_argument("run")
     parser.add_argument("--mu", type=float, nargs="+", default=[0.4])
     parser.add_argument("--mass", type=float, default=0.155)
+    parser.add_argument("--thin", nargs="*", default=[], help="block=mm (negative): thinner than the layer's thickest block by that many mm")
     args = parser.parse_args()
     for mu in args.mu:
-        f, f_real, pred, tgt = replay(Path(args.run), mu, args.mass)
+        thick = {int(a.split('=')[0]): float(a.split('=')[1]) / 1000 for a in args.thin}
+        f, f_real, pred, tgt = replay(Path(args.run), mu, args.mass, thickness=thick)
         err = np.array([[a, b] for a, b in pred.values()])
         rms = float(np.sqrt(np.mean((err[:, 0] - err[:, 1]) ** 2))) if len(err) else float("nan")
         print(f"mu {mu:.2f}: twin contact force {f:5.2f} N (real {f_real:5.2f} N); displacement along the push, real vs twin, rms difference {rms:.2f} mm; target {tgt:.1f} mm")
