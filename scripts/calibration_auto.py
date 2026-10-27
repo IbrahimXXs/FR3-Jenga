@@ -1,0 +1,174 @@
+"""Unattended push-observe-update calibration with safety stops.
+
+    python scripts/calibration_auto.py --state results/calibration/states/state_014.json --layers 8 9 11 13 7 6 5 --max-minutes 100
+
+Policy: layers in the given order, one block per cycle (``calibration_cycle.py``). In a layer the middle block goes first with a
+half-size push (10 mm); if it carries no load (force < 4 N) the side blocks follow at 10 mm, alternating the side so that the torque on
+the tower changes sign; once a load-carrying block has been found the remaining blocks of the layer are pushed 20 mm. A full re-scan and
+reconstruction follows every loaded push (force >= 6 N) and every third push, and the run STOPS if: a block is missing, the settle test
+fails, the tower yaw drifts below ``--min-yaw`` degrees, a block tilts by more than 4 degrees, an unpushed block moved by more than 40 mm,
+a cycle fails (the tool is put back first), or the time is up. Everything is logged to results/calibration/auto/<time>.log.
+"""
+import argparse
+import json
+import math
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+STATES = ROOT / "results/calibration/states"
+RUNS = ROOT / "results/calibration/runs"
+LOG = None
+
+
+def log(msg):
+    line = f"[{time.strftime('%H:%M:%S')}] {msg}"
+    print(line, flush=True)
+    if LOG:
+        with open(LOG, "a") as f:
+            f.write(line + "\n")
+
+
+def sh(cmd, timeout=None):
+    return subprocess.run([str(c) for c in cmd], cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+
+
+def latest_state():
+    return max(STATES.glob("state_*.json"), key=lambda p: int(re.search(r"(\d+)", p.name).group(1)))
+
+
+def front_marker(block):
+    """The sticker of this block whose end face looks towards the robot side (the faces the rod can reach)."""
+    yaw = math.radians(block["yaw_deg"])
+    for m in block["sticker_ids"]:
+        nx = (1 if m % 2 else -1) * math.cos(yaw)
+        if nx < -0.5:
+            return m
+    return None
+
+
+def layer_blocks(state, layer):
+    out = {}
+    for n, b in state["blocks"].items():
+        if b["layer"] == layer:
+            out[b["slot"]] = (int(n), front_marker(b))
+    return out
+
+
+def rescan(tag):
+    out = ROOT / f"results/scan-data-{tag}"
+    log(f"re-scan -> {out.name} (about 25 minutes)")
+    r = sh([sys.executable, "franka/14_capture_scan.py", "--ip", "172.16.0.2", "-y", "--output", out], timeout=3600)
+    if r.returncode != 0 or not (out / "dataset.json").exists():
+        log("scan failed:\n" + r.stdout[-600:] + r.stderr[-600:])
+        return None
+    r = sh([sys.executable, "scripts/reconstruct_tower.py", out], timeout=1800)
+    state = out / "reconstruction/tower_state.json"
+    if not state.exists():
+        log("reconstruction failed:\n" + r.stdout[-600:] + r.stderr[-600:])
+        return None
+    return state
+
+
+def check_tower(old: Path, new: Path, pushed_blocks, min_yaw):
+    a, b = json.loads(old.read_text()), json.loads(new.read_text())
+    problems = []
+    if b.get("missing_blocks"):
+        problems.append(f"missing blocks {b['missing_blocks']}")
+    if len(b["blocks"]) < 54:
+        problems.append(f"only {len(b['blocks'])} blocks found")
+    yaw = b["tower"]["yaw_deg"]
+    if yaw < min_yaw:
+        problems.append(f"tower yaw {yaw:.1f} deg is below the limit {min_yaw}")
+    worst_tilt, worst_move = 0.0, 0.0
+    for n, blk in b["blocks"].items():
+        worst_tilt = max(worst_tilt, abs(blk["roll_deg"]), abs(blk["pitch_deg"]))
+        o = a["blocks"].get(n)
+        if o and int(n) not in pushed_blocks:
+            d = math.dist(blk["position_base_m"][:2], o["position_base_m"][:2])
+            worst_move = max(worst_move, d)
+    if worst_tilt > 4.0:
+        problems.append(f"a block is tilted by {worst_tilt:.1f} deg")
+    if worst_move > 0.040:
+        problems.append(f"an unpushed block moved {1000 * worst_move:.0f} mm")
+    log(f"tower check: yaw {yaw:.1f} deg, worst tilt {worst_tilt:.1f} deg, worst unpushed move {1000 * worst_move:.1f} mm, blocks {len(b['blocks'])}")
+    return problems
+
+
+def main():
+    global LOG
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--state", required=True)
+    ap.add_argument("--layers", type=int, nargs="+", required=True)
+    ap.add_argument("--max-minutes", type=float, default=100)
+    ap.add_argument("--min-yaw", type=float, default=122.0)
+    ap.add_argument("--scan-tag", type=int, default=7)
+    ap.add_argument("--skip-blocks", type=int, nargs="*", default=[], help="blocks already pushed in this tower")
+    ap.add_argument("--carrier-layers", type=int, nargs="*", default=[], help="layers where a load-carrying block has already been found")
+    args = ap.parse_args()
+    (ROOT / "results/calibration/auto").mkdir(parents=True, exist_ok=True)
+    LOG = ROOT / f"results/calibration/auto/{time.strftime('%Y%m%d-%H%M%S')}.log"
+    t_end = time.time() + 60 * args.max_minutes
+    state = Path(args.state)
+    last_scan = state
+    pushed = set()
+    since_scan = 0
+    tag = args.scan_tag
+    last_side = 0
+    log(f"start: state {state.name}, layers {args.layers}, up to {args.max_minutes:.0f} minutes")
+    for layer in args.layers:
+        carrier_found = layer in args.carrier_layers
+        blocks = layer_blocks(json.loads(state.read_text()), layer)
+        order = [1] + sorted([0, 2], key=lambda s: (s == last_side))  # middle first, then the side opposite to the last side pushed
+        for slot in order:
+            if slot not in blocks or blocks[slot][1] is None:
+                continue
+            n, marker = blocks[slot]
+            if n in args.skip_blocks:
+                continue
+            if time.time() > t_end:
+                log("time is up, stopping")
+                return
+            push_mm = 20 if carrier_found else 10
+            log(f"layer {layer} slot {slot}: marker {marker} (block {n}), {push_mm} mm")
+            r = sh([sys.executable, "scripts/calibration_cycle.py", "--state", state, "--marker", marker, "--push-mm", push_mm], timeout=1500)
+            new = latest_state()
+            if new == state or "pushed block" not in r.stdout:
+                log("cycle failed:\n" + r.stdout[-1200:] + r.stderr[-600:])
+                log("putting the tool back and stopping")
+                sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--return-tool", "--state", state], timeout=900)
+                return
+            runs = sorted(RUNS.glob("*"))
+            analysis = json.loads((runs[-1] / "analysis.json").read_text())
+            force = analysis.get("contact_force_N") or 0.0
+            log(f"  contact force {force:.2f} N; new state {new.name}")
+            state = new
+            pushed.add(n)
+            if slot != 1:
+                last_side = slot
+            if force >= 4.0:
+                carrier_found = True
+            since_scan += 1
+            if force >= 6.0 or since_scan >= 3:
+                tag += 1
+                scan_state = rescan(tag)
+                if scan_state is None:
+                    log("no usable scan: stopping")
+                    return
+                problems = check_tower(last_scan, scan_state, pushed, args.min_yaw)
+                k = int(re.search(r"(\d+)", latest_state().name).group(1)) + 1
+                nxt = STATES / f"state_{k:03d}.json"
+                nxt.write_text(scan_state.read_text())
+                state, last_scan, since_scan = nxt, nxt, 0
+                pushed = set()
+                if problems:
+                    log("STOP: " + "; ".join(problems))
+                    return
+    log("all layers done")
+
+
+if __name__ == "__main__":
+    main()

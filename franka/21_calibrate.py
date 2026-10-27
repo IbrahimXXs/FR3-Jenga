@@ -74,6 +74,18 @@ class Calibrator(demo20.Demo):
         self.tip_px0 = None
         self.runs_dir = ROOT / "results" / "calibration" / "runs"
 
+    TOWER_PAD = 0.04  # m of extra distance the free-space planner keeps from the tower (cable slack), on top of the model's own clearance
+
+    def extra_keepout(self):
+        """An axis-aligned box around the tower (its footprint rotated by the yaw, padded by TOWER_PAD): the planner cannot enter it, so the
+        arm, the tool and the cable stay clear. The last 150 mm in front of a face is a straight line planned with the stroke world."""
+        import math
+
+        t = self.state["tower"]
+        half = (0.076 + self.TOWER_PAD) * (abs(math.cos(math.radians(t["yaw_deg"]))) + abs(math.sin(math.radians(t["yaw_deg"]))))
+        top = t["table_z_m"] + 18 * t["layer_height_m"] + 0.06
+        return [(t["center_base_xy_m"][0], t["center_base_xy_m"][1], top / 2, half, half, top / 2)]
+
     def marker_assignment(self, base):
         """Sticker numbers as in the reconstruction (block n owns 2n and 2n+1; yaw folded into (-90, 90] swaps the ends)."""
         import math
@@ -125,9 +137,10 @@ class Calibrator(demo20.Demo):
         self.faces[marker] = info
         return info
 
-    def plan_stroke(self, face_now, n, d, stroke):
-        """IK at every millimetre of the straight line (rod level, along the block axis): returns (quarter, joint samples) or None."""
-        s_values = np.arange(0.0, stroke + 1e-9, push19.STEP)
+    def plan_stroke(self, face_now, n, d, stroke, back=0.0):
+        """IK at every millimetre of the straight line (rod level, along the block axis), starting ``back`` metres before the standoff:
+        returns (quarter, joint samples) or None."""
+        s_values = np.arange(-back, stroke + 1e-9, push19.STEP)
         best = None
         rng = np.random.default_rng(1)
         for quarter in range(4):
@@ -214,12 +227,21 @@ class Calibrator(demo20.Demo):
         out.mkdir(parents=True, exist_ok=True)
         stroke = STANDOFF + push_mm / 1000
         self.stroke_world_for(block["scene_block"])
-        planned = self.plan_stroke(face_now, n, d, stroke)
+        planned, back = None, 0.0
+        for back in (0.15, 0.10, 0.05):  # the approach line: free-space planning ends this far in front of the standoff, outside the padded tower box
+            planned = self.plan_stroke(face_now, n, d, stroke, back=back)
+            if planned is not None:
+                break
         if planned is None:
             raise RuntimeError(f"marker {marker}: no collision-free straight stroke")
-        quarter, qs = planned
-        print(f"[{stamp}] marker {marker}: stroke {1000 * stroke:.0f} mm, hand roll {90 * quarter} deg")
-        self.run(self.plan(self.arm.q, qs[0], f"to the push start in front of marker {marker}", seed=6), "approach")
+        quarter, qs_full = planned
+        idx = int(round(back / push19.STEP))
+        qs = qs_full[idx:]
+        print(f"[{stamp}] marker {marker}: stroke {1000 * stroke:.0f} mm after a {1000 * back:.0f} mm approach line, hand roll {90 * quarter} deg")
+        self.run(self.plan(self.arm.q, qs_full[0], f"to the waypoint in front of marker {marker}", seed=6), "to the waypoint")
+        spl_b = CubicSpline(np.arange(idx + 1) * push19.STEP, qs_full[:idx + 1], axis=0)
+        s_in = push19.speed_profile(idx * push19.STEP, 0.03, 0.1)
+        self.arm.run([], "approach line", tower=True, force_limit=None, traj=Trajectory(spl_b(s_in), [0, len(s_in) - 1]), validate=False)
         time.sleep(1.0)
         self.capture(out / "before.npz")
         tip_px = rod_tip_pixel(np.load(out / "before.npz")["color"][6]) if self.live else None
@@ -260,6 +282,8 @@ class Calibrator(demo20.Demo):
             self.arm.run([], "retract", tower=True, force_limit=None, traj=Trajectory(spline(s_nodes[-1] - s_back), [0, len(s_back) - 1]), validate=False)
             time.sleep(1.0)
             self.capture(out / "after.npz")  # back at the standoff pose of "before": the hand-eye error cancels in the difference
+            s_out = push19.speed_profile(idx * push19.STEP, 0.03, 0.1)
+            self.arm.run([], "withdraw", tower=True, force_limit=None, traj=Trajectory(spl_b(idx * push19.STEP - s_out), [0, len(s_out) - 1]), validate=False)
         else:
             raise RuntimeError(status)
         print(f"  done: peak force deviation {res.get('max_force_deviation_N', 0):.1f} N, tracking {res.get('max_tracking_error_rad', 0):.4f} rad -> {out}")

@@ -175,7 +175,7 @@ class Demo:
         hand = replace(base.hand, tool=True, gripper_width=0.080)  # the demo opens the fingers fully first; the executor needs the model at least as wide as the real hand
         # the nominal tower with the stickers arranged so that ID 91 is on the block where the real one is
         self.marker_ids = self.marker_assignment(base)
-        self.world, _ = build_world(base, self.state, boxes, 0.025, hand=hand, marker_ids=self.marker_ids)
+        self.world, _ = build_world(base, self.state, [*boxes, *self.extra_keepout()], 0.025, hand=hand, marker_ids=self.marker_ids)
         model = self.world.model
         model.vis.global_.offwidth, model.vis.global_.offheight = 1920, 1080
         self.pick = json.loads((ROOT / "results" / "tool-view" / "pickup_pose_socket.json").read_text())
@@ -248,6 +248,10 @@ class Demo:
         self.frames = 0
         self.last_real = None
         self.dets: dict[int, np.ndarray] = {}
+
+    def extra_keepout(self):
+        """Extra keep-out boxes (x, y, z, half x, half y, half z in the base frame) for the free-space planner only."""
+        return []
 
     def marker_assignment(self, base):
         """Default sticker numbering with the stickers of block_14_2 swapped with those of the block that normally has 90/91."""
