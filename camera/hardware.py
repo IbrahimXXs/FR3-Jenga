@@ -60,32 +60,18 @@ class D405:
         sys.exit(f"{self.name} does not offer {self.size[0]}x{self.size[1]} colour; see rs-enumerate-devices -c")
 
     def read(self):
-        """Next colour frame; if the stream stalls (cable flexing with the arm), restart it up to 3 times."""
-        for attempt in range(4):
+        """Next colour frame. A stalled stream is NOT restarted or reset here: on this machine a camera restart or hardware
+        reset while streaming made the xHCI controller die (2026-10-27: keyboard, mouse, Wi-Fi and Ethernet on the same
+        controller went with it). Wait once more, then raise; the operator re-plugs the camera."""
+        for attempt in range(2):
             try:
                 frames = self.pipeline.wait_for_frames(3000)
                 return np.asanyarray(frames.get_color_frame().get_data())
             except RuntimeError:
-                if attempt == 3:
-                    raise
-                print(f"camera stalled; restarting the stream ({attempt + 1}/3)", flush=True)
-                self.reconnects += 1
-                try:
-                    self.pipeline.stop()
-                except RuntimeError:
-                    pass
+                if attempt == 1:
+                    raise RuntimeError("the camera stream stalled; not restarting it automatically (re-plug the camera, check lsusb -t shows 5000M)")
+                print("camera stalled; waiting once more (no automatic restart)", flush=True)
                 time.sleep(1.0)
-                if attempt >= 1:  # a plain restart did not help: reset the camera itself (what replugging does)
-                    try:
-                        for dev in self.rs.context().query_devices():
-                            dev.hardware_reset()
-                    except RuntimeError:
-                        pass
-                    time.sleep(8.0)
-                try:
-                    self._start()
-                except RuntimeError:
-                    pass
 
     def read_latest(self):
         """Newest colour frame without queueing behind older ones (for live video while something else is slow)."""

@@ -1,0 +1,307 @@
+"""Calibration pushes: small straight pushes of chosen blocks with the held tool, each logged and imaged before and after.
+
+    python franka/21_calibrate.py --state results/scan-data-3/reconstruction/tower_state.json --plan-only          # which faces can be pushed
+    python franka/21_calibrate.py --state ... --dry-run --experiments 91:20:4                                       # twin as the robot
+    python franka/21_calibrate.py --state ... --ip 172.16.0.2 --experiments 91:20:4,107:20:4                        # real
+
+An experiment is ``marker:push_mm:speed_mm_s``. The sequence: look at every target face once (camera in front of it, the
+hand empty) to take the block's live position, pick the tool up, then for each experiment carry the rod to 30 mm in front of
+the face, take RGB-D frames (before), push the stroke straight at the given speed (30 mm of free air first: that part gives the
+arm's moving-friction bias, then the push), retract to the same standoff pose and take the same frames (after); finally put the tool back
+in its socket. Output ``results/calibration/runs/<time>-m<marker>/``: meta.json, push.csv (time, joints, tracking error,
+force/torque estimate), before.npz and after.npz (colour, depth in mm, measured joints). The comparison with the twin is in
+``scripts/calibration_*.py``. Pushes are 15-25 mm (the standing decision); the arm aborts on 15 N of force deviation.
+"""
+
+import argparse
+import csv
+import json
+import sys
+import time
+from pathlib import Path
+
+import cv2
+import numpy as np
+from scipy.interpolate import CubicSpline
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "franka"))
+
+import importlib.util
+
+_spec = importlib.util.spec_from_file_location("demo20", ROOT / "franka" / "20_demo.py")
+demo20 = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(demo20)
+push19 = demo20.push19
+from fr_jenga.dual import DT, Trajectory
+
+FORCE_LIMIT = 15.0  # N deviation of the force estimate that aborts a push
+STANDOFF = 0.030
+LOOK_DIST = 0.28
+
+
+REF_TIP_PX = np.array([663.0, 503.0])  # where the rod tip appears in the standoff image when the tool sits correctly in the hand (runs 69, 67)
+TIP_PX_TOL = 10.0  # 10 px = 4 mm at 0.26 m
+
+
+def rod_tip_pixel(color):
+    """Tip of the white rod in a standoff image (the rod enters from the bottom edge); None if not found."""
+    hsv = cv2.cvtColor(color, cv2.COLOR_BGR2HSV)
+    m = ((hsv[:, :, 2] > 225) & (hsv[:, :, 1] < 35)).astype(np.uint8)
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(m)
+    best = None
+    for i in range(1, n):
+        x, y, w, h, a = stats[i]
+        if y + h >= color.shape[0] - 3 and a > 3000 and h > 150 and w < 200 and (best is None or a > stats[best][4]):
+            best = i
+    if best is None:
+        return None
+    ys, xs = np.nonzero(lab == best)
+    top = ys.argmin()
+    return np.array([float(xs[top]), float(ys[top])])
+
+
+class Calibrator(demo20.Demo):
+    GRASP_FORCE = 40.0  # the 20 N of the demo let the tool turn in the pads under a loaded push (rod tip 15 mm out of place after run 67)
+
+    def __init__(self, args):
+        args.no_video, args.fps, args.no_window = True, 15, True
+        super().__init__(args)
+        self.faces: dict[int, dict] = {}
+        self.runs_dir = ROOT / "results" / "calibration" / "runs"
+
+    def marker_assignment(self, base):
+        """Sticker numbers as in the reconstruction (block n owns 2n and 2n+1; yaw folded into (-90, 90] swaps the ends)."""
+        import math
+
+        from fr_jenga.reconstruct import wrap_pi
+
+        yaw0 = math.radians(self.state["tower"]["yaw_deg"])
+        ids = {}
+        for n, b in self.state["blocks"].items():
+            delta = wrap_pi(math.radians(b["yaw_deg"]) - (yaw0 + (b["layer"] % 2) * math.pi / 2))
+            flipped = abs(delta) > math.pi / 2
+            ids[(b["scene_block"], "A")], ids[(b["scene_block"], "B")] = (2 * int(n) + 1, 2 * int(n)) if flipped else (2 * int(n), 2 * int(n) + 1)
+        return ids
+
+    # ---------------------------------------------------------------- geometry
+    def face_of(self, marker: int):
+        face, n, block = push19.face_geometry(self.state, marker)
+        return face, n, -n, block
+
+    def look(self, marker: int) -> dict:
+        """Camera 28 cm in front of the face, looking along the block axis; returns the live face position."""
+        face, n, d, block = self.face_of(marker)
+        centre = face + n * LOOK_DIST
+        down = np.array([0.0, 0.0, -1.0])
+        sols, rng = [], np.random.default_rng(3)
+        for roll in (0.0, 90.0, 180.0, 270.0):
+            right = np.cross(down, d)
+            R0 = np.column_stack([right, down, d])
+            c, s = np.cos(np.radians(roll)), np.sin(np.radians(roll))
+            R = R0 @ np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+            for _ in range(20):
+                q = self.world.solve_ik(centre + self.base_pos, R, [self.arm.q + rng.normal(0, 0.3, 7)])
+                if q is not None:
+                    sols.append(q)
+        if not sols:
+            raise RuntimeError(f"no collision-free pose looking at marker {marker}")
+        q_look = min(sols, key=lambda q: float(np.max(np.abs(q - self.arm.q))))
+        self.run(self.plan(self.arm.q, q_look, f"to a viewpoint in front of marker {marker}", seed=2), f"look at {marker}")
+        time.sleep(0.8)
+        found = self.locate(marker, demo20.TOWER_MARKER_MM, self.T_fc_cor)
+        if found is None:
+            raise RuntimeError(f"marker {marker} was not seen")
+        c_obs, n_obs, side, nframes = found
+        delta = float((c_obs - face) @ d)
+        print(f"marker {marker}: layer {block['layer']} slot {block['slot']}, live face {np.round(1000 * c_obs, 1).tolist()} mm, {1000 * delta:+.1f} mm along the push axis from the reconstruction ({nframes} frames, {side:.0f} px)")
+        if not -0.015 < delta < 0.060:
+            raise RuntimeError(f"marker {marker}: live reading {1000 * delta:.0f} mm from the reconstruction along the axis, not plausible")
+        info = dict(face=face + d * delta, n=n, d=d, block=block, delta=delta, live_centre=c_obs, q_look=q_look)
+        self.faces[marker] = info
+        return info
+
+    def plan_stroke(self, face_now, n, d, stroke):
+        """IK at every millimetre of the straight line (rod level, along the block axis): returns (quarter, joint samples) or None."""
+        s_values = np.arange(0.0, stroke + 1e-9, push19.STEP)
+        best = None
+        rng = np.random.default_rng(1)
+        for quarter in range(4):
+            R = push19.hand_rotation(d, quarter)
+            qs, q_prev, ok = [], None, True
+            for k, s in enumerate(s_values):
+                tip = face_now + n * (STANDOFF - s)
+                p, Rc = push19.camera_pose_for_tip(self.world, tip, R)
+                q = None
+                if k == 0:
+                    for seed in [self.arm.q, *[self.arm.q + rng.normal(0, 0.4, 7) for _ in range(60)]]:
+                        q = push19.precise_ik(self.world, p, Rc, seed)
+                        if q is not None:
+                            break
+                else:
+                    q = push19.precise_ik(self.world, p, Rc, q_prev)
+                if q is None or (qs and np.max(np.abs(q - qs[-1])) > 0.02):
+                    ok = False
+                    break
+                qs.append(q)
+                q_prev = q
+            if not ok:
+                continue
+            qs = np.array(qs)
+            bad = next((i for i in range(0, len(qs), 4) if self.stroke_world.collisions(qs[i])), None)
+            if bad is not None:
+                continue
+            dist = float(np.max(np.abs(qs[0] - self.arm.q)))
+            if best is None or dist < best[0]:
+                best = (dist, quarter, qs)
+        return None if best is None else (best[1], best[2])
+
+    def stroke_world_for(self, block_scene_name: str):
+        model = self.stroke_world.model
+        if hasattr(self, "_disabled_geom"):
+            model.geom_contype[self._disabled_geom] = self._disabled_type
+        gid = model.geom(block_scene_name + "_geom").id
+        self._disabled_geom, self._disabled_type = gid, int(model.geom_contype[gid])
+        model.geom_contype[gid] = 0
+
+    # ---------------------------------------------------------------- measurement
+    def capture(self, path: Path, frames: int = 12):
+        """RGB-D frames from the current (standing) pose with the measured joints: the same-pose before/after measurement."""
+        q = np.array(self.arm.real_state()["q"]) if self.live else self.arm.q.copy()
+        colors, depths = [], []
+        for _ in range(frames):
+            c, dp = self.cam.read_rgbd()
+            colors.append(c)
+            depths.append(np.clip(np.nan_to_num(dp) * 1000, 0, 65535).astype(np.uint16))
+        np.savez_compressed(path, color=np.array(colors), depth_mm=np.array(depths), q=q, K=self.cam.K, dist=self.cam.dist)
+
+    # ---------------------------------------------------------------- one experiment
+    def experiment(self, marker: int, push_mm: float, speed_mm_s: float):
+        info = self.faces[marker]
+        face_now, n, d, block = info["face"], info["n"], info["d"], info["block"]
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        out = self.runs_dir / f"{stamp}-m{marker}"
+        out.mkdir(parents=True, exist_ok=True)
+        stroke = STANDOFF + push_mm / 1000
+        self.stroke_world_for(block["scene_block"])
+        planned = self.plan_stroke(face_now, n, d, stroke)
+        if planned is None:
+            raise RuntimeError(f"marker {marker}: no collision-free straight stroke")
+        quarter, qs = planned
+        print(f"[{stamp}] marker {marker}: stroke {1000 * stroke:.0f} mm, hand roll {90 * quarter} deg")
+        self.run(self.plan(self.arm.q, qs[0], f"to the push start in front of marker {marker}", seed=6), "approach")
+        time.sleep(1.0)
+        self.capture(out / "before.npz")
+        tip_px = rod_tip_pixel(np.load(out / "before.npz")["color"][6]) if self.live else None
+        if tip_px is not None and np.max(np.abs(tip_px - REF_TIP_PX)) > TIP_PX_TOL:
+            raise RuntimeError(f"the tool has turned in the hand: rod tip at pixel {tip_px.tolist()}, expected {REF_TIP_PX.tolist()} +- {TIP_PX_TOL:.0f}; not pushing")
+        s_nodes = np.arange(len(qs)) * push19.STEP
+        spline = CubicSpline(s_nodes, qs, axis=0)
+        v = speed_mm_s / 1000
+        s_t = push19.speed_profile(s_nodes[-1], v, 0.01)
+        traj = Trajectory(spline(s_t), [0, len(s_t) - 1])
+        log = []
+        t0 = time.perf_counter()
+
+        def tick(q, err):
+            if self.live:  # the worker publishes measured joints and the force estimate in shared memory (1 kHz); real_state() would block
+                sh = self.arm.shared
+                log.append([time.perf_counter() - t0, *[float(x) for x in sh[8:15]], err, *[float(x) for x in sh[15:21]]])
+
+        try:
+            res = self.arm.run([], "push", tower=True, on_tick=tick, force_limit=FORCE_LIMIT, traj=traj, validate=False)
+            status = "ok"
+        except RuntimeError as exc:
+            res, status = {}, f"aborted: {exc}"
+            print("  ", status)
+        with open(out / "push.csv", "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["t", *[f"q{i}" for i in range(1, 8)], "tracking_err", "Fx", "Fy", "Fz", "Mx", "My", "Mz"])
+            w.writerows(log)
+        meta = dict(tip_px=None if tip_px is None else tip_px.tolist(), marker=marker, block=block["scene_block"], layer=block["layer"], slot=block["slot"], push_mm=push_mm, speed_mm_s=speed_mm_s,
+                    stroke_mm=1000 * stroke, face_now=face_now.tolist(), d=d.tolist(), hand_roll_deg=90 * quarter, status=status,
+                    max_tracking_error_rad=res.get("max_tracking_error_rad"), max_force_deviation_N=res.get("max_force_deviation_N"),
+                    state_file=str(self.args.state), time=stamp)
+        (out / "meta.json").write_text(json.dumps(meta, indent=1))
+        # back out along the same line
+        if status == "ok":
+            s_back = push19.speed_profile(s_nodes[-1], 0.03, 0.1)
+            self.arm.run([], "retract", tower=True, force_limit=None, traj=Trajectory(spline(s_nodes[-1] - s_back), [0, len(s_back) - 1]), validate=False)
+            time.sleep(1.0)
+            self.capture(out / "after.npz")  # back at the standoff pose of "before": the hand-eye error cancels in the difference
+        else:
+            raise RuntimeError(status)
+        print(f"  done: peak force deviation {res.get('max_force_deviation_N', 0):.1f} N, tracking {res.get('max_tracking_error_rad', 0):.4f} rad -> {out}")
+        return out
+
+    def sequence(self, experiments):
+        self.arm_open()
+        for marker, _, _ in experiments:
+            if marker not in self.faces:
+                if self.args.look:
+                    self.look(marker)
+                else:  # the reconstruction is fresh (0.1 mm) and the before/after images measure what happens: skip the extra swing round the tower
+                    face, n, d, block = self.face_of(marker)
+                    self.faces[marker] = dict(face=face, n=n, d=d, block=block, delta=0.0)
+        self.step2_tool()
+        for marker, push_mm, speed in experiments:
+            self.experiment(marker, push_mm, speed)
+        self.step4_return()
+
+
+def parse_experiments(text):
+    out = []
+    for item in text.split(","):
+        marker, push, speed = item.split(":")
+        out.append((int(marker), float(push), float(speed)))
+        if not 0 < float(push) <= 25:
+            sys.exit("pushes are limited to 25 mm")
+    return out
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--ip")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--state", default=str(ROOT / "results" / "scan-data-3" / "reconstruction" / "tower_state.json"))
+    parser.add_argument("--experiments", help="marker:push_mm:speed_mm_s,...")
+    parser.add_argument("--look", action="store_true", help="re-localise each target live before picking the tool up (extra arm motion)")
+    parser.add_argument("--return-tool", action="store_true", help="the tool is in the hand (after an aborted run): put it back in its socket and stop")
+    parser.add_argument("--plan-only", action="store_true", help="report which marker faces admit a straight stroke (twin only)")
+    parser.add_argument("--output")
+    args = parser.parse_args()
+    if args.plan_only:
+        args.dry_run = True
+    if not args.ip and not args.dry_run:
+        parser.error("give --ip or --dry-run")
+    args.dry_run = args.dry_run or not args.ip
+    cal = Calibrator(args)
+    try:
+        if args.plan_only:
+            ok = []
+            for marker in range(108):
+                if str(marker // 2) not in cal.state["blocks"]:
+                    continue
+                face, n, d, block = cal.face_of(marker)
+                cal.stroke_world_for(block["scene_block"])
+                cal.arm.q = np.array(cal.pick["q_pre"])
+                found = cal.plan_stroke(face, n, d, STANDOFF + 0.02)
+                print(f"marker {marker:3d} layer {block['layer']:2d} slot {block['slot']} normal ({n[0]:+.2f},{n[1]:+.2f}): {'pushable' if found else 'no stroke'}", flush=True)
+                if found:
+                    ok.append(marker)
+            print("pushable:", ok)
+            return
+        if args.return_tool:
+            cal.holding = True
+            cal.world.set_gripper(0.032)
+            cal.world.set_tool_state("held")
+            cal.step4_return()
+            return
+        cal.sequence(parse_experiments(args.experiments))
+    finally:
+        cal.finish()
+
+
+if __name__ == "__main__":
+    main()

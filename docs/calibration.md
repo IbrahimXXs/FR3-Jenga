@@ -40,10 +40,44 @@ a hypothesis to test, not a result: a tilting-plane test of two blocks gives a d
 force 3-10 times larger) separate real low friction from a blind force estimate.
 `scripts/calibration_first_estimate.py` repeats this with the measured masses once `block_masses.csv` exists.
 
-## Experiments to run next (need a rebuilt tower: block 45 was pushed out)
+## Real pushes (2026-10-27, tower rebuilt and re-scanned: `results/scan-data-3`)
 
-1. Weigh the blocks (`block_masses.csv`), caliper about 10 blocks, tilting-plane friction test on 2-3 pairs, 10 repeats each.
-2. Free-air passes at 4, 20 and 50 mm/s along the push line, to get the moving-friction bias of the arm per speed and direction.
-3. Pushes of 15-25 mm in layers 14, 11, 8 and 5 (a load ladder), 4 mm/s, 3 replicates each, then the same in a second tower
-   column; one speed series (4, 20, 50 mm/s) in one layer. Before and after every push: the same-pose marker measurement.
-4. Hold out whole layers for validation; finish with one full push-out and compare the predicted drag of the upper blocks.
+`franka/21_calibrate.py` runs a push (30 mm free air, then 20 mm, 4 mm/s), with 12 RGB-D frames before and after from the same
+standoff pose. `scripts/calibration_analyze_run.py` gives the arm's moving-friction bias (free-air part of the same stroke), the
+contact force and the displacement of every marker seen in both image sets (frame noise 0.3-0.5 mm). `scripts/calibration_summary.py`
+prints the table; `scripts/calibration_replay_run.py` replays a run in the twin.
+
+| layer | slot (marker) | contact force N | note |
+| --- | --- | --- | --- |
+| 14 | 2 (91) | -0.07 | carries no load |
+| 11 | 1 (69) | 9.5 | forces ramp to 13 N at the end |
+| 11 | 0 (67) | 3.9 | |
+| 11 | 2 (70) | about 4 | bias estimate corrupted; rod tip 15 mm out of place (tool turned in the hand) |
+| 9 | 2 (55) | 0.9 | |
+| 9 | 1 (56) | 11.4 | |
+| 9 | 0 (58) | 0.6 | |
+
+Findings:
+* The weight above a layer rests very unevenly on its three blocks (in layer 9, one block carries almost all of it). Pushability is
+  decided by tenths of a millimetre of thickness. The first friction estimate (0.03, from block 45) came from a block that carried
+  no load and is wrong.
+* The sum of the three forces of a layer gives friction without knowing the split: `sum F = mu (2 W + 3 m g)` with W the weight
+  above the layer. Layer 11: mu about 0.30; layer 9: about 0.17. The two disagree, so a plain Coulomb sum is not the whole story
+  (load-dependent friction, the blocks above sliding with the pushed block, or stick-slip).
+* The twin with the weight spread evenly predicts 10.3 N for marker 69 (real 9.5 N) but 2.5-4.9 N for marker 91 (real 0) and drags the
+  other blocks by about 8 mm (real 1-2 mm). The twin needs per-block thickness (load share) as parameters.
+* The tool turns in the 20 N grasp under a loaded push (rod tip up to 15 mm out of place; this broke the insertion). The grasp
+  force is 40 N now and the runner checks the rod tip pixel before every push.
+
+## Camera and USB
+
+The D405 shares an xHCI controller with the keyboard, mouse, Wi-Fi and USB Ethernet. A stream restart or `hardware_reset()`
+while streaming crashed that controller (2026-10-27). The camera code no longer restarts the stream; a stalled stream raises an
+error. The camera still drops off the bus now and then (cable strain): re-plug it and check `lsusb -t | grep uvc` shows 5000M.
+
+## Next
+
+1. Thickness (and mass) of each block with calipers, so the twin gets the right load shares; or fit a thickness offset per block.
+2. Pushes in more layers (layers 14, 8, 5, 3 triples) to test the sum rule and the load dependence of friction.
+3. A tilting-plane friction test as an independent prior.
+4. Fit: CMA-ES over friction, contact stiffness and per-block thickness offsets against force and marker displacements.

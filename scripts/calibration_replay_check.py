@@ -17,7 +17,7 @@ from fr_jenga.survey import SurveyConfig
 def main():
     state = json.loads((ROOT / "results/scan-data-2/reconstruction/tower_state.json").read_text())
     base = SurveyConfig.from_dict(json.loads((ROOT / "configs/survey-real.json").read_text())).scene
-    scene, names, proj = scene_from_state(state, base, default_mass=0.16)
+    scene, names, proj = scene_from_state(state, base, default_mass=0.155)
     print("projection:", proj)
     log = read_push_log(ROOT / "results/push/91_push_114715.csv")
     tip = log["tip"]

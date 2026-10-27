@@ -167,8 +167,13 @@ def _worker(ip: str, commands, results, shared, abort) -> None:
                 control.writeOnce(command)
                 if finished:
                     break
+            control = None
             results.put(("done", "aborted" if abort.is_set() else "ok"))
         except Exception as exc:  # libfranka control exceptions carry the reason in the message
+            control = None  # drop the failed control object now: while it lives, the next command is refused
+            import gc
+
+            gc.collect()
             results.put(("error", f"{type(exc).__name__}: {exc}"))
 
 
@@ -357,6 +362,10 @@ class DualArm:
                 except queue.Empty:
                     if not self.worker.is_alive():
                         raise RuntimeError("robot process died during a motion")
+            if outcome[0] == "error" and "another control or read operation is running" in str(outcome[1]) and not retried:
+                print(f"{label}: the previous control loop was still closing, retrying once", flush=True)  # after a force-stopped move
+                time.sleep(2.0)
+                return self.run(path, label, tower, on_tick, retried=True, force_limit=force_limit, traj=traj, validate=False, force_stop_ok=force_stop_ok)
             if outcome[0] == "error" and "start_pose_invalid" in str(outcome[1]) and not retried:
                 print(f"{label}: start pose rejected by the robot, retrying once", flush=True)
                 return self.run(path, label, tower, on_tick, retried=True, force_limit=force_limit, traj=traj, validate=False)

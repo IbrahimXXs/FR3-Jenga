@@ -69,7 +69,7 @@ class LiveCamera:
     def __init__(self):
         from hardware import D405
 
-        self.cam = D405(depth=True)
+        self.cam = D405(depth=True, fps=15)  # half the USB load of 30 fps; the views are static
         self.K, self.dist = self.cam.K, self.cam.dist
         self.lock = threading.Lock()
         self.color = self.depth = None
@@ -96,13 +96,7 @@ class LiveCamera:
             except Exception:
                 self.errors += 1
                 failures += 1
-                time.sleep(0.2)
-                if failures == 3:  # restart the stream once
-                    try:
-                        self.cam.pipeline.stop()
-                        self.cam._start()
-                    except Exception:
-                        pass
+                time.sleep(0.5)  # no stream restart or hardware reset: that crashed the USB controller (see camera/hardware.py)
 
     def age(self):
         return time.perf_counter() - self.stamp
@@ -120,6 +114,8 @@ class LiveCamera:
         t0 = time.perf_counter()
         while self.seq == seq and time.perf_counter() - t0 < 3.0:
             time.sleep(0.005)
+        if self.seq == seq:  # never hand back an old frame as a new one: positions are computed with the robot's current joints
+            raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
         with self.lock:
             return self.color.copy(), self.depth.copy()
 
@@ -159,13 +155,14 @@ class SimRGBD:
 
 
 class Demo:
+    GRASP_FORCE = 20.0  # N; the calibration pushes load the rod with up to 13 N at its tip (2.6 Nm on the handle), see Calibrator
     def __init__(self, args):
         self.args = args
         self.live = not args.dry_run
         self.out = Path(args.output or ROOT / "results" / f"demo-{time.strftime('%Y%m%d-%H%M%S')}")
         self.out.mkdir(parents=True, exist_ok=True)
         base = SurveyConfig.from_dict(json.loads((ROOT / "configs" / "survey-real.json").read_text()))
-        self.state = json.loads((ROOT / "results" / "scan-data-2" / "reconstruction" / "tower_state.json").read_text())
+        self.state = json.loads(Path(getattr(args, "state", None) or ROOT / "results" / "scan-data-2" / "reconstruction" / "tower_state.json").read_text())
         meta = json.loads((ROOT / "results" / "tool-view" / "tool_scene.json").read_text())
         self.D = np.array(json.loads((ROOT / "camera" / "calibration" / "reconstruction_globals.json").read_text())["globals"]["hand_eye_matrix"])
         he = json.loads((ROOT / "camera" / "calibration" / "handeye.json").read_text())
@@ -205,9 +202,12 @@ class Demo:
         gid = self.stroke_world.model.geom(self.state["blocks"]["45"]["scene_block"] + "_geom").id
         self.stroke_world.model.geom_contype[gid] = 0
         # renderers (the main process owns all GL contexts)
-        self.r3p = mujoco.Renderer(model, 720, 1280, max_geom=6000)
-        self.r_sim_cam = mujoco.Renderer(model, 540, 960)
-        self.r_sim_depth = mujoco.Renderer(model, 540, 960)
+        self.no_video = getattr(args, "no_video", False)  # used by the calibration runner: no renderers, no recording
+        if not self.no_video:
+            self.r3p = mujoco.Renderer(model, 720, 1280, max_geom=6000)
+        if not self.no_video or args.dry_run:  # the simulated wrist camera is also the "real" camera of a dry run
+            self.r_sim_cam = mujoco.Renderer(model, 540, 960)
+            self.r_sim_depth = mujoco.Renderer(model, 540, 960)
         self.free = mujoco.MjvCamera()
         self.free.type = mujoco.mjtCamera.mjCAMERA_FREE
         # looking across the push axis: the block slides straight out to the left of the picture, the hand comes in from the right
@@ -220,7 +220,7 @@ class Demo:
         params = cv2.aruco.DetectorParameters()
         params.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
         self.detector = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_5X5_250), params)
-        self.writer = cv2.VideoWriter(str(self.out / "demo_raw.mp4"), cv2.VideoWriter_fourcc(*"mp4v"), args.fps, (W, H))
+        self.writer = None if self.no_video else cv2.VideoWriter(str(self.out / "demo_raw.mp4"), cv2.VideoWriter_fourcc(*"mp4v"), args.fps, (W, H))
         self.t0 = time.perf_counter()
         self.last_write = None
         # what is drawn
@@ -408,6 +408,8 @@ class Demo:
         return int(640 + fy * x / z), int(360 - fy * y / z)
 
     def tick(self, q, err=0.0, frame=None):
+        if self.no_video:
+            return
         sim3 = self.render_sim()
         # wrist cameras: the real (or stand-in) feed and the simulated one
         if frame is None:
@@ -482,6 +484,9 @@ class Demo:
 
     # ------------------------------------------------------------------ motion helpers
     def hold(self, seconds):
+        if self.no_video:
+            time.sleep(seconds)
+            return
         end = time.perf_counter() + seconds
         while time.perf_counter() < end:
             self.tick(self.arm.q, 0.0)
@@ -505,6 +510,8 @@ class Demo:
         path = plan_path_ompl(self.world, q0, q1, timeout=timeout, seed=seed, tree=tree, stats=stats, check_resolution=0.01)
         if path is None:
             raise RuntimeError(f"{title}: no collision-free path")
+        if self.no_video:
+            return path
         # tree and path as 3D polylines of the end point
         cache = {}
 
@@ -544,6 +551,10 @@ class Demo:
 
     # ------------------------------------------------------------------ the demo
     def finish(self, ok=True):
+        if self.no_video:
+            if self.live:
+                self.cam.close()
+            return
         self.writer.release()
         if self.live:
             self.cam.close()
@@ -632,10 +643,11 @@ class Demo:
         # centre (-20 mm): a fully seated tool bottoms out with the TCP at ~224.5 mm, and pads closed lower than that push the hand up
         # (Reflex, measured: hand lifted 4.5 mm, 11 N)
         cube = c - np.array([0.0, 0.0, 0.0155])
-        ax_y = self.last_axes[1][:2] / np.linalg.norm(self.last_axes[1][:2])
         stored_close = np.array(self.pick["hand_R"])[:2, 1]
-        if ax_y @ stored_close < 0:  # keep the camera on the same side as the stored (checked) grasp
-            ax_y = -ax_y
+        # the handle is square: the closing axis may follow either pair of faces, whichever way the marker is turned (the tool may have been put
+        # back rotated by 90 degrees); take the one closest to the stored, checked grasp so that the camera stays on the same side
+        cands = [sgn * v[:2] / np.linalg.norm(v[:2]) for v in self.last_axes for sgn in (1.0, -1.0)]
+        ax_y = max(cands, key=lambda a: float(a @ stored_close))
         R_WH = np.column_stack([np.cross(ax_y.tolist() + [0.0], [0, 0, -1.0]), ax_y.tolist() + [0.0], [0, 0, -1.0]])
         self.facts.append((f"handle yaw differs from the first pick-up by {math.degrees(math.acos(np.clip(ax_y @ stored_close, -1, 1))):.1f} deg", WHITE))
         cam = self.world.config.camera
@@ -675,7 +687,7 @@ class Demo:
         self.arm.run([], "descend", tower=True, on_tick=self.on_tick, traj=Trajectory(spline_d(s_d), [0, len(s_d) - 1]), validate=False)
         self.phase = "STEP 2 - grasping the handle"
         if self.live:
-            res = self.arm.grasp(0.040, speed=0.03, force=20.0, eps_inner=0.025, eps_outer=0.025)
+            res = self.arm.grasp(0.040, speed=0.03, force=self.GRASP_FORCE, eps_inner=0.025, eps_outer=0.025)
             if not res["success"]:
                 raise RuntimeError(f"grasp failed: {res}")
             self.facts.append((f"grasp closed on the handle at {1000 * res['width']:.1f} mm, holding", GREEN))

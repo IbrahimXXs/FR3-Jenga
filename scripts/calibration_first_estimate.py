@@ -35,10 +35,10 @@ def main():
     bias, bias_sd = float(F[free].mean()), float(F[free].std())
     rise, rise_sd = float(F[contact].mean()) - bias, float(F[contact].std())
     sigma = float(np.hypot(bias_sd, rise_sd) + 0.1)  # plus a drift allowance of the bias between the two segments
-    print(f"real contact force {rise:.2f} N (sigma {sigma:.2f} N); masses: {'measured' if masses else 'nominal 0.16 kg for every block'}")
+    print(f"real contact force {rise:.2f} N (sigma {sigma:.2f} N); masses: {'measured' if masses else '155 g for every block (user decision, 2026-10-27)'}")
     mus, forces, drags = [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.10], [], []
     for mu in mus:
-        scene, names, _ = scene_from_state(state, base, masses=masses, default_mass=0.16)
+        scene, names, _ = scene_from_state(state, base, masses=masses, default_mass=0.155)
         scene = replace(scene, block_block_friction=(mu, 0.005, 0.0001))
         spec = PushSpec(target=names[45], direction=d, tip_start=tip[0] + shift, s=s, t=log["t"])
         sim = PushSim(scene, spec, freeze_below=12)
@@ -57,7 +57,7 @@ def main():
     best = mus_f[int(np.argmin(chi2))]
     print(f"best block-block friction {best:.3f}; 1-sigma range {ok.min():.3f}..{ok.max():.3f} (force only, one push, one block)")
     json.dump(dict(mu_bb_best=best, mu_bb_1sigma=[float(ok.min()), float(ok.max())], real_contact_force_N=rise, sigma_N=sigma, grid=dict(mu=mus, twin_force_N=forces, max_drag_above_m=drags),
-                   masses="measured" if masses else "nominal 0.16 kg"), open(ROOT / "results" / "calibration" / "first_estimate.json", "w"), indent=1)
+                   masses="measured" if masses else "155 g per block"), open(ROOT / "results" / "calibration" / "first_estimate.json", "w"), indent=1)
 
 
 if __name__ == "__main__":
