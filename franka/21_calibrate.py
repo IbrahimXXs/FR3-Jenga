@@ -35,13 +35,14 @@ _spec.loader.exec_module(demo20)
 push19 = demo20.push19
 from fr_jenga.dual import DT, Trajectory
 
-FORCE_LIMIT = 15.0  # N deviation of the force estimate that aborts a push
+FORCE_LIMIT = 20.0  # N deviation of the force estimate that aborts a push (15 N down to layer 10; layer 8 and below carry more)
 STANDOFF = 0.030
 LOOK_DIST = 0.28
 
 
 REF_TIP_PX = np.array([663.0, 503.0])  # where the rod tip appears in the standoff image when the tool sits correctly in the hand (runs 69, 67)
-TIP_PX_TOL = 10.0  # 10 px = 4 mm at 0.26 m
+TIP_PX_TOL = 10.0  # between the pick-up and the push: 10 px = 4 mm at 0.26 m
+TIP_PX_LIMIT = 45.0  # from the nominal tip: 45 px = 18 mm
 
 
 def rod_tip_pixel(color):
@@ -69,6 +70,8 @@ class Calibrator(demo20.Demo):
         args.no_video, args.fps, args.no_window = True, 15, True
         super().__init__(args)
         self.faces: dict[int, dict] = {}
+        self.tip_cam = np.zeros(3)
+        self.tip_px0 = None
         self.runs_dir = ROOT / "results" / "calibration" / "runs"
 
     def marker_assignment(self, base):
@@ -133,6 +136,9 @@ class Calibrator(demo20.Demo):
             for k, s in enumerate(s_values):
                 tip = face_now + n * (STANDOFF - s)
                 p, Rc = push19.camera_pose_for_tip(self.world, tip, R)
+                if np.any(self.tip_cam):  # the real tip is offset from the nominal one by the hand-eye frame's tip_cam: put it where it should be
+                    R_WF = R @ push19.R_FH.T
+                    p, Rc = push19.camera_pose_for_tip(self.world, tip - R_WF @ self.T_fc_raw[:3, :3] @ self.tip_cam, R)
                 q = None
                 if k == 0:
                     for seed in [self.arm.q, *[self.arm.q + rng.normal(0, 0.4, 7) for _ in range(60)]]:
@@ -165,6 +171,29 @@ class Calibrator(demo20.Demo):
         self._disabled_geom, self._disabled_type = gid, int(model.geom_contype[gid])
         model.geom_contype[gid] = 0
 
+    def measure_tip(self):
+        """Where the rod tip is in the hand, from the wrist camera (the rod is rigid with the camera, so any pose will do): the tool
+        stands in its socket with some play and is grasped as it leans, so the tip sits a few mm off its nominal place by different
+        amounts each time. The stroke is planned with the tip where it really is."""
+        self.tip_cam = np.zeros(3)
+        self.tip_px0 = None
+        if not self.live:
+            return
+        px = [rod_tip_pixel(self.cam.read_rgbd()[0]) for _ in range(8)]
+        px = [p for p in px if p is not None]
+        if len(px) < 4:
+            print("rod tip not found in the image: planning with the nominal tip")
+            return
+        px = np.median(px, axis=0)
+        off = px - REF_TIP_PX
+        if np.max(np.abs(off)) > TIP_PX_LIMIT:
+            raise RuntimeError(f"the rod sits too far off in the hand (tip pixel {px.tolist()}, nominal {REF_TIP_PX.tolist()}): put the tool back and grasp it again")
+        K = self.cam.K
+        z = 0.256  # rod tip depth in the camera frame at the nominal grasp (m)
+        self.tip_cam = np.array([off[0] * z / K[0, 0], off[1] * z / K[1, 1], 0.0])
+        self.tip_px0 = px
+        print(f"rod tip pixel {px.tolist()}: {1000 * self.tip_cam[0]:+.1f} mm / {1000 * self.tip_cam[1]:+.1f} mm off the nominal tip in the camera's x / y; the stroke compensates")
+
     # ---------------------------------------------------------------- measurement
     def capture(self, path: Path, frames: int = 12):
         """RGB-D frames from the current (standing) pose with the measured joints: the same-pose before/after measurement."""
@@ -194,8 +223,9 @@ class Calibrator(demo20.Demo):
         time.sleep(1.0)
         self.capture(out / "before.npz")
         tip_px = rod_tip_pixel(np.load(out / "before.npz")["color"][6]) if self.live else None
-        if tip_px is not None and np.max(np.abs(tip_px - REF_TIP_PX)) > TIP_PX_TOL:
-            raise RuntimeError(f"the tool has turned in the hand: rod tip at pixel {tip_px.tolist()}, expected {REF_TIP_PX.tolist()} +- {TIP_PX_TOL:.0f}; not pushing")
+        ref = self.tip_px0 if getattr(self, "tip_px0", None) is not None else REF_TIP_PX
+        if tip_px is not None and np.max(np.abs(tip_px - ref)) > TIP_PX_TOL:
+            raise RuntimeError(f"the tool has turned in the hand: rod tip at pixel {tip_px.tolist()}, expected {np.round(ref, 0).tolist()} +- {TIP_PX_TOL:.0f}; not pushing")
         s_nodes = np.arange(len(qs)) * push19.STEP
         spline = CubicSpline(s_nodes, qs, axis=0)
         v = speed_mm_s / 1000
@@ -219,7 +249,7 @@ class Calibrator(demo20.Demo):
             w = csv.writer(f)
             w.writerow(["t", *[f"q{i}" for i in range(1, 8)], "tracking_err", "Fx", "Fy", "Fz", "Mx", "My", "Mz"])
             w.writerows(log)
-        meta = dict(tip_px=None if tip_px is None else tip_px.tolist(), marker=marker, block=block["scene_block"], layer=block["layer"], slot=block["slot"], push_mm=push_mm, speed_mm_s=speed_mm_s,
+        meta = dict(tip_px=None if tip_px is None else tip_px.tolist(), tip_cam_mm=(1000 * self.tip_cam).tolist(), marker=marker, block=block["scene_block"], layer=block["layer"], slot=block["slot"], push_mm=push_mm, speed_mm_s=speed_mm_s,
                     stroke_mm=1000 * stroke, face_now=face_now.tolist(), d=d.tolist(), hand_roll_deg=90 * quarter, status=status,
                     max_tracking_error_rad=res.get("max_tracking_error_rad"), max_force_deviation_N=res.get("max_force_deviation_N"),
                     state_file=str(self.args.state), time=stamp)
@@ -245,6 +275,7 @@ class Calibrator(demo20.Demo):
                     face, n, d, block = self.face_of(marker)
                     self.faces[marker] = dict(face=face, n=n, d=d, block=block, delta=0.0)
         self.step2_tool()
+        self.measure_tip()
         for marker, push_mm, speed in experiments:
             self.experiment(marker, push_mm, speed)
         self.step4_return()

@@ -92,6 +92,27 @@ when the local update is not enough. Results, 20 mm pushes at 4 mm/s:
 * A local marker update cannot follow a rotation of a stack: a full re-scan is needed after a push that moves the layers above.
   After the layer-13 push the stack of layers 13-17 has moved up to 27 mm and turned 6.7 degrees: deeper pushes risk the tower.
 
+## Deeper layers with half-size first pushes (same tower, scan-data-5 to scan-data-6)
+
+| layer | block (marker), push | contact force N | what moved |
+| --- | --- | --- | --- |
+| 12 | middle (74), 10 mm | 7.0 | nothing above, neighbours under 1 mm |
+| 12 | side (76), 20 mm | 1.6 | nothing |
+| 12 | side (72), 20 mm | 0.2 | nothing |
+| 10 | middle (60), 10 mm | 10.7 | neighbours and layer 12 about 1-2 mm |
+| 10 | side (64), 20 mm | 0.8 | nothing |
+| 10 | side (63), 20 mm | 3.1 | |
+| 8 | middle (50), 10 mm | 0.5 | nothing: the weight is not on the middle block here |
+| 8 | side (52), 10 mm | 9.2 | all visible markers from layer 8 up 3.7 mm sideways, layer 10 by 5-6 mm |
+
+* Layer sums over a layer's three blocks give friction `sum F / (2 W + 3 m g)`: layer 14 0.17, layer 12 0.175, layer 10 0.21, layer 9 0.17
+  (the layer-11 value of 0.30 came from a disturbed tower and a turned tool). **Kinetic block-block friction about 0.18 (+-0.03).**
+* In layers 14 to 9 the middle block carries the weight above it; in layer 8 it is a side block (its middle block gave 0.5 N).
+* Re-scan after the layer-8 push (scan-data-6): the tower yaw estimate went 133.2 (scan 4), 131.1 (scan 5), 128.6 degrees (scan 6).
+  Every block from layer 2 up has turned by about 2.5 degrees since scan 5 and moved 1-4 mm, layers 0-1 did not move: the
+  tower body is twisting about the layer 1/2 interface, pushes off the tower axis (side blocks) add torque. The tower still
+  passes the settle test, but it is not safe to push deeper without rebuilding it.
+
 ## Camera and USB
 
 The D405 shares an xHCI controller with the keyboard, mouse, Wi-Fi and USB Ethernet. A stream restart or `hardware_reset()`
