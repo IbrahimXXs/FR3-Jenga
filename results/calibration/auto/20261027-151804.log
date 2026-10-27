@@ -1,0 +1,4 @@
+[15:18:04] start: state state_024.json, layers [6, 5], up to 110 minutes
+[15:18:34] re-scan -> scan-data-14 (about 25 minutes)
+[15:22:12] tower check: yaw -44.0 deg, worst tilt 2.1 deg, worst unpushed move 0.0 mm, blocks 54
+[15:22:12] STOP: tower yaw -44.0 deg is below the limit 121.0

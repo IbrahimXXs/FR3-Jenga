@@ -831,6 +831,13 @@ class Demo:
                            traj=Trajectory(spline(s_t), [0, len(s_t) - 1]), validate=False)
         self.facts.append(("tool touched the socket floor, seated" if res.get("stopped_by_force") else "tool lowered to the full seat depth", GREEN))
         if self.live:
+            # let go only of a tool that is really seated: it must have stopped on the socket floor, with the TCP where a seated tool puts it
+            # (224.5 mm measured); a tool that missed the socket and is released falls over (2026-10-27)
+            holding, self.holding = self.holding, False
+            z = float((self.ee_point(self.arm.q) - self.base_pos)[2])
+            self.holding = holding
+            if not res.get("stopped_by_force") or not 0.221 < z < 0.229:
+                raise RuntimeError(f"the tool did not seat in the socket (stopped on the floor: {bool(res.get('stopped_by_force'))}, TCP z {1000 * z:.1f} mm): not letting go of it")
             self.arm.set_gripper(self.pick["opening"])
         self.world.set_gripper(self.pick["opening"])
         self.world.set_tool_state("standing", collide_standing=False)

@@ -1,0 +1,22 @@
+[15:23:37] start: state state_025.json, layers [6, 5], up to 110 minutes
+[15:23:37] layer 6: twist +3.5 deg, side order [2, 0] by torque
+[15:23:37] layer 6 slot 1: marker 38 (block 19), 10 mm
+[15:24:30] cycle failed:
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python franka/21_calibrate.py --ip 172.16.0.2 --state results/calibration/states/state_025.json --experiments 38:10.0:4.0
+live grasp: cube [295.5, 374.2, 223.9] mm; stored plan differs by 0.112 rad
+handle turned 0.0 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+ Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 398, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 392, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 333, in sequence
+    self.experiment(marker, push_mm, speed)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 265, in experiment
+    raise RuntimeError(f"marker {marker}: no collision-free straight stroke")
+RuntimeError: marker 38: no collision-free straight stroke
+
+no complete run was produced (see the output above)
+
+[15:24:30] putting the tool back and stopping

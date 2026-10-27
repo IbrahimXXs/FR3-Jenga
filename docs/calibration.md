@@ -113,6 +113,28 @@ when the local update is not enough. Results, 20 mm pushes at 4 mm/s:
   tower body is twisting about the layer 1/2 interface, pushes off the tower axis (side blocks) add torque. The tower still
   passes the settle test, but it is not safe to push deeper without rebuilding it.
 
+## Unattended run (re-straightened tower, scan-data-9 to scan-data-14)
+
+| layer | blocks (marker, push mm): contact force N | sum N | mu from the sum rule |
+| --- | --- | --- | --- |
+| 14 | 93 (20): 5.3, 91 (20): 0.1, 94 (20): 0.2 | 5.6 | 0.17 |
+| 13 | 80 (10): 7.1, 78 (20): 3.6, 82 (20): 3.3 | 13.9 | 0.34 |
+| 12 | 74 (10): 7.0, 76 (20): 1.6, 72 (20): 0.2 | 8.8 | 0.175 |
+| 10 | 60 (10): 10.7, 64 (20): 0.8, 63 (20): 3.1 | 14.7 | 0.21 |
+| 8 | 50 (10): 0.5, 52 (10): 9.2, 49 (20): 10.5 | 20.2 | 0.23 |
+| 7 | 45 (10): 1.3, 42 (10): 11.5, 47 (20): 11.2 | 24.0 | 0.25 |
+| 6 | 36 (10): 2.3 (38 and 41: no straight stroke in this tower) | | |
+
+* The layer sums scatter from 0.17 to 0.34 (mean about 0.22): the sum rule is not a clean Coulomb sum. Pushes after the first in a layer
+  find the weight already shifted onto the sides (layer 13: the sides carried 3.5 N each once the middle block had moved), and 10 mm
+  pushes may not have reached their plateau. **Friction 0.2 +- 0.06**; a proper value needs the twin fit with the push order and states.
+* The tower body twists on its base with every off-axis push: scan 9 straight (-1.5 degrees of top-vs-base twist), after the layer-7 push of block 42
+  -6.9, after block 47 +3.5 (a +10 degree swing of everything above layer 2). The sign of the twist follows the torque of the push about
+  the tower axis (`r x d` of the pushed face), checked on blocks 42 (-) and 47 (+); the driver now picks the side that turns the tower back.
+* Failure on the way: after the layer-6 push the tool was released without being seated (the rod tip could not be found in the image,
+  so no compensation) and lies on the table. `step4_return` now lets go only after a force stop on the socket floor with the TCP at
+  221-229 mm; otherwise it raises and keeps holding.
+
 ## Camera and USB
 
 The D405 shares an xHCI controller with the keyboard, mouse, Wi-Fi and USB Ethernet. A stream restart or `hardware_reset()`

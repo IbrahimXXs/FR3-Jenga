@@ -1,0 +1,28 @@
+[14:23:18] start: state state_014.json, layers [8, 13, 9, 11, 7, 6, 5], up to 110 minutes
+[14:23:18] layer 8 slot 2: marker 49 (block 24), 20 mm
+[14:25:21]   contact force 10.46 N; new state state_015.json
+[14:25:21] re-scan -> scan-data-8 (about 25 minutes)
+[14:27:16] scan failed:
+)
+view 12/26 captured (8 frames, q drift 0.00002 rad)
+view 13/26 captured (8 frames, q drift 0.00002 rad)
+view 14/26 captured (8 frames, q drift 0.00003 rad)
+view 15/26 captured (8 frames, q drift 0.00002 rad)
+view 16/26 captured (8 frames, q drift 0.00003 rad)
+view 17/26 captured (8 frames, q drift 0.00001 rad)
+view 18/26 captured (8 frames, q drift 0.00004 rad)
+view 19/26 captured (8 frames, q drift 0.00000 rad)
+view 20/26 captured (8 frames, q drift 0.00003 rad)
+view 21/26 captured (8 frames, q drift 0.00003 rad)
+
+21/26 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-8
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 124, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 83, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: view 21 -> view 22: NetworkException: libfranka: server closed connection
+
+[14:27:16] no usable scan: stopping
