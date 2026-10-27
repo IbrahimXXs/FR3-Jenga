@@ -186,9 +186,14 @@ def main():
             r = sh([sys.executable, "scripts/calibration_cycle.py", "--state", state, "--marker", marker, "--push-mm", push_mm], timeout=1500)
             new = latest_state()
             if new == state or "pushed block" not in r.stdout:
-                log("cycle failed:\n" + r.stdout[-1200:] + r.stderr[-600:])
-                log("putting the tool back and stopping")
+                text = r.stdout + r.stderr
+                log("cycle failed:\n" + r.stdout[-800:] + r.stderr[-400:])
+                log("putting the tool back")
                 sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--return-tool", "--state", state], timeout=900)
+                if "no collision-free straight stroke" in text and "pushed block" not in r.stdout:
+                    log(f"marker {marker} cannot be pushed in a straight line in this tower: skipping that block")
+                    continue
+                log("stopping")
                 return
             runs = sorted(RUNS.glob("*"))
             analysis = json.loads((runs[-1] / "analysis.json").read_text())
