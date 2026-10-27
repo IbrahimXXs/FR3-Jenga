@@ -58,6 +58,29 @@ def layer_blocks(state, layer):
     return out
 
 
+def twist_deg(state):
+    """Turn of the top three layers relative to layer 0, degrees in (-90, 90]: the tower body twisting on its base."""
+    import statistics
+
+    def med(layers):
+        ys = [(b["yaw_deg"] - 90 * (b["layer"] % 2)) % 180 for b in state["blocks"].values() if b["layer"] in layers]
+        return statistics.median(ys)
+
+    return (med({15, 16, 17}) - med({0}) + 90) % 180 - 90
+
+
+def torque_z(state, block, marker):
+    """Sign and size of the torque about the vertical axis through the tower centre that pushing this face applies to the tower."""
+    c = state["tower"]["center_base_xy_m"]
+    b = state["blocks"][str(block)]
+    yaw = math.radians(b["yaw_deg"])
+    sgn = 1 if marker % 2 else -1
+    n = (sgn * math.cos(yaw), sgn * math.sin(yaw))
+    face = (b["position_base_m"][0] + n[0] * 0.076 - c[0], b["position_base_m"][1] + n[1] * 0.076 - c[1])
+    d = (-n[0], -n[1])
+    return face[0] * d[1] - face[1] * d[0]
+
+
 def rescan(tag):
     out = ROOT / f"results/scan-data-{tag}"
     log(f"re-scan -> {out.name} (about 25 minutes)")
@@ -80,9 +103,10 @@ def check_tower(old: Path, new: Path, pushed_blocks, min_yaw):
         problems.append(f"missing blocks {b['missing_blocks']}")
     if len(b["blocks"]) < 54:
         problems.append(f"only {len(b['blocks'])} blocks found")
+    tw = twist_deg(b)
     yaw = b["tower"]["yaw_deg"]
-    if yaw < min_yaw:
-        problems.append(f"tower yaw {yaw:.1f} deg is below the limit {min_yaw}")
+    if abs(tw) > min_yaw:  # the argument is the largest allowed twist now
+        problems.append(f"the tower body is twisted {tw:+.1f} deg against its base (limit {min_yaw})")
     worst_tilt, worst_move = 0.0, 0.0
     for n, blk in b["blocks"].items():
         worst_tilt = max(worst_tilt, abs(blk["roll_deg"]), abs(blk["pitch_deg"]))
@@ -94,7 +118,7 @@ def check_tower(old: Path, new: Path, pushed_blocks, min_yaw):
         problems.append(f"a block is tilted by {worst_tilt:.1f} deg")
     if worst_move > 0.040:
         problems.append(f"an unpushed block moved {1000 * worst_move:.0f} mm")
-    log(f"tower check: yaw {yaw:.1f} deg, worst tilt {worst_tilt:.1f} deg, worst unpushed move {1000 * worst_move:.1f} mm, blocks {len(b['blocks'])}")
+    log(f"tower check: twist {tw:+.1f} deg, yaw {yaw:.1f} deg, worst tilt {worst_tilt:.1f} deg, worst unpushed move {1000 * worst_move:.1f} mm, blocks {len(b['blocks'])}")
     return problems
 
 
@@ -104,7 +128,7 @@ def main():
     ap.add_argument("--state", required=True)
     ap.add_argument("--layers", type=int, nargs="+", required=True)
     ap.add_argument("--max-minutes", type=float, default=100)
-    ap.add_argument("--min-yaw", type=float, default=122.0)
+    ap.add_argument("--min-yaw", type=float, default=14.0, help="largest allowed twist of the top layers against layer 0, degrees (name kept from an earlier version)")
     ap.add_argument("--scan-tag", type=int, default=7)
     ap.add_argument("--rescan-first", action="store_true", help="the tower was touched (a block put back): move above the tool socket and re-scan before the first push")
     ap.add_argument("--skip-blocks", type=int, nargs="*", default=[], help="blocks already pushed in this tower")
@@ -141,7 +165,13 @@ def main():
     for layer in args.layers:
         carrier_found = layer in args.carrier_layers
         blocks = layer_blocks(json.loads(state.read_text()), layer)
-        order = [1] + sorted([0, 2], key=lambda s: (s == last_side))  # middle first, then the side opposite to the last side pushed
+        cur = json.loads(state.read_text())
+        tw = twist_deg(cur)
+        sides = [sl for sl in (0, 2) if sl in blocks and blocks[sl][1] is not None]
+        # the side whose torque turns the tower back towards straight goes first (twist > 0 needs a negative torque)
+        sides.sort(key=lambda sl: torque_z(cur, blocks[sl][0], blocks[sl][1]) * (1 if tw > 0 else -1))
+        order = [1] + sides
+        log(f"layer {layer}: twist {tw:+.1f} deg, side order {sides} by torque")
         for slot in order:
             if slot not in blocks or blocks[slot][1] is None:
                 continue
