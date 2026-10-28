@@ -409,7 +409,7 @@ def main():
                 cal.arm.q = seed_q
                 for back in (0.10, 0.15, 0.20, 0.25, 0.30):
                     planned = cal.plan_stroke(face, n, d, STANDOFF + push_mm / 1000, back=back)
-                    if planned is None:
+                    if planned is None or cal.world.collisions(planned[1][0]):  # as in experiment(): the approach line must start clear of the padded tower box
                         continue
                     qs_full = planned[1]
                     spl = CubicSpline(np.arange(len(qs_full)) * push19.STEP, qs_full, axis=0)
