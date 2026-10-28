@@ -160,3 +160,39 @@ that stopped on the socket floor (TCP z 221-229 mm, xy within 4 mm), with one li
 not change during the lift; the fingers are verified open before the lift-off. `--return-tool` does nothing if the fingers are open (empty
 hand); `--check-tool` and the driver's `--wait-tool-minutes` wait for the tool to stand in its socket. The driver retries a failed cycle once
 (after putting the tool back) and stops on the second failure in a row or when the tool cannot be put back.
+
+## Unattended session of 2026-10-28 (layers 5, 4, 3, 1, 15, 16)
+
+User scope: skip the first, the second and the last floor (layers 0, 1, 17). Contact force along the push after removing the moving-friction bias:
+
+| layer | block (slot) | push | force |
+|---|---|---|---|
+| 5 | 16 (mid) | 10 mm | 0.99 N |
+| 5 | 15 | 10 mm | 11.67 N |
+| 5 | 17 | 20 mm | 12.53 N |
+| 3 | 9 | 10 mm | 7.95 N |
+| 3 | 11 | 10 mm | 0.94 N |
+| 3 | 10 (mid) | aborted | above 20 N after about 4 mm (robot reflex) |
+| 15 | 46 (mid) | 10 mm | 4.52 N |
+| 15 | 45 | 20 mm | 0.55 N |
+| 15 | 47 | 20 mm | 0.60 N |
+| 16 | 49 (mid) | 10 mm | 1.80 N |
+| 16 | 48 | 10 mm | 1.09 N |
+| 16 | 50 | 10 mm | 0.41 N |
+| 1 | 4 (mid) | 10 mm | 0.58 N (raw data lost by a wrong rm, force kept in the log) |
+
+- Layers 2 and 4 admit no straight stroke on any face (twin check, also with 0.03 m padding: arm kinematics, not padding); layers 1, 3, 5, 6
+  (39, 41) and above do. The load-carrying block sits in the middle in layers 3 and 15, on the side in layer 5.
+- Layer 3's middle block exceeds the 20 N the robot's cartesian reflex allows; the push force limit is now 17 N and the driver backs the
+  rod out (`--retreat marker:push_mm`, along the planned stroke line), skips the block and re-scans.
+- Tower after the session: twist -4.6 deg, worst tilt 2.4 deg, 54 blocks, worst unpushed block moved 7.4 mm.
+
+Causes of the tool drops and the transient failures (all fixed, see the commits of 2026-10-28):
+1. A timing reflex (`communication_constraints_violation`, velocity/acceleration discontinuity; the machine is shared and loaded) stopped the
+   move to above the socket after a push. `step4_return` raised, but `calibration_cycle.py` ignored the exit code and reported success, so the
+   driver never put the tool back and the next cycle's first action, opening the fingers, dropped it. Now: the cycle prints
+   `TOOL-RETURN-FAILED`, the driver returns the tool, `arm_open` refuses to open over something handle-sized, and free-space moves plan again
+   from where a timing reflex stopped them (up to 2 times).
+2. A scan aborted twice at the same leg (view 5 -> 6) by the same kind of reflex: the driver repeats a scan up to 3 times, going back above the
+   socket first.
+3. `gripper_log.txt` records finger width and TCP at grasp, lift, seat, release and lift-off for every pick-up and return.

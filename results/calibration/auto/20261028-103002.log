@@ -1,0 +1,122 @@
+[10:30:02] start: state state_026.json, layers [5, 4, 3, 2, 1, 15, 16], up to 600 minutes
+[10:30:24] the tool stands in its socket
+[10:30:37] re-scan -> scan-data-15 (about 25 minutes)
+[10:34:15] tower check: twist -3.5 deg, yaw 132.7 deg, worst tilt 2.3 deg, worst unpushed move 0.0 mm, blocks 54
+[10:34:15] layer 5: twist -3.5 deg, side order [0, 2] by torque
+[10:34:15] layer 5 slot 1: marker 33 (block 16), 10 mm
+[10:37:26]   contact force 0.99 N; new state state_028.json
+[10:37:26] layer 5 slot 0: marker 31 (block 15), 10 mm
+[10:40:26]   contact force 11.67 N; new state state_029.json
+[10:40:26] re-scan -> scan-data-16 (about 25 minutes)
+[10:44:04] tower check: twist +1.9 deg, yaw -42.7 deg, worst tilt 2.2 deg, worst unpushed move 7.8 mm, blocks 54
+[10:44:04] layer 5 slot 2: marker 35 (block 17), 20 mm
+[10:47:29]   contact force 12.53 N; new state state_031.json
+[10:47:29] re-scan -> scan-data-17 (about 25 minutes)
+[10:51:08] tower check: twist -6.7 deg, yaw 130.9 deg, worst tilt 2.4 deg, worst unpushed move 13.4 mm, blocks 54
+[10:51:08] layer 4: twist -6.7 deg, side order [2, 0] by torque
+[10:51:08] layer 4 slot 1: marker 27 (block 13), 10 mm
+[10:52:02] cycle failed:
+plan differs by 0.108 rad
+handle turned 0.5 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+ Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 416, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 410, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 333, in sequence
+    self.experiment(marker, push_mm, speed)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 265, in experiment
+    raise RuntimeError(f"marker {marker}: no collision-free straight stroke")
+RuntimeError: marker 27: no collision-free straight stroke
+
+no complete run was produced (see the output above)
+
+[10:52:02] putting the tool back
+[10:52:26]   (no output)
+[10:52:26] marker 27 cannot be pushed in a straight line in this tower: skipping that block
+[10:52:26] layer 4 slot 2: marker 25 (block 12), 10 mm
+[10:53:17] cycle failed:
+plan differs by 0.109 rad
+handle turned 0.1 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+ Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 416, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 410, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 333, in sequence
+    self.experiment(marker, push_mm, speed)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 265, in experiment
+    raise RuntimeError(f"marker {marker}: no collision-free straight stroke")
+RuntimeError: marker 25: no collision-free straight stroke
+
+no complete run was produced (see the output above)
+
+[10:53:17] putting the tool back
+[10:53:40]   (no output)
+[10:53:40] marker 25 cannot be pushed in a straight line in this tower: skipping that block
+[10:53:40] layer 4 slot 0: marker 29 (block 14), 10 mm
+[10:54:30] cycle failed:
+plan differs by 0.109 rad
+handle turned 0.3 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+ Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 416, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 410, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 333, in sequence
+    self.experiment(marker, push_mm, speed)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 265, in experiment
+    raise RuntimeError(f"marker {marker}: no collision-free straight stroke")
+RuntimeError: marker 29: no collision-free straight stroke
+
+no complete run was produced (see the output above)
+
+[10:54:30] putting the tool back
+[10:54:53]   (no output)
+[10:54:53] marker 29 cannot be pushed in a straight line in this tower: skipping that block
+[10:54:53] layer 3: twist -6.7 deg, side order [0, 2] by torque
+[10:54:53] layer 3 slot 1: marker 21 (block 10), 10 mm
+[10:56:15] cycle failed:
+e/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 270, in experiment
+    self.run(self.plan(self.arm.q, qs_full[0], f"to the waypoint in front of marker {marker}", seed=6), "to the waypoint")
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 512, in run
+    result = self.arm.run(path, label_text, tower=tower, on_tick=self.on_tick, **kw)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: to the waypoint: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+no complete run was produced (see the output above)
+
+[10:56:15] putting the tool back
+[10:57:09]   (no output)
+[10:57:09] the tool is back; trying this block once more
+[10:59:00] cycle failed:
+hand roll 180 deg
+   aborted: push: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["cartesian_reflex"]
+ Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 416, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 410, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 333, in sequence
+    self.experiment(marker, push_mm, speed)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 317, in experiment
+    raise RuntimeError(status)
+RuntimeError: aborted: push: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["cartesian_reflex"]
+
+no complete run was produced (see the output above)
+
+[10:59:00] putting the tool back
+[10:59:07]   (no output)
+[10:59:07] the tool could not be put back:
+ove the socket", seed=7)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 129, in plan
+    raise RuntimeError(f"{title}: no collision-free path")
+RuntimeError: to above the socket: no collision-free path
+
+stopping

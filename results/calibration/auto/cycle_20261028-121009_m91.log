@@ -1,0 +1,15 @@
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python franka/21_calibrate.py --ip 172.16.0.2 --state /home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_038.json --experiments 91:20.0:4.0
+ Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 454, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 448, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 322, in sequence
+    self.arm_open()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 634, in arm_open
+    raise RuntimeError(f"the fingers are closed on something ({1000 * width:.0f} mm): refusing to open them here")
+RuntimeError: the fingers are closed on something (29 mm): refusing to open them here
+
+
+--- stderr ---
+no complete run was produced (see the output above)

@@ -1,0 +1,39 @@
+[12:07:26] start: state state_037.json, layers [15, 16], up to 600 minutes
+[12:07:48] the tool stands in its socket
+[12:07:48] layer 15: twist -5.2 deg, side order [0, 2] by torque
+[12:07:48] layer 15 slot 1: marker 93 (block 46), 10 mm
+[12:10:02]   contact force 4.52 N; new state state_038.json
+[12:10:02] layer 15 slot 0: marker 91 (block 45), 20 mm
+[12:10:09] cycle failed:
+72.16.0.2 --state /home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_038.json --experiments 91:20.0:4.0
+ Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 454, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 448, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 322, in sequence
+    self.arm_open()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 634, in arm_open
+    raise RuntimeError(f"the fingers are closed on something ({1000 * width:.0f} mm): refusing to open them here")
+RuntimeError: the fingers are closed on something (29 mm): refusing to open them here
+
+no complete run was produced (see the output above)
+
+[12:10:09] putting the tool back
+[12:10:47]   (no output)
+[12:10:47] the tool is back; trying this block once more
+[12:14:15]   contact force 0.55 N; new state state_039.json
+[12:14:15] layer 15 slot 2: marker 95 (block 47), 20 mm
+[12:16:54]   contact force 0.60 N; new state state_040.json
+[12:16:54] re-scan -> scan-data-20 (about 5-25 minutes)
+[12:20:37] tower check: twist -5.0 deg, yaw 132.1 deg, worst tilt 2.3 deg, worst unpushed move 5.2 mm, blocks 54
+[12:20:37] layer 16: twist -5.0 deg, side order [2, 0] by torque
+[12:20:37] layer 16 slot 1: marker 99 (block 49), 10 mm
+[12:22:37]   contact force 1.80 N; new state state_042.json
+[12:22:37] layer 16 slot 2: marker 97 (block 48), 10 mm
+[12:24:43]   contact force 1.09 N; new state state_043.json
+[12:24:43] layer 16 slot 0: marker 101 (block 50), 10 mm
+[12:26:41]   contact force 0.41 N; new state state_044.json
+[12:26:41] re-scan -> scan-data-21 (about 5-25 minutes)
+[12:30:24] tower check: twist -4.6 deg, yaw 132.2 deg, worst tilt 2.4 deg, worst unpushed move 7.4 mm, blocks 54
+[12:30:24] all layers done
