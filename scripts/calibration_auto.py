@@ -195,19 +195,27 @@ def main():
                 return
             push_mm = 20 if carrier_found else 10
             log(f"layer {layer} slot {slot}: marker {marker} (block {n}), {push_mm} mm")
-            skipped = False
+            skipped, force_scan = False, False
             while True:
                 r = sh([sys.executable, "scripts/calibration_cycle.py", "--state", state, "--marker", marker, "--push-mm", push_mm], timeout=1500)
                 new = latest_state()
                 if new == state or "pushed block" not in r.stdout:
                     text = r.stdout + r.stderr
                     log("cycle failed:\n" + r.stdout[-800:] + r.stderr[-400:])
-                    log("putting the tool back")
-                    back = sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--return-tool", "--state", state], timeout=900)
+                    heavy = "aborted: push" in text  # the force limit or the robot's reflex stopped the push: the rod is still in the tower
+                    if heavy:
+                        log(f"the push of marker {marker} was stopped by the force limit (block too heavy for a 17 N push): backing the rod out")
+                        back = sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--retreat", f"{marker}:{push_mm}", "--state", state], timeout=900)
+                    else:
+                        log("putting the tool back")
+                        back = sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--return-tool", "--state", state], timeout=900)
                     log("  " + (back.stdout.strip().splitlines() or ["(no output)"])[-1])
                     if back.returncode != 0:
                         log("the tool could not be put back:\n" + back.stdout[-500:] + back.stderr[-300:] + "\nstopping")
                         return
+                    if heavy:
+                        skipped, force_scan = True, True
+                        break
                     if "no collision-free straight stroke" in text and "pushed block" not in r.stdout:
                         log(f"marker {marker} cannot be pushed in a straight line in this tower: skipping that block")
                         skipped = True
@@ -219,18 +227,22 @@ def main():
                     log("the tool is back; trying this block once more")
                     continue
                 break
-            if skipped:
+            if skipped and not force_scan:
                 continue
             failures = 0
-            runs = sorted(RUNS.glob("*"))
-            analysis = json.loads((runs[-1] / "analysis.json").read_text())
-            force = analysis.get("contact_force_N") or 0.0
-            log(f"  contact force {force:.2f} N; new state {new.name}")
-            state = new
-            pushed.add(n)
+            if force_scan:
+                force = 99.0  # scan right away, the tower was loaded to the limit; no new state from this run
+                new = state
+            else:
+                runs = sorted(RUNS.glob("*"))
+                analysis = json.loads((runs[-1] / "analysis.json").read_text())
+                force = analysis.get("contact_force_N") or 0.0
+                log(f"  contact force {force:.2f} N; new state {new.name}")
+                state = new
+                pushed.add(n)
             if slot != 1:
                 last_side = slot
-            if force >= 4.0:
+            if force >= 4.0 and not force_scan:
                 carrier_found = True
             since_scan += 1
             if force >= 6.0 or since_scan >= 3:

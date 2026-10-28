@@ -36,7 +36,7 @@ push19 = demo20.push19
 from fr_jenga.dual import DT, Trajectory
 from fr_jenga.planner import plan_path_ompl
 
-FORCE_LIMIT = 20.0  # N deviation of the force estimate that aborts a push (15 N down to layer 10; layer 8 and below carry more)
+FORCE_LIMIT = 17.0  # N deviation of the force estimate that aborts a push; the robot's own cartesian reflex trips at about 20 N and leaves the rod in the tower (layer 3 middle block, 2026-10-28)
 STANDOFF = 0.030
 LOOK_DIST = 0.28
 
@@ -353,6 +353,7 @@ def main():
     parser.add_argument("--look", action="store_true", help="re-localise each target live before picking the tool up (extra arm motion)")
     parser.add_argument("--return-tool", action="store_true", help="the tool is in the hand (after an aborted run): put it back in its socket and stop")
     parser.add_argument("--check-tool", action="store_true", help="look at marker 200 from above the socket and exit 0 only if the tool stands in its socket where it was saved")
+    parser.add_argument("--retreat", help="marker:push_mm of a push that was aborted with the rod in the tower: back the rod out along the same planned stroke, then put the tool back")
     parser.add_argument("--go-pre", action="store_true", help="carry the empty hand from where it is (e.g. a scan viewpoint inside the padded zone) to above the tool socket, planning without the padding, and stop")
     parser.add_argument("--plan-only", action="store_true", help="report which marker faces admit a straight stroke (twin only)")
     parser.add_argument("--output")
@@ -397,6 +398,43 @@ def main():
             ok = np.linalg.norm(off[:2]) <= cal.SOCKET_XY_TOL and abs(off[2]) <= cal.SOCKET_Z_TOL
             print(f"marker 200 is {np.round(off, 1).tolist()} mm from the saved placement: {'TOOL IN SOCKET' if ok else 'TOOL NOT IN SOCKET'}")
             sys.exit(0 if ok else 3)
+        if args.retreat:
+            marker, push_mm = args.retreat.split(":")
+            marker, push_mm = int(marker), float(push_mm)
+            face, n, d, block = cal.face_of(marker)
+            cal.stroke_world_for(block["scene_block"])
+            q_now = cal.arm.q.copy()
+            best = None
+            for seed_q in (q_now, np.array(cal.pick["q_pre"])):  # the stroke is planned from an IK seed: try the seeds the original run could have had
+                cal.arm.q = seed_q
+                for back in (0.10, 0.15, 0.20, 0.25, 0.30):
+                    planned = cal.plan_stroke(face, n, d, STANDOFF + push_mm / 1000, back=back)
+                    if planned is None:
+                        continue
+                    qs_full = planned[1]
+                    spl = CubicSpline(np.arange(len(qs_full)) * push19.STEP, qs_full, axis=0)
+                    ss = np.arange(0.0, (len(qs_full) - 1) * push19.STEP + 1e-9, 0.0002)
+                    err = np.max(np.abs(spl(ss) - q_now), axis=1)
+                    k = int(np.argmin(err))
+                    if best is None or err[k] < best[0]:
+                        best = (float(err[k]), ss[k], spl, back)
+                    if err[k] < 0.01:
+                        break
+                if best is not None and best[0] < 0.01:
+                    break
+            cal.arm.q = q_now
+            if best is None or best[0] > 0.01:
+                print(f"the robot is not on the planned stroke line (closest {None if best is None else round(best[0], 4)} rad): not moving")
+                sys.exit(4)
+            err, s_here, spl, back = best
+            print(f"on the stroke line at {1000 * s_here:.1f} mm from the approach start ({err:.4f} rad off): backing out")
+            s_out = push19.speed_profile(s_here, 0.01, 0.05)
+            cal.arm.run([], "retreat", tower=True, force_limit=None, traj=Trajectory(spl(s_here - s_out), [0, len(s_out) - 1]), validate=False)
+            cal.holding = True
+            cal.world.set_gripper(0.032)
+            cal.world.set_tool_state("held")
+            cal.step4_return()
+            return
         if args.return_tool:
             width = cal.arm.real_state()["gripper_width"] if cal.live else 0.032
             if width is not None and width > 0.050:
