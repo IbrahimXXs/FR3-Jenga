@@ -617,9 +617,23 @@ class Demo:
                        (f"compared with the stored reconstruction: pushed {1000 * delta:+.0f} mm along the block axis since the scan -> twin updated", AMBER)]
         self.hold(3.5)
 
+    def gripper_note(self, stage):
+        """Append the real finger width to results/calibration/gripper_log.txt (what the hand held at each stage of a pick-up and return)."""
+        if not self.live:
+            return None
+        width = self.arm.real_state()["gripper_width"]
+        tcp = (self.ee_point(self.arm.q) - self.base_pos) * 1000
+        with open(ROOT / "results" / "calibration" / "gripper_log.txt", "a") as f:
+            f.write(f"{time.strftime('%Y%m%d-%H%M%S')} {stage}: width {None if width is None else round(1000 * width, 1)} mm, TCP {np.round(tcp, 0).tolist()} mm\n")
+        return width
+
     def arm_open(self):
-        if self.live and self.arm.gripper_width is not None and self.arm.gripper_width < 0.07:
-            self.arm.set_gripper(0.08)
+        if self.live:
+            width = self.arm.real_state()["gripper_width"]
+            if width is not None and 0.018 < width < 0.055:  # something the size of the tool handle is between the fingers: never open away from the socket
+                raise RuntimeError(f"the fingers are closed on something ({1000 * width:.0f} mm): refusing to open them here")
+            if width is not None and width < 0.07:
+                self.arm.set_gripper(0.08)
         self.world.set_gripper(0.08)
 
     def step2_tool(self):
@@ -705,6 +719,7 @@ class Demo:
                 self.arm.set_gripper(self.pick["opening"])  # still in the socket here: opening is safe
                 raise RuntimeError(f"the fingers closed to {1000 * res['width']:.1f} mm, not on the handle ({1000 * self.HANDLE_WIDTH[0]:.0f}-{1000 * self.HANDLE_WIDTH[1]:.0f} mm): released, tool stays in the socket")
             self.grasp_width = res["width"]
+            self.gripper_note("grasped")
             self.facts.append((f"grasp closed on the handle at {1000 * res['width']:.1f} mm, holding", GREEN))
         self.world.set_gripper(0.032)
         self.world.set_tool_state("held")
@@ -713,6 +728,7 @@ class Demo:
         self.phase = "STEP 2 - lifting the tool out of its socket (straight up)"
         s_u = push19.speed_profile((len(line_down) - 1) * push19.STEP, 0.020, 0.03)
         self.arm.run([], "lift", tower=True, on_tick=self.on_tick, traj=Trajectory(spline_d((len(line_down) - 1) * push19.STEP - s_u), [0, len(s_u) - 1]), validate=False)
+        self.gripper_note("lifted out of the socket")
         if self.live:  # the tool must still be in the fingers after the lift (its weight pulls on the pads), otherwise stop right here, over the socket
             width = self.arm.real_state()["gripper_width"]
             if width is None or abs(width - self.grasp_width) > 0.003:
@@ -856,8 +872,9 @@ class Demo:
         if self.live:
             if not seated:
                 raise RuntimeError(f"the tool did not seat in the socket (TCP {np.round(1000 * tcp, 1).tolist()} mm): not letting go of it")
+            self.gripper_note("seated, about to open")
             self.arm.set_gripper(self.pick["opening"])
-            width = self.arm.real_state()["gripper_width"]
+            width = self.gripper_note("opened in the socket")
             if width is None or width < self.pick["opening"] - 0.004:
                 self.arm.set_gripper(self.pick["opening"])  # one more time; the lift-off below only starts with the fingers wide open
                 width = self.arm.real_state()["gripper_width"]
@@ -869,6 +886,7 @@ class Demo:
         self.phase = "STEP 4 - tool released in its socket"
         self.hold(1.0)
         self.run([self.arm.q, q_pre], "lift off", speed=0.05, validate=False)
+        self.gripper_note("lifted off above the socket")
         self.facts.append(("the tool is back in its socket at the pick-up place", GREEN))
         self.hold(2.0)
 

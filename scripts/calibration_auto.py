@@ -211,6 +211,7 @@ def main():
             while True:
                 r = sh([sys.executable, "scripts/calibration_cycle.py", "--state", state, "--marker", marker, "--push-mm", push_mm], timeout=1500)
                 new = latest_state()
+                (ROOT / "results/calibration/auto" / f"cycle_{time.strftime('%Y%m%d-%H%M%S')}_m{marker}.log").write_text(r.stdout + "\n--- stderr ---\n" + r.stderr)
                 if new == state or "pushed block" not in r.stdout:
                     text = r.stdout + r.stderr
                     log("cycle failed:\n" + r.stdout[-800:] + r.stderr[-400:])
