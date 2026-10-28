@@ -1,0 +1,47 @@
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python franka/21_calibrate.py --ip 172.16.0.2 --state /home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_069.json --experiments 71:20.0:4.0
+live grasp: cube [294.0, 375.7, 224.1] mm; stored plan differs by 0.109 rad
+handle turned 0.0 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261028-134427] marker 71: stroke 50 mm after a 100 mm approach line, hand roll 90 deg
+  done: peak force deviation 3.6 N, tracking 0.0007 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261028-134427-m71
+ FR3-Jenga/franka/21_calibrate.py", line 448, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 334, in sequence
+    self.step4_return()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 870, in step4_return
+    res = self.arm.run([], "insert", tower=True, on_tick=self.on_tick, force_limit=6.0, force_stop_ok=True,
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: insert: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["communication_constraints_violation"]
+
+TOOL-RETURN-FAILED: the run was recorded but the script ended with an error; the tool may still be in the hand
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python scripts/calibration_analyze_run.py /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261028-134427-m71
+rod travel 49.9 mm; bias 3.77 N (sd 0.05); force at the end of the push 4.99 N -> contact 1.22 N
+marker  along-push[mm]  lateral[mm]  vertical[mm]  frame sd[mm]
+   19          0.82        -0.05         -0.82       0.81
+   21          0.09         0.09          0.10       0.42
+   31         -0.81         0.28          0.66       0.78
+   33         -0.25         0.00          0.16       0.45
+   35         -0.09        -0.02          0.09       0.29
+   43         -0.77         0.22          0.60       0.82
+   45          0.40         0.06         -0.09       0.34
+   47         -0.48         0.02          0.12       0.66
+   55          0.09        -0.10         -0.04       0.29
+   57         -0.08        -0.07          0.21       0.66
+   59          0.73        -0.07         -0.14       0.30
+   67         -0.05         0.08         -0.11       0.36
+   69         -0.06        -0.04          0.11       0.17
+   79         -0.46        -0.09         -0.19       0.50
+   81          0.05        -0.15          0.10       0.40
+   83          0.32         0.06         -0.17       0.47
+   93          0.47         0.02          0.33       0.21
+  103         -0.27        -0.02         -0.17       0.21
+  105          0.12        -0.15          0.18       0.24
+  107          0.10        -0.09          0.09       0.45
+
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python scripts/calibration_update_state.py /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261028-134427-m71 /home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_070.json
+pushed block 35: contact at 30.7 mm of rod travel, shifted 19.3 mm along the push; 4 other blocks shifted by their markers -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_070.json
+
+
+--- stderr ---

@@ -1,0 +1,141 @@
+[12:36:18] start: state state_045.json, layers [16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 3], up to 420 minutes
+[12:36:35] the tool stands in its socket
+[12:36:35] layer 16: twist -4.6 deg, side order [2, 0] by torque
+[12:36:35] layer 16 slot 1: marker 99 (block 49), 10 mm
+[12:38:26]   contact force 1.30 N; new state state_046.json
+[12:38:26] layer 16 slot 2: marker 97 (block 48), 10 mm
+[12:40:27]   contact force 0.90 N; new state state_047.json
+[12:40:27] layer 16 slot 0: marker 101 (block 50), 10 mm
+[12:42:25]   contact force 0.24 N; new state state_048.json
+[12:42:25] re-scan -> scan-data-22 (about 5-25 minutes)
+[12:46:03] tower check: twist -3.0 deg, yaw 132.5 deg, worst tilt 2.3 deg, worst unpushed move 8.3 mm, blocks 54
+[12:46:03] layer 15: twist -3.0 deg, side order [0, 2] by torque
+[12:46:03] layer 15 slot 1: marker 93 (block 46), 10 mm
+[12:49:02]   contact force 3.45 N; new state state_050.json
+[12:49:02] layer 15 slot 0: marker 91 (block 45), 10 mm
+[12:51:32]   contact force 0.50 N; new state state_051.json
+[12:51:32] layer 15 slot 2: marker 95 (block 47), 10 mm
+[12:54:26]   contact force 0.71 N; new state state_052.json
+[12:54:26] re-scan -> scan-data-23 (about 5-25 minutes)
+[12:58:06] tower check: twist -3.2 deg, yaw 132.4 deg, worst tilt 2.3 deg, worst unpushed move 6.6 mm, blocks 54
+[12:58:06] layer 14: twist -3.2 deg, side order [2, 0] by torque
+[12:58:06] layer 14 slot 1: marker 87 (block 43), 10 mm
+[13:00:04]   contact force 3.80 N; new state state_054.json
+[13:00:04] layer 14 slot 2: marker 85 (block 42), 10 mm
+[13:02:05]   contact force 0.28 N; new state state_055.json
+[13:02:05] layer 14 slot 0: marker 89 (block 44), 10 mm
+[13:04:02]   contact force 3.56 N; new state state_056.json
+[13:04:02] re-scan -> scan-data-24 (about 5-25 minutes)
+[13:07:42] tower check: twist -4.1 deg, yaw 132.3 deg, worst tilt 2.3 deg, worst unpushed move 7.8 mm, blocks 54
+[13:07:42] layer 13: twist -4.1 deg, side order [0, 2] by torque
+[13:07:42] layer 13 slot 1: marker 81 (block 40), 10 mm
+[13:10:47]   contact force 6.97 N; new state state_058.json
+[13:10:47] re-scan -> scan-data-25 (about 5-25 minutes)
+[13:14:28] tower check: twist -4.4 deg, yaw 132.3 deg, worst tilt 2.3 deg, worst unpushed move 2.4 mm, blocks 54
+[13:14:28] layer 13 slot 0: marker 79 (block 39), 20 mm
+[13:17:07]   contact force 4.42 N; new state state_060.json
+[13:17:07] layer 13 slot 2: marker 83 (block 41), 20 mm
+[13:20:00]   contact force 1.31 N; new state state_061.json
+[13:20:00] layer 12: twist -4.4 deg, side order [2, 0] by torque
+[13:20:00] layer 12 slot 1: marker 75 (block 37), 10 mm
+[13:22:03]   contact force 9.16 N; new state state_062.json
+[13:22:03] re-scan -> scan-data-26 (about 5-25 minutes)
+[13:25:42] tower check: twist -1.0 deg, yaw 133.4 deg, worst tilt 2.3 deg, worst unpushed move 14.5 mm, blocks 54
+[13:25:42] layer 12 slot 2: marker 73 (block 36), 20 mm
+[13:27:48]   contact force 0.40 N; new state state_064.json
+[13:27:48] layer 12 slot 0: marker 77 (block 38), 20 mm
+[13:29:47]   contact force 6.74 N; new state state_065.json
+[13:29:47] re-scan -> scan-data-27 (about 5-25 minutes)
+[13:30:10] scan failed:
+planning the tour...
+24 viewpoints, about 2.5 min
+
+0/24 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-27
+ main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 100, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: start -> view 1: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+[13:30:19] re-scan -> scan-data-27 (about 5-25 minutes), attempt 2
+[13:33:58] tower check: twist -6.6 deg, yaw 131.7 deg, worst tilt 2.4 deg, worst unpushed move 10.0 mm, blocks 54
+[13:33:58] layer 11: twist -6.6 deg, side order [0, 2] by torque
+[13:33:58] layer 11 slot 1: marker 69 (block 34), 10 mm
+[13:36:59]   contact force 9.17 N; new state state_067.json
+[13:36:59] re-scan -> scan-data-28 (about 5-25 minutes)
+[13:40:38] tower check: twist -6.6 deg, yaw 131.7 deg, worst tilt 2.4 deg, worst unpushed move 1.0 mm, blocks 54
+[13:40:38] layer 11 slot 0: marker 67 (block 33), 20 mm
+[13:43:38]   contact force 5.46 N; new state state_069.json
+[13:43:38] layer 11 slot 2: marker 71 (block 35), 20 mm
+[13:46:32] the cycle ended with the tool still in the hand: putting it back
+[13:46:56]   (no output)
+[13:46:56]   contact force 1.22 N; new state state_070.json
+[13:46:56] layer 10: twist -6.6 deg, side order [2, 0] by torque
+[13:46:56] layer 10 slot 1: marker 63 (block 31), 10 mm
+[13:48:53]   contact force 0.80 N; new state state_071.json
+[13:48:53] re-scan -> scan-data-29 (about 5-25 minutes)
+[13:52:29] tower check: twist -6.2 deg, yaw 131.8 deg, worst tilt 2.4 deg, worst unpushed move 4.3 mm, blocks 54
+[13:52:29] layer 10 slot 2: marker 61 (block 30), 10 mm
+[13:54:30]   contact force 6.04 N; new state state_073.json
+[13:54:30] re-scan -> scan-data-30 (about 5-25 minutes)
+[13:58:10] tower check: twist -4.7 deg, yaw 133.3 deg, worst tilt 2.2 deg, worst unpushed move 2.9 mm, blocks 54
+[13:58:10] layer 10 slot 0: marker 65 (block 32), 20 mm
+[14:00:17]   contact force 9.46 N; new state state_075.json
+[14:00:17] re-scan -> scan-data-31 (about 5-25 minutes)
+[14:03:56] tower check: twist -10.8 deg, yaw 130.4 deg, worst tilt 2.3 deg, worst unpushed move 17.0 mm, blocks 54
+[14:03:56] layer 9: twist -10.8 deg, side order [0, 2] by torque
+[14:03:56] layer 9 slot 1: marker 57 (block 28), 10 mm
+[14:07:05]   contact force 11.35 N; new state state_077.json
+[14:07:05] re-scan -> scan-data-32 (about 5-25 minutes)
+[14:10:52] tower check: twist -11.1 deg, yaw 130.2 deg, worst tilt 2.4 deg, worst unpushed move 5.4 mm, blocks 54
+[14:10:52] layer 9 slot 0: marker 55 (block 27), 20 mm
+[14:13:48]   contact force 5.39 N; new state state_079.json
+[14:13:48] layer 9 slot 2: marker 59 (block 29), 20 mm
+[14:17:12]   contact force 0.59 N; new state state_080.json
+[14:17:12] layer 8: twist -11.1 deg, side order [2, 0] by torque
+[14:17:12] layer 8 slot 1: marker 51 (block 25), 10 mm
+[14:19:11]   contact force 0.70 N; new state state_081.json
+[14:19:11] re-scan -> scan-data-33 (about 5-25 minutes)
+[14:20:30] scan failed:
+rift 0.00002 rad)
+view 5/24 captured (8 frames, q drift 0.00003 rad)
+view 6/24 captured (8 frames, q drift 0.00002 rad)
+view 7/24 captured (8 frames, q drift 0.00001 rad)
+view 8/24 captured (8 frames, q drift 0.00002 rad)
+
+8/24 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-33
+main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 100, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: view 8 -> view 9: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+[14:20:59] re-scan -> scan-data-33 (about 5-25 minutes), attempt 2
+[14:24:42] tower check: twist -11.0 deg, yaw 130.3 deg, worst tilt 2.3 deg, worst unpushed move 3.8 mm, blocks 54
+[14:24:42] layer 8 slot 2: marker 49 (block 24), 10 mm
+[14:26:40]   contact force 9.24 N; new state state_083.json
+[14:26:40] re-scan -> scan-data-34 (about 5-25 minutes)
+[14:30:24] tower check: twist -6.8 deg, yaw 133.4 deg, worst tilt 2.2 deg, worst unpushed move 8.1 mm, blocks 54
+[14:30:24] layer 8 slot 0: marker 53 (block 26), 20 mm
+[14:32:28]   contact force 10.24 N; new state state_085.json
+[14:32:28] re-scan -> scan-data-35 (about 5-25 minutes)
+[14:36:09] reconstruction failed:
+24 views, markers per view: [18, 14, 21, 20, 36, 19, 19, 18, 25, 28, 31, 30, 28, 34, 11, 15, 17, 34, 23, 18, 23, 27, 27, 28]
+98 markers fitted, 54 blocks, 0 moved during the scan
+97 markers fitted, 54 blocks, 1 moved during the scan
+97 markers fitted, 54 blocks, 1 moved during the scan
+reconstructed 54/54 blocks in 32.8 s; missing blocks []
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/scripts/reconstruct_tower.py", line 282, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/scripts/reconstruct_tower.py", line 172, in main
+    twin_config, marker_ids, block_names = to_survey_config(rec, config)
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/reconstruct_export.py", line 112, in to_survey_config
+    nom = nominal[name]
+          ~~~~~~~^^^^^^
+KeyError: 'block_18_0'
+
+[14:36:09] no usable scan: stopping

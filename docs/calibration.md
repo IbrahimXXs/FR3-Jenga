@@ -196,3 +196,27 @@ Causes of the tool drops and the transient failures (all fixed, see the commits 
 2. A scan aborted twice at the same leg (view 5 -> 6) by the same kind of reflex: the driver repeats a scan up to 3 times, going back above the
    socket first.
 3. `gripper_log.txt` records finger width and TCP at grasp, lift, seat, release and lift-off for every pick-up and return.
+
+## CMA-ES fit of 2026-10-28 (today's pushes only; `scripts/calibration_fit_cma.py`, results in results/calibration/fit/fit_firstpass)
+
+Data: 38 pushes of one tower build (layers 16 to 8, 5, 3; second-round pushes from layer 16 down to 8 after the first pass). Parameters: block-block
+friction, rod-block friction, contact time constant (solref), impratio, and per layer the thickness deficits of its three blocks (0 to 1.5 mm,
+prior 0.5 mm) that set which block carries the load. Protocol: train on the first push of every block (31 runs), validate on the later pushes of
+the same blocks (7 runs). 30 generations, population 14.
+
+| | force error rms | displacement rms |
+|---|---|---|
+| start parameters, train | 3.53 N (mean real 4.41 N) | 1.93 mm |
+| fitted, train | 2.19 N | 1.62 mm |
+| start parameters, validation | 1.85 N (mean real 2.81 N) | 1.42 mm |
+| fitted, validation | 0.64 N | 0.88 mm |
+
+Fitted: block-block friction 0.41, rod-block friction 0.13, solref 6.4 ms, impratio 18.6 (near the upper bound 30). Caveats: the validation runs are
+few and mostly low-force blocks; the train error is still half the mean force; rod and block friction traded off against each other during the
+search (0.56/0.31 and 0.07/0.43 had similar loss), so they are not separately identified; 0.41 is above the 0.2 +- 0.06 of the layer-sum rule.
+Twin and real forces correlate (r = 0.93 over all runs) and the means agree (4.6 vs 4.1 N); the worst misses are the load-carrying block
+(twin 15.8 N vs real 7.95 N for block 9; 0.6 vs 5.4 N for block 27): which block carries the load is what the thickness deficits are meant to
+capture and they are the weak part.
+
+The collection stopped after layer 8's second round: the 20 mm push of block 26 (10.2 N) tipped the top-layer block 53 (roll 32 deg), which
+broke the reconstruction export (layer 18) and would break the twin's flat-block assumption. Layers 7, 6, 5 and 3 for the second round are left.
