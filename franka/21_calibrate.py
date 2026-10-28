@@ -105,12 +105,12 @@ class Calibrator(demo20.Demo):
         return ids
 
     def _guarded_gripper(self, width, *a, **k):
-        """Opening the fingers while the tool is in the hand is only allowed with the handle in its socket (hand within 20 mm of the
-        socket axis and below 250 mm): anything else raises, so a failure or a bug cannot drop the tool onto the tower or the table."""
+        """Opening the fingers while the tool is in the hand is only allowed with the handle in its socket (hand within 6 mm of the
+        socket axis and below 235 mm): anything else raises, so a failure or a bug cannot drop the tool onto the tower or the table."""
         if self.holding and width > 0.045:
             tcp = self.ee_point(self.arm.q) - self.base_pos
             socket = np.array(self.pick["cube_center_m"])
-            if np.linalg.norm(tcp[:2] - socket[:2]) > 0.020 or tcp[2] > 0.250:
+            if np.linalg.norm(tcp[:2] - socket[:2]) > 0.006 or tcp[2] > 0.235:
                 raise RuntimeError(f"refusing to open the gripper with the tool in the hand away from its socket (TCP {np.round(1000 * tcp, 0).tolist()} mm)")
         return self._open_gripper(width, *a, **k)
 
@@ -352,6 +352,7 @@ def main():
     parser.add_argument("--experiments", help="marker:push_mm:speed_mm_s,...")
     parser.add_argument("--look", action="store_true", help="re-localise each target live before picking the tool up (extra arm motion)")
     parser.add_argument("--return-tool", action="store_true", help="the tool is in the hand (after an aborted run): put it back in its socket and stop")
+    parser.add_argument("--check-tool", action="store_true", help="look at marker 200 from above the socket and exit 0 only if the tool stands in its socket where it was saved")
     parser.add_argument("--go-pre", action="store_true", help="carry the empty hand from where it is (e.g. a scan viewpoint inside the padded zone) to above the tool socket, planning without the padding, and stop")
     parser.add_argument("--plan-only", action="store_true", help="report which marker faces admit a straight stroke (twin only)")
     parser.add_argument("--output")
@@ -383,7 +384,24 @@ def main():
             cal.arm_open()
             cal.run(cal.plan(cal.arm.q, np.array(cal.pick["q_pre"]), "to above the tool socket", seed=8), "go above the tool socket")
             return
+        if args.check_tool:
+            cal.arm_open()
+            cal.run(cal.plan(cal.arm.q, cal.q_top, "to a viewpoint above the tool", seed=4), "above the tool")
+            cal.hold(0.8)
+            found = cal.locate(200, demo20.TOOL_MARKER_MM, cal.T_fc_raw)
+            ref = np.array(json.loads((ROOT / "results" / "tool-view" / "socket_marker_reference.json").read_text())["marker_center_m"])
+            if found is None:
+                print("TOOL NOT SEEN")
+                sys.exit(3)
+            off = 1000 * (found[0] - ref)
+            ok = np.linalg.norm(off[:2]) <= cal.SOCKET_XY_TOL and abs(off[2]) <= cal.SOCKET_Z_TOL
+            print(f"marker 200 is {np.round(off, 1).tolist()} mm from the saved placement: {'TOOL IN SOCKET' if ok else 'TOOL NOT IN SOCKET'}")
+            sys.exit(0 if ok else 3)
         if args.return_tool:
+            width = cal.arm.real_state()["gripper_width"] if cal.live else 0.032
+            if width is not None and width > 0.050:
+                print(f"the fingers are open ({1000 * width:.0f} mm): the hand holds no tool, nothing to put back")
+                return
             cal.holding = True
             cal.world.set_gripper(0.032)
             cal.world.set_tool_state("held")

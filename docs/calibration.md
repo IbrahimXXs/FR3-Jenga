@@ -147,3 +147,16 @@ error. The camera still drops off the bus now and then (cable strain): re-plug i
 2. Pushes in more layers (layers 14, 8, 5, 3 triples) to test the sum rule and the load dependence of friction.
 3. A tilting-plane friction test as an independent prior.
 4. Fit: CMA-ES over friction, contact stiffness and per-block thickness offsets against force and marker displacements.
+
+
+## Fixed tool placement (2026-10-28)
+
+The tool was dropped twice (turned in the grasp; released unseated). Cause of the second: the grasp was aimed at the live marker-200
+reading (raw hand-eye: x 295-300, y 374-378 mm) while the return line sits at the stored socket (294.0, 375.7 mm), so the tool hung up to
+6 mm off its own socket and missed it. Now the socket is treated as fixed: grasp and return use the stored socket position and the same
+vertical line, marker 200 only checks that the tool stands there (+-8 mm against `results/tool-view/socket_marker_reference.json`) and gives
+the handle yaw. Gripper timing: the fingers open only within 6 mm of the socket axis below 235 mm TCP height; the release needs an insertion
+that stopped on the socket floor (TCP z 221-229 mm, xy within 4 mm), with one lift-and-retry; the closing width must be 27-37 mm and must
+not change during the lift; the fingers are verified open before the lift-off. `--return-tool` does nothing if the fingers are open (empty
+hand); `--check-tool` and the driver's `--wait-tool-minutes` wait for the tool to stand in its socket. The driver retries a failed cycle once
+(after putting the tool back) and stops on the second failure in a row or when the tool cannot be put back.

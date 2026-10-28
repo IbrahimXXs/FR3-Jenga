@@ -132,6 +132,7 @@ def main():
     ap.add_argument("--scan-tag", type=int, default=7)
     ap.add_argument("--rescan-first", action="store_true", help="the tower was touched (a block put back): move above the tool socket and re-scan before the first push")
     ap.add_argument("--skip-blocks", type=int, nargs="*", default=[], help="blocks already pushed in this tower")
+    ap.add_argument("--wait-tool-minutes", type=float, default=0, help="first wait (checking marker 200 from above the socket every minute) until the tool stands in its socket")
     ap.add_argument("--carrier-layers", type=int, nargs="*", default=[], help="layers where a load-carrying block has already been found")
     args = ap.parse_args()
     (ROOT / "results/calibration/auto").mkdir(parents=True, exist_ok=True)
@@ -143,7 +144,18 @@ def main():
     since_scan = 0
     tag = args.scan_tag
     last_side = 0
+    failures = 0
     log(f"start: state {state.name}, layers {args.layers}, up to {args.max_minutes:.0f} minutes")
+    waited = time.time() + 60 * args.wait_tool_minutes
+    while args.wait_tool_minutes:
+        r = sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--check-tool", "--state", state], timeout=600)
+        if r.returncode == 0:
+            log("the tool stands in its socket")
+            break
+        if time.time() > waited:
+            log("the tool never appeared in its socket: stopping\n" + r.stdout[-300:] + r.stderr[-300:])
+            return
+        time.sleep(60)
     if args.rescan_first:
         r = sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--go-pre", "--state", state], timeout=900)
         if r.returncode != 0:
@@ -183,18 +195,33 @@ def main():
                 return
             push_mm = 20 if carrier_found else 10
             log(f"layer {layer} slot {slot}: marker {marker} (block {n}), {push_mm} mm")
-            r = sh([sys.executable, "scripts/calibration_cycle.py", "--state", state, "--marker", marker, "--push-mm", push_mm], timeout=1500)
-            new = latest_state()
-            if new == state or "pushed block" not in r.stdout:
-                text = r.stdout + r.stderr
-                log("cycle failed:\n" + r.stdout[-800:] + r.stderr[-400:])
-                log("putting the tool back")
-                sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--return-tool", "--state", state], timeout=900)
-                if "no collision-free straight stroke" in text and "pushed block" not in r.stdout:
-                    log(f"marker {marker} cannot be pushed in a straight line in this tower: skipping that block")
+            skipped = False
+            while True:
+                r = sh([sys.executable, "scripts/calibration_cycle.py", "--state", state, "--marker", marker, "--push-mm", push_mm], timeout=1500)
+                new = latest_state()
+                if new == state or "pushed block" not in r.stdout:
+                    text = r.stdout + r.stderr
+                    log("cycle failed:\n" + r.stdout[-800:] + r.stderr[-400:])
+                    log("putting the tool back")
+                    back = sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--return-tool", "--state", state], timeout=900)
+                    log("  " + (back.stdout.strip().splitlines() or ["(no output)"])[-1])
+                    if back.returncode != 0:
+                        log("the tool could not be put back:\n" + back.stdout[-500:] + back.stderr[-300:] + "\nstopping")
+                        return
+                    if "no collision-free straight stroke" in text and "pushed block" not in r.stdout:
+                        log(f"marker {marker} cannot be pushed in a straight line in this tower: skipping that block")
+                        skipped = True
+                        break
+                    failures += 1
+                    if failures >= 2:
+                        log("two cycles failed in a row: stopping")
+                        return
+                    log("the tool is back; trying this block once more")
                     continue
-                log("stopping")
-                return
+                break
+            if skipped:
+                continue
+            failures = 0
             runs = sorted(RUNS.glob("*"))
             analysis = json.loads((runs[-1] / "analysis.json").read_text())
             force = analysis.get("contact_force_N") or 0.0

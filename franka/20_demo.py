@@ -155,6 +155,9 @@ class SimRGBD:
 
 
 class Demo:
+    SOCKET_XY_TOL, SOCKET_Z_TOL = 8.0, 8.0  # mm; marker 200 must read this close to the saved placement (results/tool-view/socket_marker_reference.json)
+    GRASP_TCP_Z = 0.2241  # m; where the pads close on the handle (the live readings of 2026-10-27 gave 223.8-224.7); a seated tool stops the hand at ~224.5
+    HANDLE_WIDTH = (0.027, 0.037)  # m; the closed fingers on the square handle (about 32 mm)
     GRASP_JOINT_TOL = 0.15
     GRASP_FORCE = 20.0  # N; the calibration pushes load the rod with up to 13 N at its tip (2.6 Nm on the handle), see Calibrator
     def __init__(self, args):
@@ -626,28 +629,29 @@ class Demo:
         path = self.plan(self.arm.q, self.q_top, "to a viewpoint above the tool", seed=4)
         self.run(path, "above the tool")
         self.hold(0.8)
-        plan_top = np.array(self.pick["cube_center_m"]) + np.array([0, 0, 0.020])
+        ref = np.array(json.loads((ROOT / "results" / "tool-view" / "socket_marker_reference.json").read_text())["marker_center_m"])
         for attempt in range(3):  # a camera dropout gives garbage depth: look again before believing a reading that is far off
             found = self.locate(200, TOOL_MARKER_MM, self.T_fc_raw)
             if found is None:
                 raise RuntimeError("marker 200 was not seen above the tool")
             c, n, side, nframes = found
-            off = 1000 * (c - plan_top)
-            if np.linalg.norm(off[:2]) <= 8 and abs(off[2]) <= 10:
+            off = 1000 * (c - ref)
+            if np.linalg.norm(off[:2]) <= self.SOCKET_XY_TOL and abs(off[2]) <= self.SOCKET_Z_TOL:
                 break
             self.facts.append((f"odd reading ({np.round(off, 0).tolist()} mm off), looking again", AMBER))
             self.hold(2.0)
         self.phase = "STEP 2 - tool identified: marker 200 on the handle"
         self.facts += [(f"marker 200 seen ({side:.0f} px wide): handle top at {np.round(1000 * c, 0).astype(int).tolist()} mm", GREEN),
-                       (f"matches the socket position of the twin to {np.linalg.norm(off[:2]):.1f} mm sideways, {off[2]:+.1f} mm in height", AMBER)]
+                       (f"matches the saved marker placement to {np.linalg.norm(off[:2]):.1f} mm sideways, {off[2]:+.1f} mm in height", AMBER)]
         self.hold(2.5)
-        if np.linalg.norm(off[:2]) > 8 or abs(off[2]) > 10:
-            raise RuntimeError(f"the tool is not where it should be (off by {np.round(off, 1).tolist()} mm)")
+        if np.linalg.norm(off[:2]) > self.SOCKET_XY_TOL or abs(off[2]) > self.SOCKET_Z_TOL:
+            raise RuntimeError(f"the tool is not standing in its socket (marker {np.round(off, 1).tolist()} mm off the saved placement)")
         q_pre_stored, q_grasp_stored = np.array(self.pick["q_pre"]), np.array(self.pick["q_grasp"])
-        # aim the grasp at where the handle is NOW (it has play in the socket). Grasp 15.5 mm below the marker plane, not at the cube
-        # centre (-20 mm): a fully seated tool bottoms out with the TCP at ~224.5 mm, and pads closed lower than that push the hand up
-        # (Reflex, measured: hand lifted 4.5 mm, 11 N)
-        cube = c - np.array([0.0, 0.0, 0.0155])
+        # The socket is fixed, so the hand always grasps at the saved socket position and returns to the same one: the pick-up and the
+        # return are one and the same line, the tool hangs in the hand exactly as it stood in the socket and goes back in. (Aiming the grasp at
+        # the live marker reading put it up to 6 mm off the place where the robot sets the tool down, so a tool grasped there missed the socket
+        # on the return, 2026-10-27.) The marker only gives the handle's yaw (which pair of faces the fingers close on).
+        cube = np.array([*np.array(self.pick["cube_center_m"])[:2], self.GRASP_TCP_Z])
         stored_close = np.array(self.pick["hand_R"])[:2, 1]
         # the handle is square: the closing axis may follow either pair of faces, whichever way the marker is turned (the tool may have been put
         # back rotated by 90 degrees); take the one closest to the stored, checked grasp so that the camera stays on the same side
@@ -697,6 +701,10 @@ class Demo:
             res = self.arm.grasp(0.040, speed=0.03, force=self.GRASP_FORCE, eps_inner=0.025, eps_outer=0.025)
             if not res["success"]:
                 raise RuntimeError(f"grasp failed: {res}")
+            if not self.HANDLE_WIDTH[0] < res["width"] < self.HANDLE_WIDTH[1] or not res.get("is_grasped", True):
+                self.arm.set_gripper(self.pick["opening"])  # still in the socket here: opening is safe
+                raise RuntimeError(f"the fingers closed to {1000 * res['width']:.1f} mm, not on the handle ({1000 * self.HANDLE_WIDTH[0]:.0f}-{1000 * self.HANDLE_WIDTH[1]:.0f} mm): released, tool stays in the socket")
+            self.grasp_width = res["width"]
             self.facts.append((f"grasp closed on the handle at {1000 * res['width']:.1f} mm, holding", GREEN))
         self.world.set_gripper(0.032)
         self.world.set_tool_state("held")
@@ -705,6 +713,10 @@ class Demo:
         self.phase = "STEP 2 - lifting the tool out of its socket (straight up)"
         s_u = push19.speed_profile((len(line_down) - 1) * push19.STEP, 0.020, 0.03)
         self.arm.run([], "lift", tower=True, on_tick=self.on_tick, traj=Trajectory(spline_d((len(line_down) - 1) * push19.STEP - s_u), [0, len(s_u) - 1]), validate=False)
+        if self.live:  # the tool must still be in the fingers after the lift (its weight pulls on the pads), otherwise stop right here, over the socket
+            width = self.arm.real_state()["gripper_width"]
+            if width is None or abs(width - self.grasp_width) > 0.003:
+                raise RuntimeError(f"the fingers moved from {1000 * self.grasp_width:.1f} to {1000 * (width or 0):.1f} mm during the lift: the tool slipped")
 
     def step3_push(self):
         self.phase = "STEP 3 - plan the approach to marker 91 and the push"
@@ -827,18 +839,30 @@ class Demo:
         self.run([self.arm.q, qs[0]], "align above the socket", speed=0.05, validate=False)
         spline = CubicSpline(np.arange(len(qs)) * push19.STEP, qs, axis=0)
         s_t = push19.speed_profile((len(qs) - 1) * push19.STEP, 0.006, 0.01)
-        res = self.arm.run([], "insert", tower=True, on_tick=self.on_tick, force_limit=6.0, force_stop_ok=True,
-                           traj=Trajectory(spline(s_t), [0, len(s_t) - 1]), validate=False)
-        self.facts.append(("tool touched the socket floor, seated" if res.get("stopped_by_force") else "tool lowered to the full seat depth", GREEN))
-        if self.live:
+        for attempt in range(2):
+            res = self.arm.run([], "insert", tower=True, on_tick=self.on_tick, force_limit=6.0, force_stop_ok=True,
+                               traj=Trajectory(spline(s_t), [0, len(s_t) - 1]), validate=False)
             # let go only of a tool that is really seated: it must have stopped on the socket floor, with the TCP where a seated tool puts it
-            # (224.5 mm measured); a tool that missed the socket and is released falls over (2026-10-27)
+            # (224.5 mm measured) and on the socket axis; a tool that missed the socket and is released falls over (2026-10-27)
             holding, self.holding = self.holding, False
-            z = float((self.ee_point(self.arm.q) - self.base_pos)[2])
+            tcp = self.ee_point(self.arm.q) - self.base_pos
             self.holding = holding
-            if not res.get("stopped_by_force") or not 0.221 < z < 0.229:
-                raise RuntimeError(f"the tool did not seat in the socket (stopped on the floor: {bool(res.get('stopped_by_force'))}, TCP z {1000 * z:.1f} mm): not letting go of it")
+            seated = bool(res.get("stopped_by_force")) and 0.221 < tcp[2] < 0.229 and np.linalg.norm(tcp[:2] - centre[:2]) < 0.004
+            self.facts.append(("tool touched the socket floor, seated" if seated else "tool did not seat", GREEN if seated else AMBER))
+            if seated or not self.live:
+                break
+            print(f"insertion attempt {attempt + 1}: not seated (stopped on the floor {bool(res.get('stopped_by_force'))}, TCP {np.round(1000 * tcp, 1).tolist()} mm); lifting and trying once more", flush=True)
+            self.run([self.arm.q, qs[0]], "lift to retry", speed=0.02, validate=False)
+        if self.live:
+            if not seated:
+                raise RuntimeError(f"the tool did not seat in the socket (TCP {np.round(1000 * tcp, 1).tolist()} mm): not letting go of it")
             self.arm.set_gripper(self.pick["opening"])
+            width = self.arm.real_state()["gripper_width"]
+            if width is None or width < self.pick["opening"] - 0.004:
+                self.arm.set_gripper(self.pick["opening"])  # one more time; the lift-off below only starts with the fingers wide open
+                width = self.arm.real_state()["gripper_width"]
+                if width is None or width < self.pick["opening"] - 0.004:
+                    raise RuntimeError(f"the fingers opened only to {1000 * (width or 0):.1f} mm: not lifting off")
         self.world.set_gripper(self.pick["opening"])
         self.world.set_tool_state("standing", collide_standing=False)
         self.holding = False
