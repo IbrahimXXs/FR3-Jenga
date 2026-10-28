@@ -509,8 +509,19 @@ class Demo:
     def run(self, path, label_text, tower=True, speed=None, **kw):
         if speed:
             self.arm.speed = speed
-        result = self.arm.run(path, label_text, tower=tower, on_tick=self.on_tick, **kw)
-        return result
+        for attempt in range(3):
+            try:
+                return self.arm.run(path, label_text, tower=tower, on_tick=self.on_tick, **kw)
+            except RuntimeError as exc:
+                # A free-space move stopped by libfranka for late control packets (communication_constraints_violation, velocity/acceleration
+                # discontinuity; the machine is shared and loaded): nothing touched anything, so plan again from where the arm stopped
+                transient = "reflex" in str(exc) and any(k in str(exc) for k in ("communication_constraints", "discontinuity"))
+                if not (self.live and transient and attempt < 2 and "traj" not in kw and len(path) >= 2):
+                    raise
+                print(f"{label_text}: stopped by a timing reflex ({str(exc)[-120:]}); planning again from here (attempt {attempt + 2})", flush=True)
+                time.sleep(2.0)
+                self.arm.q = np.array(self.arm.real_state()["q"])
+                path = self.plan(self.arm.q, np.asarray(path[-1]), label_text + " (resumed)", seed=21 + attempt)
 
     def plan(self, q0, q1, title, seed=1, timeout=30):
         """OMPL RRT-Connect with the search tree drawn (it 'grows' on screen), then the path."""

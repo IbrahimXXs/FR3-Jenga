@@ -35,6 +35,8 @@ def main():
     new = sorted(set((ROOT / "results/calibration/runs").glob("*")) - before)
     if not new or not (new[-1] / "after.npz").exists():
         sys.exit("no complete run was produced (see the output above)")
+    if r.returncode != 0:
+        print("TOOL-RETURN-FAILED: the run was recorded but the script ended with an error; the tool may still be in the hand")
     runp = new[-1]
     print(run([sys.executable, "scripts/calibration_analyze_run.py", str(runp)]).stdout)
     k = int(re.search(r"state_(\d+)", state.name).group(1)) + 1 if re.search(r"state_(\d+)", state.name) else 1

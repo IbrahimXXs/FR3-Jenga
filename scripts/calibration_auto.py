@@ -240,6 +240,13 @@ def main():
                     log("the tool is back; trying this block once more")
                     continue
                 break
+            if "TOOL-RETURN-FAILED" in r.stdout and not skipped:  # the push is good data but the tool was left in the hand: put it back now
+                log("the cycle ended with the tool still in the hand: putting it back")
+                back = sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--return-tool", "--state", latest_state()], timeout=900)
+                log("  " + (back.stdout.strip().splitlines() or ["(no output)"])[-1])
+                if back.returncode != 0:
+                    log("the tool could not be put back:\n" + back.stdout[-500:] + back.stderr[-300:] + "\nstopping")
+                    return
             if skipped and not force_scan:
                 continue
             failures = 0
