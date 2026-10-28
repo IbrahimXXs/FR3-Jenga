@@ -81,19 +81,31 @@ def torque_z(state, block, marker):
     return face[0] * d[1] - face[1] * d[0]
 
 
-def rescan(tag):
+def rescan(tag, state):
+    """Scan and reconstruct. A scan leg can be aborted by libfranka when control packets arrive late (the machine is shared: 2026-10-28, view 5 -> 6
+    twice, "communication_constraints_violation"); then the arm goes back above the tool socket and the scan is repeated, up to three times."""
+    import shutil
+
     out = ROOT / f"results/scan-data-{tag}"
-    log(f"re-scan -> {out.name} (about 25 minutes)")
-    r = sh([sys.executable, "franka/14_capture_scan.py", "--ip", "172.16.0.2", "-y", "--output", out], timeout=3600)
-    if r.returncode != 0 or not (out / "dataset.json").exists():
-        log("scan failed:\n" + r.stdout[-600:] + r.stderr[-600:])
+    for attempt in range(3):
+        shutil.rmtree(out, ignore_errors=True)
+        log(f"re-scan -> {out.name} (about 5-25 minutes){'' if attempt == 0 else f', attempt {attempt + 1}'}")
+        r = sh([sys.executable, "franka/14_capture_scan.py", "--ip", "172.16.0.2", "-y", "--output", out], timeout=3600)
+        if r.returncode == 0 and (out / "dataset.json").exists():
+            break
+        log("scan failed:\n" + r.stdout[-300:] + r.stderr[-500:])
+        g = sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--go-pre", "--state", state], timeout=900)
+        if g.returncode != 0:
+            log("could not move back above the tool socket:\n" + g.stdout[-400:] + g.stderr[-400:])
+            return None
+    else:
         return None
     r = sh([sys.executable, "scripts/reconstruct_tower.py", out], timeout=1800)
-    state = out / "reconstruction/tower_state.json"
-    if not state.exists():
+    state_file = out / "reconstruction/tower_state.json"
+    if not state_file.exists():
         log("reconstruction failed:\n" + r.stdout[-600:] + r.stderr[-600:])
         return None
-    return state
+    return state_file
 
 
 def check_tower(old: Path, new: Path, pushed_blocks, min_yaw):
@@ -162,7 +174,7 @@ def main():
             log("could not move above the tool socket:\n" + r.stdout[-600:] + r.stderr[-600:])
             return
         tag += 1
-        scan_state = rescan(tag)
+        scan_state = rescan(tag, state)
         if scan_state is None:
             log("no usable scan: stopping")
             return
@@ -247,7 +259,7 @@ def main():
             since_scan += 1
             if force >= 6.0 or since_scan >= 3:
                 tag += 1
-                scan_state = rescan(tag)
+                scan_state = rescan(tag, state)
                 if scan_state is None:
                     log("no usable scan: stopping")
                     return
