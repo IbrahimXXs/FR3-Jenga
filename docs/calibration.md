@@ -261,3 +261,33 @@ Problems and what was changed (all in the code now):
    planned sample is within 0.01 rad. Tested offline in dry-run first; the tool went back into its socket without help.
 5. The fit script keeps one set of thickness deficits per tower build and layer (key `YYYYMMDD:layer`), and has a `--protocol holdout`
    (every fourth run of a build is kept out of the fit).
+
+## CMA-ES fits on both tower builds (2026-10-28 and 2026-10-29; 69 pushes, held-out protocol)
+
+Data: 38 pushes of the 10-28 build and 31 of the 10-29 build (layers 3 to 16). Held-out protocol (`--protocol holdout`): every fourth push of a
+build, in time order, is kept out of the fit (16 runs); the other 53 train. Each build and layer has its own thickness deficits (they describe
+how that particular tower is stacked). Force error is the rms of (twin - real) contact force along the push, displacement is the rms over the
+tracked blocks.
+
+| fit | parameters | train force | train disp. | held-out force | held-out disp. | held-out corr. |
+|---|---|---|---|---|---|---|
+| start values (mu 0.2/0.3, solref 5 ms, impratio 3) | 0 | 3.34 N | 1.89 mm | 3.27 N | 1.71 mm | 0.44 |
+| 4 global parameters only (`fit_globals_only`) | 4 | 4.09 N | 1.87 mm | 3.68 N | 1.54 mm | - |
+| globals + deficits, 22 build-layers (`fit_holdout_1029b`, diagonal CMA, forces-informed start, 40 gens) | 70 | 1.03 N (r 0.98) | 1.80 mm | 3.45 N | 2.30 mm | 0.59 |
+
+Mean real force: 4.62 N (train), 4.06 N (held out).
+
+Reading:
+1. The deficits fit the training runs well (1.03 N, r 0.98) but do not predict the held-out blocks (3.45 N, no better than the start values).
+   70 parameters for 53 runs, and a deficit describes one block's place in one stack: it can only be learnt from a push of that block. The
+   10-28 fit that validated on later pushes of the SAME blocks in the same build (0.64 N, `fit_firstpass`) is consistent with this. The
+   deficits are a description of a particular tower, not a transferable material parameter.
+2. Where the twin gets the load carrier right the prediction is good (e.g. b34 10.67 N real, 10.11 fitted; b28 13.06; b27 7.14 vs 7.72;
+   b37 9.16 vs 7.88); where it gets it wrong it is badly wrong (b45: 1.05 real, 10.89 fitted; b22: 1.37 vs 7.86; b9 7.95 vs 1.69).
+3. The four global parameters hardly constrain anything on their own (loss 26.0 to 22.1; the fitted force rms is even larger than at the
+   start values) and they are NOT identified separately: block friction / rod friction came out 0.41/0.13, 0.36/0.08 and 0.12/0.40 in the three
+   fits, i.e. a trade-off (the force depends on a combination). Do not quote these as measured friction coefficients. The layer-sum rule
+   (mu 0.2 +- 0.06) remains the only independent value.
+4. The next experiment that can test the deficits is a repeat round of pushes of the same blocks in one build, from the other side or after
+   a rescan; for the friction pair a measurement that separates the two (e.g. the tilt angle at which a block slides, or pushing a block that
+   carries no load) is needed.

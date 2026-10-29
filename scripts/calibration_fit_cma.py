@@ -58,9 +58,29 @@ def decode(p, layers):
     return g, u
 
 
-def encode_start(layers):
+def deficit_start(train, layers):
+    """Starting deficits (unit scale) from the observed forces of the TRAINING runs only: a block that carries load needs a large push force,
+    so in each build and layer the blocks with a small force start 1 mm thinner than the one with the largest force (0 mm); a block without
+    a training run starts at 0.5 mm. The optimiser is free to move away from this."""
+    force = {}
+    for r in train:
+        meta = json.loads((r / "meta.json").read_text())
+        f = json.loads((r / "analysis.json").read_text()).get("contact_force_N")
+        if f is not None:
+            force.setdefault(build_key(r.name, meta["layer"]), {})[meta["slot"]] = float(f)
+    out = []
+    for key in layers:
+        fs = force.get(key, {})
+        top = max(fs.values()) if fs else 0.0
+        for slot in range(3):
+            u = 0.5 if (slot not in fs or top <= 0) else 1.0 * (1.0 - fs[slot] / top)
+            out.append(min(1.0, u / U_MAX))
+    return out
+
+
+def encode_start(layers, deficits=None):
     p = [(math.log(s) - math.log(lo)) / (math.log(hi) - math.log(lo)) if log else (s - lo) / (hi - lo) for _, lo, hi, s, log in GLOBAL]
-    return np.array(p + [0.15] * (3 * len(layers)))
+    return np.array(p + (deficits if deficits is not None else [0.15] * (3 * len(layers))))
 
 
 def list_runs(since):
@@ -138,6 +158,9 @@ def main():
     ap.add_argument("--tag", default="fit")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--only", help="comma list of run names (debugging)")
+    ap.add_argument("--init", choices=["flat", "forces"], default="flat", help="starting deficits: all equal, or from the training runs' forces")
+    ap.add_argument("--no-deficits", action="store_true", help="fit only the four global parameters (all blocks the same thickness)")
+    ap.add_argument("--diagonal", action="store_true", help="separable CMA-ES (diagonal covariance): much faster learning with many parameters")
     args = ap.parse_args()
     import cma
 
@@ -155,6 +178,8 @@ def main():
         (valid if held else train).append(r)
         seen.add((r.name[:8], meta["block"]))
     layers = sorted({build_key(r.name, json.loads((r / "meta.json").read_text())["layer"]) for r in runs})
+    if args.no_deficits:
+        layers = []
     out_dir = ROOT / "results/calibration/fit" / args.tag
     out_dir.mkdir(parents=True, exist_ok=True)
     print(f"{len(train)} training runs, {len(valid)} validation runs, layers {layers}, {len(GLOBAL) + 3 * len(layers)} parameters", flush=True)
@@ -176,15 +201,16 @@ def main():
                 print("  replay error:", err, flush=True)
         loss /= max(1, len(train))
         for i, p in enumerate(P):  # prior on the per-layer deficits
-            u = np.array(p[len(GLOBAL):]) * U_MAX
-            loss[i] += 0.05 * float(np.mean((u / SIGMA_U) ** 2))
+            if len(p) > len(GLOBAL):
+                u = np.array(p[len(GLOBAL):]) * U_MAX
+                loss[i] += 0.05 * float(np.mean((u / SIGMA_U) ** 2))
         return loss
 
-    x0 = encode_start(layers)
+    x0 = encode_start(layers, deficit_start(train, layers) if args.init == "forces" else None)
     t0 = time.time()
     base_loss = float(objective([x0])[0])
     print(f"start parameters: loss {base_loss:.2f} ({time.time() - t0:.0f} s per evaluation of all runs)", flush=True)
-    es = cma.CMAEvolutionStrategy(x0, args.sigma, {"bounds": [0, 1], "popsize": args.popsize, "seed": args.seed, "maxiter": args.gens, "verbose": -9})
+    es = cma.CMAEvolutionStrategy(x0, args.sigma, {"bounds": [0, 1], "popsize": args.popsize, "seed": args.seed, "maxiter": args.gens, "verbose": -9, **({"CMA_diagonal": True} if args.diagonal else {})})
     history = []
     while not es.stop():
         P = es.ask()
