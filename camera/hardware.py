@@ -55,7 +55,19 @@ class D405:
                 self.align = rs.align(rs.stream.color)
                 self.depth_scale = profile.get_device().first_depth_sensor().get_depth_scale()
             for _ in range(15):  # let auto-exposure settle
-                self.pipeline.wait_for_frames(5000)
+                try:
+                    self.pipeline.wait_for_frames(5000)
+                except RuntimeError:
+                    # The first start after the camera re-enumerates (cable re-plugged or a dropout) can deliver no frame at all; starting the
+                    # pipeline again works (2026-10-29, three times). Only this start-up case is retried, and with a plain pipeline stop/start,
+                    # never a hardware reset: a stream that stalls while running still raises (see read()).
+                    if getattr(self, "_start_attempts", 0) >= 2:
+                        raise
+                    self._start_attempts = getattr(self, "_start_attempts", 0) + 1
+                    print(f"camera delivered no first frame; starting the pipeline again ({self._start_attempts}/2)", flush=True)
+                    self.pipeline.stop()
+                    time.sleep(2.0)
+                    return self._start()
             return profile
         sys.exit(f"{self.name} does not offer {self.size[0]}x{self.size[1]} colour; see rs-enumerate-devices -c")
 

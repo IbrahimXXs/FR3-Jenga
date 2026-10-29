@@ -205,7 +205,7 @@ def main():
             if time.time() > t_end:
                 log("time is up, stopping")
                 return
-            push_mm = 20 if carrier_found else 10
+            push_mm = 15 if carrier_found else 10  # 20 mm shook the loose top block off on 2026-10-28
             log(f"layer {layer} slot {slot}: marker {marker} (block {n}), {push_mm} mm")
             skipped, force_scan = False, False
             while True:

@@ -9,10 +9,13 @@ Parameters
   global:     block-block friction, rod-block friction, contact time constant (solref), impratio (stiffness of the friction cone)
   per layer:  thickness deficits (mm) of the layer's three blocks relative to its thickest block. They set how the weight of everything
               above rests on the layer (rigid blocks: one block takes the load), and are regularised towards 0 with sigma 0.5 mm.
+              One set per tower build and layer (the build is the day of the run's time stamp): the stacking changes when the tower is rebuilt.
 
 Residuals: force (N) over 0.5 N + 10 % of the real force, displacement of each tracked block (mm) over 0.8 mm, per run
 ``r_force^2 + mean(r_disp^2)``. Validation protocol (``--protocol first-pass``): fit on the first push of every block, report the error on
-the later pushes of the same blocks (different tower state, same blocks and layers) with the fitted parameters; ``--protocol all`` fits all.
+the later pushes of the same blocks (different tower state, same blocks and layers) with the fitted parameters; ``--protocol all`` fits all;
+``--protocol holdout`` keeps every fourth run of each build (in time order) out of the fit and reports the error on them (their layers'
+deficits are then determined by the other blocks pushed in the same layer).
 """
 import argparse
 import json
@@ -40,8 +43,13 @@ GLOBAL = [("mu_block", 0.05, 0.60, 0.20, False), ("mu_tool", 0.05, 0.80, 0.30, F
           ("solref_t", 0.002, 0.02, 0.005, True), ("impratio", 1.0, 30.0, 3.0, True)]
 
 
+def build_key(run_name, layer):
+    """Deficits belong to one tower build and layer: 'YYYYMMDD:layer'."""
+    return f"{run_name[:8]}:{layer}"
+
+
 def decode(p, layers):
-    """Unit vector -> (global dict, {layer: [u0, u1, u2] mm})."""
+    """Unit vector -> (global dict, {build:layer: [u0, u1, u2] mm})."""
     g = {}
     for k, (name, lo, hi, _, log) in enumerate(GLOBAL):
         x = float(np.clip(p[k], 0, 1))
@@ -75,7 +83,7 @@ def replay(run, g, deficits):
     base = SurveyConfig.from_dict(json.loads((ROOT / "configs/survey-real.json").read_text())).scene
     thickness = {}
     for n, b in state["blocks"].items():
-        u = deficits.get(b["layer"])
+        u = deficits.get(build_key(run.name, b["layer"]))
         if u is not None:
             thickness[int(n)] = -(u[b["slot"]] - min(u)) / 1000.0
     scene, names, _ = scene_from_state(state, base, default_mass=0.155, thickness=thickness)
@@ -126,7 +134,7 @@ def main():
     ap.add_argument("--popsize", type=int, default=14)
     ap.add_argument("--gens", type=int, default=30)
     ap.add_argument("--sigma", type=float, default=0.25)
-    ap.add_argument("--protocol", choices=["first-pass", "all"], default="first-pass")
+    ap.add_argument("--protocol", choices=["first-pass", "all", "holdout"], default="first-pass")
     ap.add_argument("--tag", default="fit")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--only", help="comma list of run names (debugging)")
@@ -136,12 +144,17 @@ def main():
     runs = list_runs(args.since)
     if args.only:
         runs = [r for r in runs if r.name in args.only.split(",")]
-    seen, train, valid = set(), [], []
+    seen, train, valid, count = set(), [], [], {}
     for r in runs:  # time order: the first push of a block trains, later pushes of the same block validate
         meta = json.loads((r / "meta.json").read_text())
-        (valid if (args.protocol == "first-pass" and meta["block"] in seen) else train).append(r)
-        seen.add(meta["block"])
-    layers = sorted({json.loads((r / "meta.json").read_text())["layer"] for r in runs})
+        count[r.name[:8]] = count.get(r.name[:8], 0) + 1
+        if args.protocol == "holdout":
+            held = count[r.name[:8]] % 4 == 0
+        else:
+            held = args.protocol == "first-pass" and (r.name[:8], meta["block"]) in seen
+        (valid if held else train).append(r)
+        seen.add((r.name[:8], meta["block"]))
+    layers = sorted({build_key(r.name, json.loads((r / "meta.json").read_text())["layer"]) for r in runs})
     out_dir = ROOT / "results/calibration/fit" / args.tag
     out_dir.mkdir(parents=True, exist_ok=True)
     print(f"{len(train)} training runs, {len(valid)} validation runs, layers {layers}, {len(GLOBAL) + 3 * len(layers)} parameters", flush=True)

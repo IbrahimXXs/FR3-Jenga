@@ -126,7 +126,8 @@ class Calibrator(demo20.Demo):
             if not problems:
                 return path
             print(f"{title}: plan {k + 1} rejected ({problems[0]}), trying another seed", flush=True)
-        raise RuntimeError(f"{title}: no collision-free path")
+        start, goal = self.world.collisions(q0), self.world.collisions(q1)
+        raise RuntimeError(f"{title}: no collision-free path (start in collision with {start[:4]}, goal in collision with {goal[:4]}); start q {np.round(q0, 4).tolist()}")
 
     # ---------------------------------------------------------------- geometry
     def face_of(self, marker: int):
@@ -203,6 +204,43 @@ class Calibrator(demo20.Demo):
             if best is None or dist < best[0]:
                 best = (dist, quarter, qs)
         return None if best is None else (best[1], best[2])
+
+    def retreat_line_from_here(self, face_now, n, d, back_values=(0.10, 0.15, 0.20, 0.25, 0.30)):
+        """Straight retreat away from the face, built by IK from the REAL joint angles (not from a re-planned stroke, which can differ from the one
+        that was executed by 0.02 rad: 2026-10-29, block 19 stopped by the force limit). The mismatch between the real pose and the first IK
+        solution is faded out over 50 mm. Returns the joint samples (every push19.STEP of tip travel) or None. Collisions are checked with the
+        stroke world (target block removed); the end must also be clear of the padded tower boxes, so the free-space planner can take over."""
+        q_now = self.arm.q.copy()
+        best = None
+        for quarter in range(4):
+            R = push19.hand_rotation(d, quarter)
+            for back in back_values:
+                qs, q_prev, ok = [], q_now, True
+                for s in np.arange(0.0, back + 1e-9, push19.STEP):
+                    tip = face_now + n * (STANDOFF + s)
+                    p, Rc = push19.camera_pose_for_tip(self.world, tip, R)
+                    if np.any(self.tip_cam):
+                        R_WF = R @ push19.R_FH.T
+                        p, Rc = push19.camera_pose_for_tip(self.world, tip - R_WF @ self.T_fc_raw[:3, :3] @ self.tip_cam, R)
+                    q = push19.precise_ik(self.world, p, Rc, q_prev)
+                    if q is None or np.max(np.abs(q - q_prev)) > 0.02:
+                        ok = False
+                        break
+                    qs.append(q)
+                    q_prev = q
+                if not ok:
+                    break  # a longer retreat in this quarter fails at the same place
+                qs = np.array(qs)
+                offset = q_now - qs[0]
+                fade = np.clip(1.0 - np.arange(len(qs)) * push19.STEP / 0.05, 0.0, 1.0)
+                qs = qs + fade[:, None] * offset
+                if np.max(np.abs(offset)) > 0.05 or any(self.stroke_world.collisions(qs[i]) for i in range(0, len(qs), 4)):
+                    break
+                if not self.world.collisions(qs[-1]):  # clear of the padded boxes
+                    if best is None or len(qs) < len(best):
+                        best = qs
+                    break
+        return best
 
     def stroke_world_for(self, block_scene_name: str):
         model = self.stroke_world.model
@@ -353,6 +391,7 @@ def main():
     parser.add_argument("--look", action="store_true", help="re-localise each target live before picking the tool up (extra arm motion)")
     parser.add_argument("--return-tool", action="store_true", help="the tool is in the hand (after an aborted run): put it back in its socket and stop")
     parser.add_argument("--check-tool", action="store_true", help="look at marker 200 from above the socket and exit 0 only if the tool stands in its socket where it was saved")
+    parser.add_argument("--retreat-log", help="push.csv of an aborted push: the hand is at the last logged pose; back out along the logged joint path in reverse (exactly the motion that was just executed), then stop")
     parser.add_argument("--retreat", help="marker:push_mm of a push that was aborted with the rod in the tower: back the rod out along the same planned stroke, then put the tool back")
     parser.add_argument("--go-pre", action="store_true", help="carry the empty hand from where it is (e.g. a scan viewpoint inside the padded zone) to above the tool socket, planning without the padding, and stop")
     parser.add_argument("--plan-only", action="store_true", help="report which marker faces admit a straight stroke (twin only)")
@@ -383,7 +422,17 @@ def main():
             return
         if args.go_pre:
             cal.arm_open()
-            cal.run(cal.plan(cal.arm.q, np.array(cal.pick["q_pre"]), "to above the tool socket", seed=8), "go above the tool socket")
+            try:
+                path = cal.plan(cal.arm.q, np.array(cal.pick["q_pre"]), "to above the tool socket", seed=8)
+            except RuntimeError as exc:
+                # A scan leg stopped by a reflex can leave the arm a fraction of a millimetre inside the clearance of the tool stand (2026-10-29: 24.7
+                # against 25 mm): the start pose is then invalid for the planner. Retry this one empty-hand move with a smaller clearance.
+                print(f"{exc}\nretrying with a clearance of 12 mm", flush=True)
+                object.__setattr__(cal.world.config.planning, "clearance", 0.012)
+                for gid in cal.world.robot_geoms:
+                    cal.world.model.geom_margin[gid] = 0.012
+                path = cal.plan(cal.arm.q, np.array(cal.pick["q_pre"]), "to above the tool socket (small clearance)", seed=8)
+            cal.run(path, "go above the tool socket")
             return
         if args.check_tool:
             cal.arm_open()
@@ -398,6 +447,21 @@ def main():
             ok = np.linalg.norm(off[:2]) <= cal.SOCKET_XY_TOL and abs(off[2]) <= cal.SOCKET_Z_TOL
             print(f"marker 200 is {np.round(off, 1).tolist()} mm from the saved placement: {'TOOL IN SOCKET' if ok else 'TOOL NOT IN SOCKET'}")
             sys.exit(0 if ok else 3)
+        if args.retreat_log:
+            rows = np.genfromtxt(args.retreat_log, delimiter=",", names=True)
+            q = np.column_stack([rows[f"q{i}"] for i in range(1, 8)])
+            q = q[np.r_[True, np.max(np.abs(np.diff(q, axis=0)), axis=1) > 1e-5]]  # drop the samples where the hand stood still
+            off = float(np.max(np.abs(q[-1] - cal.arm.q)))
+            if off > 0.01:
+                print(f"the robot is {off:.4f} rad away from the last logged pose: not moving")
+                sys.exit(4)
+            pts = np.array([cal.ee_point(v) for v in q])
+            s_path = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]
+            spl = CubicSpline(s_path, q, axis=0)
+            print(f"backing out along the logged path: {1000 * s_path[-1]:.1f} mm of hand travel, {len(q)} samples, robot {off:.4f} rad from the last one", flush=True)
+            s_out = push19.speed_profile(s_path[-1], 0.01, 0.05)
+            cal.arm.run([], "retreat along the log", tower=True, force_limit=None, traj=Trajectory(spl(s_path[-1] - s_out), [0, len(s_out) - 1]), validate=False)
+            return
         if args.retreat:
             marker, push_mm = args.retreat.split(":")
             marker, push_mm = int(marker), float(push_mm)
@@ -424,8 +488,21 @@ def main():
                     break
             cal.arm.q = q_now
             if best is None or best[0] > 0.01:
-                print(f"the robot is not on the planned stroke line (closest {None if best is None else round(best[0], 4)} rad): not moving")
-                sys.exit(4)
+                print(f"the robot is not on the planned stroke line (closest {None if best is None else round(best[0], 4)} rad): retreating along a line built from the real pose")
+                qs_back = cal.retreat_line_from_here(face, n, d)
+                if qs_back is None:
+                    print("no straight retreat found from the real pose: not moving")
+                    sys.exit(4)
+                spl_b = CubicSpline(np.arange(len(qs_back)) * push19.STEP, qs_back, axis=0)
+                length = (len(qs_back) - 1) * push19.STEP
+                print(f"backing out {1000 * length:.0f} mm along a straight line from the real pose", flush=True)
+                s_out = push19.speed_profile(length, 0.01, 0.05)
+                cal.arm.run([], "retreat", tower=True, force_limit=None, traj=Trajectory(spl_b(s_out), [0, len(s_out) - 1]), validate=False)
+                cal.holding = True
+                cal.world.set_gripper(0.032)
+                cal.world.set_tool_state("held")
+                cal.step4_return()
+                return
             err, s_here, spl, back = best
             print(f"on the stroke line at {1000 * s_here:.1f} mm from the approach start ({err:.4f} rad off): backing out")
             s_out = push19.speed_profile(s_here, 0.01, 0.05)

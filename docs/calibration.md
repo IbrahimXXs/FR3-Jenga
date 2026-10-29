@@ -220,3 +220,44 @@ capture and they are the weak part.
 
 The collection stopped after layer 8's second round: the 20 mm push of block 26 (10.2 N) tipped the top-layer block 53 (roll 32 deg), which
 broke the reconstruction export (layer 18) and would break the twin's flat-block assumption. Layers 7, 6, 5 and 3 for the second round are left.
+
+## Second tower build, session of 2026-10-29 (layers 16 to 6, one push per block)
+
+The tower was fully repositioned before this session, so it is a new build (scan-data-36 onwards); the per-layer load carrier is not the same as on
+10-28. Push sizes: 10 mm for the first block of a layer, 15 mm once a carrier has been found in that layer (20 mm shook the loose top block off
+yesterday). Contact force along the push (N), slot 0 / 1 / 2 as in the state files:
+
+| layer | slot 0 | slot 1 (middle) | slot 2 |
+|---|---|---|---|
+| 16 | b50 0.42 | b49 1.36 | b48 1.10 |
+| 15 | b45 0.54 | b46 4.72 | b47 0.93 |
+| 14 | b44 2.99 | b43 4.33 | b42 0.43 |
+| 13 | b39 3.89 | b40 7.58 | b41 0.94 |
+| 12 | b38 3.31 | b37 8.64 | b36 0.35 |
+| 11 | b33 5.30 | b34 10.67 | b35 1.09 |
+| 10 | b32 8.80 | b31 0.87 | b30 7.14 |
+| 9 | b27 6.22 | b28 13.06 | b29 1.37 |
+| 8 | b26 11.02 | b25 0.57 | b24 10.55 |
+| 7 | b21 12.25 | b22 1.05 | b23 9.38 |
+| 6 | b20 12.28 | b19 stopped at 17 N (too heavy) | b18 no straight stroke from that side |
+
+Collection ended when the tower body had turned to -21 deg against its base (the limit was 14 deg, raised to 18 deg during the session; every
+heavy push on layers 8 to 6 turned it by about 3 deg and the corrective-first side order could no longer undo that). Tilt stayed at 2.3 deg and all
+54 blocks stayed in place. Layers 5 and 3 were not pushed in this build.
+
+Problems and what was changed (all in the code now):
+1. **Camera.** The D405 hangs behind a USB hub; the kernel log shows that hub dropping and re-enumerating ("device not accepting address, error
+   -71") whenever the cable is moved by the arm. Four camera dropouts in the session, once with the tool in the gripper and the rod at a block.
+   After a re-enumeration the first camera start delivers no frame: `camera/hardware.py` now stops and starts the pipeline again (at most twice,
+   never a hardware reset, and a stream that stalls while running still raises). The link also fell to 480M once; the pipeline works at 480M
+   but slower. Advice: plug the camera into a USB 3 port of the PC itself, not into the hub, and fix the cable with slack.
+2. **Timing reflexes** in scans (views 4 to 8, 17, 23) at load averages of 6 to 13 (another user's training jobs on the machine); a scan is repeated up
+   to 3 times, 1 of 2 attempts fails on a loaded machine. Not fixed, only retried.
+3. **`--go-pre` could not start** when a reflex had stopped the arm 24.7 mm from the tool stand (clearance 25 mm): it now retries once with a
+   12 mm clearance. `plan` errors now say what the start and goal collide with and print the start joint angles.
+4. **Retreat after a force-limit stop** (block 19, layer 6, 17.3 N): the re-planned stroke differed from the executed one by 0.022 rad, so
+   `--retreat` refused to move. New `--retreat-log push.csv` backs out along the logged joint path in reverse (same motion, collision free by
+   construction), and `--retreat` now falls back to a straight line built by IK from the real joint angles (mismatch faded out over 50 mm) when no
+   planned sample is within 0.01 rad. Tested offline in dry-run first; the tool went back into its socket without help.
+5. The fit script keeps one set of thickness deficits per tower build and layer (key `YYYYMMDD:layer`), and has a `--protocol holdout`
+   (every fourth run of a build is kept out of the fit).
