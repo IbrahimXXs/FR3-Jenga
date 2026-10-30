@@ -291,3 +291,68 @@ Reading:
 4. The next experiment that can test the deficits is a repeat round of pushes of the same blocks in one build, from the other side or after
    a rescan; for the friction pair a measurement that separates the two (e.g. the tilt angle at which a block slides, or pushing a block that
    carries no load) is needed.
+
+
+## Per-block fit (one parameter set per block position, both tower builds)
+
+The tower is rebuilt in the same order each time, so the block at a given layer and slot is the same physical block and carries the same share of
+the load. The 10-28 and 10-29 forces agree closely at nearly every position (block 10: 9.5 / 0.8 / 6.0 N, then 8.8 / 0.9 / 7.1 N). The fit therefore
+keys the thickness deficits by layer position (`--key position`), shared by both builds, instead of by build as before (`--key build`).
+
+Held-out test (`--protocol repeat-holdout`: every third push of a block that was pushed at least twice is held out, at least one push of that block
+always trains; 58 training, 11 held-out pushes, 43 parameters, diagonal CMA-ES, 30 generations):
+
+| | start values | fitted |
+|---|---|---|
+| held-out force error (mean real force 4.82 N) | 3.80 N | 0.83 N |
+| held-out displacement error | 0.66 mm | 2.17 mm |
+| training force error | 3.22 N | 1.44 N |
+
+Forces carry over to pushes the fit never saw; displacements do not. On heavy pushes the fitted twin moves the block 3 to 5 mm too far (worse than the
+start values on 9 of the 11 held-out pushes), whereas the start values predict almost no motion, which matches the small real motions. The 11 held-out
+pushes are all from 10-28 and mostly layers 8 to 16.
+
+Final fit on all 69 pushes (`results/calibration/fit/fit_position_all`): mu_block 0.41, mu_tool 0.10, solref 9.9 ms, impratio 17.8 (it touched the upper
+bound 30 during the run); training force error 1.30 N, displacement 1.72 mm (start values 3.32 N, 1.85 mm). The friction pair is still not identified separately
+(the earlier fits gave 0.41/0.13, 0.36/0.08, 0.12/0.40); the pair is a fitted value, not a measurement. Positions pushed once or twice (layers 3 to 7) are close to
+the prior; layer 3 slot 0 is badly predicted (7.95 N real, 3.10 N twin). The deficit is relative to the thickest block of the layer.
+
+Mean over the pushes of each position (training data, so these are fit values, not predictions):
+
+| layer | slot | pushes | thickness deficit (mm) | real force (N) | twin force (N) |
+|---|---|---|---|---|---|
+| 16 | 2 | 3 | 0.30 | 1.03 | 0.61 |
+| 16 | 1 | 3 | 0.00 | 1.49 | 2.01 |
+| 16 | 0 | 3 | 0.53 | 0.36 | 0.59 |
+| 15 | 2 | 3 | 1.09 | 0.75 | 0.56 |
+| 15 | 1 | 3 | 0.00 | 4.23 | 4.21 |
+| 15 | 0 | 3 | 0.82 | 0.53 | 0.55 |
+| 14 | 2 | 2 | 1.21 | 0.35 | 0.54 |
+| 14 | 1 | 2 | 0.09 | 4.06 | 5.42 |
+| 14 | 0 | 2 | 0.00 | 3.27 | 4.56 |
+| 13 | 2 | 2 | 0.76 | 1.13 | 0.60 |
+| 13 | 1 | 2 | 0.00 | 7.28 | 7.42 |
+| 13 | 0 | 2 | 0.14 | 4.16 | 4.56 |
+| 12 | 2 | 2 | 0.64 | 0.38 | 0.51 |
+| 12 | 1 | 2 | 0.00 | 8.90 | 9.31 |
+| 12 | 0 | 2 | 0.06 | 5.03 | 6.60 |
+| 11 | 2 | 2 | 0.74 | 1.16 | 0.55 |
+| 11 | 1 | 2 | 0.00 | 9.92 | 10.53 |
+| 11 | 0 | 2 | 0.48 | 5.38 | 4.01 |
+| 10 | 2 | 2 | 0.00 | 6.59 | 7.44 |
+| 10 | 1 | 2 | 1.20 | 0.83 | 0.45 |
+| 10 | 0 | 2 | 0.65 | 9.13 | 8.89 |
+| 9 | 2 | 2 | 1.25 | 0.98 | 0.57 |
+| 9 | 1 | 2 | 0.00 | 12.21 | 13.55 |
+| 9 | 0 | 2 | 0.42 | 5.81 | 6.61 |
+| 8 | 2 | 2 | 0.00 | 9.90 | 11.27 |
+| 8 | 1 | 2 | 0.94 | 0.63 | 0.44 |
+| 8 | 0 | 2 | 0.39 | 10.63 | 13.91 |
+| 7 | 2 | 1 | 0.60 | 9.38 | 8.64 |
+| 7 | 1 | 1 | 0.75 | 1.05 | 0.76 |
+| 7 | 0 | 1 | 0.00 | 12.25 | 15.04 |
+| 6 | 0 | 1 | 0.00 | 12.28 | 11.42 |
+| 5 | 1 | 1 | 0.61 | 0.99 | 0.55 |
+| 5 | 0 | 2 | 0.17 | 12.10 | 14.42 |
+| 3 | 2 | 1 | 0.70 | 0.94 | 1.99 |
+| 3 | 0 | 1 | 0.47 | 7.95 | 3.10 |

@@ -7,7 +7,7 @@ purpose). Each run is replayed with the rod path computed from the logged joints
 
 Parameters
   global:     block-block friction, rod-block friction, contact time constant (solref), impratio (stiffness of the friction cone)
-  per layer:  thickness deficits (mm) of the layer's three blocks relative to its thickest block. They set how the weight of everything
+  per block:  thickness deficits (mm) of the layer's three blocks relative to its thickest block. They set how the weight of everything
               above rests on the layer (rigid blocks: one block takes the load), and are regularised towards 0 with sigma 0.5 mm.
               One set per tower build and layer (the build is the day of the run's time stamp): the stacking changes when the tower is rebuilt.
 
@@ -43,9 +43,13 @@ GLOBAL = [("mu_block", 0.05, 0.60, 0.20, False), ("mu_tool", 0.05, 0.80, 0.30, F
           ("solref_t", 0.002, 0.02, 0.005, True), ("impratio", 1.0, 30.0, 3.0, True)]
 
 
+KEY = "position"
+
+
 def build_key(run_name, layer):
-    """Deficits belong to one tower build and layer: 'YYYYMMDD:layer'."""
-    return f"{run_name[:8]}:{layer}"
+    """Which set of deficits a run's layer uses. ``position`` (default): one set per layer, shared by every tower build (the tower is rebuilt in the
+    same order, so block n sits at the same place each time and carries the same share of the load); ``build``: one set per build and layer."""
+    return f"{run_name[:8]}:{layer}" if KEY == "build" else f"{layer}"
 
 
 def decode(p, layers):
@@ -67,7 +71,8 @@ def deficit_start(train, layers):
         meta = json.loads((r / "meta.json").read_text())
         f = json.loads((r / "analysis.json").read_text()).get("contact_force_N")
         if f is not None:
-            force.setdefault(build_key(r.name, meta["layer"]), {})[meta["slot"]] = float(f)
+            force.setdefault(build_key(r.name, meta["layer"]), {}).setdefault(meta["slot"], []).append(float(f))
+    force = {k: {s: float(np.mean(v)) for s, v in d.items()} for k, d in force.items()}
     out = []
     for key in layers:
         fs = force.get(key, {})
@@ -154,7 +159,8 @@ def main():
     ap.add_argument("--popsize", type=int, default=14)
     ap.add_argument("--gens", type=int, default=30)
     ap.add_argument("--sigma", type=float, default=0.25)
-    ap.add_argument("--protocol", choices=["first-pass", "all", "holdout"], default="first-pass")
+    ap.add_argument("--protocol", choices=["first-pass", "all", "holdout", "repeat-holdout"], default="first-pass")
+    ap.add_argument("--key", choices=["position", "build"], default="position", help="deficits per layer position shared by all builds, or per build")
     ap.add_argument("--tag", default="fit")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--only", help="comma list of run names (debugging)")
@@ -162,17 +168,29 @@ def main():
     ap.add_argument("--no-deficits", action="store_true", help="fit only the four global parameters (all blocks the same thickness)")
     ap.add_argument("--diagonal", action="store_true", help="separable CMA-ES (diagonal covariance): much faster learning with many parameters")
     args = ap.parse_args()
+    global KEY
+    KEY = args.key
     import cma
 
     runs = list_runs(args.since)
     if args.only:
         runs = [r for r in runs if r.name in args.only.split(",")]
     seen, train, valid, count = set(), [], [], {}
+    position = lambda r: tuple(json.loads((r / "meta.json").read_text())[k] for k in ("layer", "slot"))
+    pushes = {}
+    for r in runs:
+        pushes.setdefault(position(r), []).append(r)
+    repeats = 0
     for r in runs:  # time order: the first push of a block trains, later pushes of the same block validate
         meta = json.loads((r / "meta.json").read_text())
         count[r.name[:8]] = count.get(r.name[:8], 0) + 1
         if args.protocol == "holdout":
             held = count[r.name[:8]] % 4 == 0
+        elif args.protocol == "repeat-holdout":  # every third push of a block that was pushed at least twice (the others of that block always train)
+            held = False
+            if len(pushes[position(r)]) >= 2:
+                repeats += 1
+                held = repeats % 3 == 0 and any(o not in valid and o != r for o in pushes[position(r)])
         else:
             held = args.protocol == "first-pass" and (r.name[:8], meta["block"]) in seen
         (valid if held else train).append(r)
@@ -237,7 +255,7 @@ def main():
 
     # reference: the same runs with the start parameters (no fitting)
     g0, u0 = decode(x0, layers)
-    result = dict(parameters=g, deficits_mm={str(k): v for k, v in u.items()}, start=g0, train=report(train, "train, fitted"), validation=report(valid, "validation, fitted"))
+    result = dict(key=KEY, protocol=args.protocol, parameters=g, deficits_mm={str(k): v for k, v in u.items()}, start=g0, train=report(train, "train, fitted"), validation=report(valid, "validation, fitted"))
     g, u = g0, {k: [0.0, 0.0, 0.0] for k in layers}
     result["train_start"], result["validation_start"] = report(train, "train, start parameters"), report(valid, "validation, start parameters")
     (out_dir / "best.json").write_text(json.dumps(result, indent=1))
