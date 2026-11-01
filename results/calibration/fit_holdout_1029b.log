@@ -1,0 +1,49 @@
+53 training runs, 16 validation runs, layers ['20261028:10', '20261028:11', '20261028:12', '20261028:13', '20261028:14', '20261028:15', '20261028:16', '20261028:3', '20261028:5', '20261028:8', '20261028:9', '20261029:10', '20261029:11', '20261029:12', '20261029:13', '20261029:14', '20261029:15', '20261029:16', '20261029:6', '20261029:7', '20261029:8', '20261029:9'], 70 parameters
+start parameters: loss 31.51 (29 s per evaluation of all runs)
+gen   1: best 27.47 mean 39.07  mu_block 0.307  mu_tool 0.245  solref_t 0.00432  impratio 1.94
+gen   2: best 24.75 mean 30.73  mu_block 0.286  mu_tool 0.206  solref_t 0.00603  impratio 5.42
+WARNING: Linesearch objective is not convex
+
+gen   3: best 25.21 mean 29.46  mu_block 0.316  mu_tool 0.0642  solref_t 0.00544  impratio 5.25
+gen   4: best 22.98 mean 26.05  mu_block 0.321  mu_tool 0.171  solref_t 0.00585  impratio 3.93
+gen   5: best 22.24 mean 25.26  mu_block 0.321  mu_tool 0.215  solref_t 0.00935  impratio 5.78
+gen   6: best 21.40 mean 24.60  mu_block 0.385  mu_tool 0.156  solref_t 0.00945  impratio 5.23
+gen   7: best 20.89 mean 23.64  mu_block 0.316  mu_tool 0.0527  solref_t 0.0128  impratio 9.15
+gen   8: best 20.79 mean 23.33  mu_block 0.301  mu_tool 0.128  solref_t 0.0104  impratio 7.76
+gen   9: best 20.64 mean 22.96  mu_block 0.334  mu_tool 0.168  solref_t 0.00944  impratio 6.86
+gen  10: best 17.72 mean 22.26  mu_block 0.341  mu_tool 0.261  solref_t 0.00736  impratio 9.33
+gen  11: best 19.14 mean 21.82  mu_block 0.325  mu_tool 0.178  solref_t 0.00886  impratio 10.4
+gen  12: best 15.51 mean 20.88  mu_block 0.303  mu_tool 0.177  solref_t 0.0061  impratio 25.6
+gen  13: best 14.22 mean 18.43  mu_block 0.271  mu_tool 0.0719  solref_t 0.00602  impratio 8.39
+gen  14: best 12.11 mean 16.86  mu_block 0.352  mu_tool 0.0596  solref_t 0.0108  impratio 10
+gen  15: best 11.02 mean 14.26  mu_block 0.405  mu_tool 0.0505  solref_t 0.00876  impratio 8.48
+gen  16: best 11.04 mean 12.92  mu_block 0.377  mu_tool 0.101  solref_t 0.0111  impratio 6.83
+gen  17: best 9.65 mean 12.64  mu_block 0.355  mu_tool 0.114  solref_t 0.012  impratio 24
+gen  18: best 9.76 mean 12.20  mu_block 0.415  mu_tool 0.0505  solref_t 0.0129  impratio 8.88
+gen  19: best 9.84 mean 12.37  mu_block 0.366  mu_tool 0.0815  solref_t 0.0129  impratio 11.2
+gen  20: best 9.22 mean 11.76  mu_block 0.372  mu_tool 0.0627  solref_t 0.0103  impratio 9.77
+gen  21: best 9.00 mean 12.08  mu_block 0.338  mu_tool 0.054  solref_t 0.0128  impratio 7.51
+gen  22: best 9.33 mean 12.95  mu_block 0.331  mu_tool 0.0503  solref_t 0.00956  impratio 8.96
+gen  23: best 10.41 mean 12.48  mu_block 0.352  mu_tool 0.0773  solref_t 0.0107  impratio 5.99
+gen  24: best 10.42 mean 14.96  mu_block 0.41  mu_tool 0.313  solref_t 0.0113  impratio 21
+gen  25: best 10.38 mean 13.78  mu_block 0.416  mu_tool 0.114  solref_t 0.0086  impratio 17.4
+gen  26: best 10.09 mean 13.65  mu_block 0.408  mu_tool 0.0763  solref_t 0.00864  impratio 8.92
+gen  27: best 10.23 mean 13.38  mu_block 0.33  mu_tool 0.054  solref_t 0.00968  impratio 10
+gen  28: best 9.95 mean 12.08  mu_block 0.364  mu_tool 0.0514  solref_t 0.0112  impratio 16.8
+gen  29: best 9.77 mean 13.03  mu_block 0.357  mu_tool 0.0677  solref_t 0.0125  impratio 16.2
+gen  30: best 10.51 mean 13.40  mu_block 0.325  mu_tool 0.0636  solref_t 0.0143  impratio 21.1
+gen  31: best 9.85 mean 13.92  mu_block 0.38  mu_tool 0.0513  solref_t 0.00991  impratio 13.9
+gen  32: best 9.45 mean 13.40  mu_block 0.318  mu_tool 0.0515  solref_t 0.00976  impratio 9
+gen  33: best 10.24 mean 12.65  mu_block 0.372  mu_tool 0.05  solref_t 0.0101  impratio 18.4
+gen  34: best 10.41 mean 13.53  mu_block 0.352  mu_tool 0.0765  solref_t 0.0111  impratio 8.24
+gen  35: best 10.06 mean 14.25  mu_block 0.385  mu_tool 0.215  solref_t 0.0068  impratio 12.5
+gen  36: best 8.76 mean 12.30  mu_block 0.365  mu_tool 0.0818  solref_t 0.00949  impratio 16.1
+gen  37: best 8.92 mean 11.77  mu_block 0.338  mu_tool 0.129  solref_t 0.00946  impratio 19.2
+gen  38: best 8.94 mean 11.70  mu_block 0.381  mu_tool 0.062  solref_t 0.00721  impratio 15.1
+gen  39: best 8.91 mean 11.59  mu_block 0.433  mu_tool 0.0508  solref_t 0.00905  impratio 17.1
+gen  40: best 9.43 mean 12.70  mu_block 0.4  mu_tool 0.132  solref_t 0.0114  impratio 23.1
+train, fitted: 53 runs, force error rms 1.03 N (mean real force 4.62 N), displacement rms 1.80 mm
+validation, fitted: 16 runs, force error rms 3.45 N (mean real force 4.06 N), displacement rms 2.30 mm
+train, start parameters: 53 runs, force error rms 3.34 N (mean real force 4.62 N), displacement rms 1.89 mm
+validation, start parameters: 16 runs, force error rms 3.27 N (mean real force 4.06 N), displacement rms 1.71 mm
+best parameters: {"mu_block": 0.36488657088254284, "mu_tool": 0.08176641710027738, "solref_t": 0.009493335521280054, "impratio": 16.1188804952194}

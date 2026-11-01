@@ -1,0 +1,54 @@
+[15:37:42] start: state state_128.json, layers [7, 6, 5, 3], up to 480 minutes
+[15:38:07] the tool stands in its socket
+[15:38:07] layer 7: twist -15.2 deg, side order [0, 2] by torque
+[15:38:07] layer 7 slot 1: marker 45 (block 22), 10 mm
+[15:41:05]   contact force 1.05 N; new state state_129.json
+[15:41:05] layer 7 slot 0: marker 43 (block 21), 10 mm
+[15:42:51] cycle failed:
+anka/21_calibrate.py", line 459, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 334, in sequence
+    self.experiment(marker, push_mm, speed)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 274, in experiment
+    self.arm.run([], "approach line", tower=True, force_limit=None, traj=Trajectory(spl_b(s_in), [0, len(s_in) - 1]), validate=False)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: approach line: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+no complete run was produced (see the output above)
+
+[15:42:51] putting the tool back
+[15:43:42]   (no output)
+[15:43:42] the tool is back; trying this block once more
+[15:46:44]   contact force 12.25 N; new state state_130.json
+[15:46:44] re-scan -> scan-data-71 (about 5-25 minutes)
+[15:50:33] tower check: twist -10.3 deg, yaw 130.6 deg, worst tilt 2.3 deg, worst unpushed move 10.2 mm, blocks 54
+[15:50:33] layer 7 slot 2: marker 47 (block 23), 15 mm
+[15:54:00]   contact force 9.38 N; new state state_132.json
+[15:54:00] re-scan -> scan-data-72 (about 5-25 minutes)
+[15:57:45] tower check: twist -17.2 deg, yaw 124.4 deg, worst tilt 2.3 deg, worst unpushed move 12.6 mm, blocks 54
+[15:57:45] layer 6: twist -17.2 deg, side order [2, 0] by torque
+[15:57:45] layer 6 slot 1: marker 39 (block 19), 10 mm
+[15:59:08] cycle failed:
+enerator_acceleration_discontinuity"]
+control_command_success_rate: 1
+ Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 465, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 459, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 334, in sequence
+    self.experiment(marker, push_mm, speed)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 318, in experiment
+    raise RuntimeError(status)
+RuntimeError: aborted: push: ControlException: Motion finished commanded, but the robot is still moving! ["joint_motion_generator_acceleration_discontinuity"]
+control_command_success_rate: 1
+
+no complete run was produced (see the output above)
+
+[15:59:08] the push of marker 39 was stopped by the force limit (block too heavy for a 17 N push): backing the rod out
+[15:59:16]   the robot is not on the planned stroke line (closest 0.0216 rad): not moving
+[15:59:16] the tool could not be put back:
+the robot is not on the planned stroke line (closest 0.0216 rad): not moving
+
+stopping

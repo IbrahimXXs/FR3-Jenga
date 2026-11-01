@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 273, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 267, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 222, in sequence
+    self.experiment(marker, push_mm, speed)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 207, in experiment
+    raise RuntimeError(status)
+RuntimeError: aborted: timed out waiting for the robot process
+ERROR conda.cli.main_run:execute(149): `conda run python franka/21_calibrate.py --ip 172.16.0.2 --state results/scan-data-3/reconstruction/tower_state.json --experiments 93:20:4,69:20:4` failed. (See above for error)
+live grasp: cube [296.2, 378.5, 224.4] mm; stored plan differs by 0.112 rad
+[20261027-125119] marker 93: stroke 50 mm, hand roll 180 deg
+   aborted: timed out waiting for the robot process

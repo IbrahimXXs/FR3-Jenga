@@ -1,0 +1,47 @@
+[16:03:23] start: state state_133.json, layers [6, 5, 3], up to 480 minutes
+[16:03:44] the tool stands in its socket
+[16:03:58] re-scan -> scan-data-72 (about 5-25 minutes)
+[16:06:21] scan failed:
+0.00000 rad)
+view 20/24 captured (8 frames, q drift 0.00002 rad)
+view 21/24 captured (8 frames, q drift 0.00002 rad)
+view 22/24 captured (8 frames, q drift 0.00002 rad)
+view 23/24 captured (8 frames, q drift 0.00000 rad)
+
+23/24 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-72
+cuments/FR3-Jenga/franka/14_capture_scan.py", line 100, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: view 23 -> view 24: ControlException: Motion finished commanded, but the robot is still moving! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+control_command_success_rate: 1
+
+[16:06:39] re-scan -> scan-data-72 (about 5-25 minutes), attempt 2
+[16:10:25] tower check: twist -17.6 deg, yaw 124.3 deg, worst tilt 2.3 deg, worst unpushed move 0.0 mm, blocks 54
+[16:10:25] layer 6: twist -17.6 deg, side order [2, 0] by torque
+[16:10:25] layer 6 slot 2: marker 37 (block 18), 10 mm
+[16:11:19] cycle failed:
+plan differs by 0.109 rad
+handle turned 0.1 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+ Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 531, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 525, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 371, in sequence
+    self.experiment(marker, push_mm, speed)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 303, in experiment
+    raise RuntimeError(f"marker {marker}: no collision-free straight stroke")
+RuntimeError: marker 37: no collision-free straight stroke
+
+no complete run was produced (see the output above)
+
+[16:11:19] putting the tool back
+[16:11:43]   (no output)
+[16:11:43] marker 37 cannot be pushed in a straight line in this tower: skipping that block
+[16:11:43] layer 6 slot 0: marker 41 (block 20), 10 mm
+[16:13:49]   contact force 12.28 N; new state state_135.json
+[16:13:49] re-scan -> scan-data-73 (about 5-25 minutes)
+[16:17:32] tower check: twist -21.0 deg, yaw 121.2 deg, worst tilt 2.3 deg, worst unpushed move 8.1 mm, blocks 54
+[16:17:32] STOP: the tower body is twisted -21.0 deg against its base (limit 18.0)

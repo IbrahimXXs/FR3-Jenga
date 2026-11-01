@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 268, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 262, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 215, in sequence
+    self.look(marker)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 91, in look
+    raise RuntimeError(f"marker {marker} was not seen")
+RuntimeError: marker 93 was not seen
+ERROR conda.cli.main_run:execute(149): `conda run python franka/21_calibrate.py --ip 172.16.0.2 --state results/scan-data-3/reconstruction/tower_state.json --experiments 93:20:4,69:20:4` failed. (See above for error)

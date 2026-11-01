@@ -1,0 +1,28 @@
+[14:31:13] start: state state_120.json, layers [9, 8, 7, 6, 5, 3], up to 480 minutes
+[14:31:19] re-scan -> scan-data-61 (about 5-25 minutes)
+[14:35:03] tower check: twist -13.8 deg, yaw 127.1 deg, worst tilt 2.5 deg, worst unpushed move 0.0 mm, blocks 54
+[14:35:03] layer 9: twist -13.8 deg, side order [0, 2] by torque
+[14:35:03] layer 9 slot 2: marker 59 (block 29), 15 mm
+[14:35:37] cycle failed:
+.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 331, in sequence
+    self.step2_tool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 659, in step2_tool
+    found = self.locate(200, TOOL_MARKER_MM, self.T_fc_raw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 313, in locate
+    color, depth = self.cam.read_rgbd()
+                   ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+no complete run was produced (see the output above)
+
+[14:35:37] putting the tool back
+[14:35:39]   (no output)
+[14:35:39] the tool could not be put back:
+No RealSense camera found. Check the USB-C cable (use a USB 3 port and cable), then run
+  rs-enumerate-devices -s     and     lsusb | grep -i 8086
+
+stopping

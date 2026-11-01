@@ -1,0 +1,30 @@
+[15:22:41] start: state state_123.json, layers [8, 7, 6, 5, 3], up to 480 minutes
+[15:22:55] the tool stands in its socket
+[15:22:55] layer 8: twist -14.0 deg, side order [2, 0] by torque
+[15:22:55] layer 8 slot 1: marker 51 (block 25), 10 mm
+[15:24:44]   contact force 0.57 N; new state state_124.json
+[15:24:44] layer 8 slot 2: marker 49 (block 24), 10 mm
+[15:26:39]   contact force 10.55 N; new state state_125.json
+[15:26:39] re-scan -> scan-data-68 (about 5-25 minutes)
+[15:27:27] scan failed:
+rift 0.00001 rad)
+view 2/24 captured (8 frames, q drift 0.00002 rad)
+view 3/24 captured (8 frames, q drift 0.00002 rad)
+view 4/24 captured (8 frames, q drift 0.00002 rad)
+view 5/24 captured (8 frames, q drift 0.00002 rad)
+
+5/24 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-68
+main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 100, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: view 5 -> view 6: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+[15:27:46] re-scan -> scan-data-68 (about 5-25 minutes), attempt 2
+[15:31:30] tower check: twist -10.3 deg, yaw 129.7 deg, worst tilt 2.2 deg, worst unpushed move 7.0 mm, blocks 54
+[15:31:30] layer 8 slot 0: marker 53 (block 26), 15 mm
+[15:33:31]   contact force 11.02 N; new state state_127.json
+[15:33:31] re-scan -> scan-data-69 (about 5-25 minutes)
+[15:37:15] tower check: twist -15.2 deg, yaw 125.8 deg, worst tilt 2.3 deg, worst unpushed move 9.7 mm, blocks 54
+[15:37:15] STOP: the tower body is twisted -15.2 deg against its base (limit 14.0)

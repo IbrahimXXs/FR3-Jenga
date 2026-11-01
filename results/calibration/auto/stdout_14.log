@@ -1,0 +1,114 @@
+[12:26:16] start: state state_085.json, layers [16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 3], up to 480 minutes
+[12:26:41] the tool stands in its socket
+[12:26:54] re-scan -> scan-data-37 (about 5-25 minutes)
+[12:30:31] tower check: twist -6.2 deg, yaw 130.1 deg, worst tilt 2.6 deg, worst unpushed move 0.0 mm, blocks 54
+[12:30:31] layer 16: twist -6.2 deg, side order [2, 0] by torque
+[12:30:31] layer 16 slot 1: marker 99 (block 49), 10 mm
+[12:32:34]   contact force 1.36 N; new state state_087.json
+[12:32:34] layer 16 slot 2: marker 97 (block 48), 10 mm
+[12:34:34]   contact force 1.10 N; new state state_088.json
+[12:34:34] layer 16 slot 0: marker 101 (block 50), 10 mm
+[12:36:32]   contact force 0.42 N; new state state_089.json
+[12:36:32] re-scan -> scan-data-38 (about 5-25 minutes)
+[12:40:07] tower check: twist -6.0 deg, yaw 130.1 deg, worst tilt 2.4 deg, worst unpushed move 7.7 mm, blocks 54
+[12:40:07] layer 15: twist -6.0 deg, side order [0, 2] by torque
+[12:40:07] layer 15 slot 1: marker 93 (block 46), 10 mm
+[12:43:05]   contact force 4.72 N; new state state_091.json
+[12:43:05] layer 15 slot 0: marker 91 (block 45), 15 mm
+[12:46:21]   contact force 0.54 N; new state state_092.json
+[12:46:21] layer 15 slot 2: marker 95 (block 47), 15 mm
+[12:49:37]   contact force 0.93 N; new state state_093.json
+[12:49:37] re-scan -> scan-data-39 (about 5-25 minutes)
+[12:53:19] tower check: twist -6.0 deg, yaw 130.1 deg, worst tilt 2.5 deg, worst unpushed move 5.5 mm, blocks 54
+[12:53:19] layer 14: twist -6.0 deg, side order [2, 0] by torque
+[12:53:19] layer 14 slot 1: marker 87 (block 43), 10 mm
+[12:55:22]   contact force 4.33 N; new state state_095.json
+[12:55:22] layer 14 slot 2: marker 85 (block 42), 15 mm
+[12:57:24]   contact force 0.43 N; new state state_096.json
+[12:57:24] layer 14 slot 0: marker 89 (block 44), 15 mm
+[12:59:28]   contact force 2.99 N; new state state_097.json
+[12:59:28] re-scan -> scan-data-40 (about 5-25 minutes)
+[13:03:14] tower check: twist -12.6 deg, yaw 129.1 deg, worst tilt 2.5 deg, worst unpushed move 13.1 mm, blocks 54
+[13:03:14] layer 13: twist -12.6 deg, side order [0, 2] by torque
+[13:03:14] layer 13 slot 1: marker 81 (block 40), 10 mm
+[13:06:17]   contact force 7.58 N; new state state_099.json
+[13:06:17] re-scan -> scan-data-41 (about 5-25 minutes)
+[13:09:58] tower check: twist -12.9 deg, yaw 129.0 deg, worst tilt 2.5 deg, worst unpushed move 4.3 mm, blocks 54
+[13:09:58] layer 13 slot 0: marker 79 (block 39), 15 mm
+[13:13:01]   contact force 3.89 N; new state state_101.json
+[13:13:01] layer 13 slot 2: marker 83 (block 41), 15 mm
+[13:16:11]   contact force 0.94 N; new state state_102.json
+[13:16:11] layer 12: twist -12.9 deg, side order [2, 0] by torque
+[13:16:11] layer 12 slot 1: marker 75 (block 37), 10 mm
+[13:16:19] cycle failed:
+^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 72, in __init__
+    super().__init__(args)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 221, in __init__
+    self.cam = LiveCamera()
+               ^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 72, in __init__
+    self.cam = D405(depth=True, fps=15)  # half the USB load of 30 fps; the views are static
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 34, in __init__
+    profile = self._start()
+              ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 58, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000
+
+no complete run was produced (see the output above)
+
+[13:16:19] putting the tool back
+[13:16:26]   the fingers are open (65 mm): the hand holds no tool, nothing to put back
+[13:16:26] the tool is back; trying this block once more
+[13:18:22]   contact force 8.64 N; new state state_103.json
+[13:18:22] re-scan -> scan-data-42 (about 5-25 minutes)
+[13:22:07] tower check: twist -10.3 deg, yaw 130.0 deg, worst tilt 2.5 deg, worst unpushed move 9.5 mm, blocks 54
+[13:22:07] layer 12 slot 2: marker 73 (block 36), 15 mm
+[13:24:11]   contact force 0.35 N; new state state_105.json
+[13:24:11] layer 12 slot 0: marker 77 (block 38), 15 mm
+[13:26:10]   contact force 3.31 N; new state state_106.json
+[13:26:10] layer 11: twist -10.3 deg, side order [0, 2] by torque
+[13:26:10] layer 11 slot 1: marker 69 (block 34), 10 mm
+[13:29:14]   contact force 10.67 N; new state state_107.json
+[13:29:14] re-scan -> scan-data-43 (about 5-25 minutes)
+[13:30:03] scan failed:
+rift 0.00002 rad)
+view 2/24 captured (8 frames, q drift 0.00001 rad)
+view 3/24 captured (8 frames, q drift 0.00002 rad)
+view 4/24 captured (8 frames, q drift 0.00000 rad)
+view 5/24 captured (8 frames, q drift 0.00002 rad)
+
+5/24 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-43
+main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 100, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: view 5 -> view 6: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+[13:30:22] re-scan -> scan-data-43 (about 5-25 minutes), attempt 2
+[13:31:01] scan failed:
+ts, about 2.5 min
+view 1/24 captured (8 frames, q drift 0.00001 rad)
+view 2/24 captured (8 frames, q drift 0.00001 rad)
+view 3/24 captured (8 frames, q drift 0.00002 rad)
+view 4/24 captured (8 frames, q drift 0.00002 rad)
+
+4/24 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-43
+main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 100, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: view 4 -> view 5: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+[13:31:09] could not move back above the tool socket:
+np.array(cal.pick["q_pre"]), "to above the tool socket", seed=8), "go above the tool socket")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 129, in plan
+    raise RuntimeError(f"{title}: no collision-free path")
+RuntimeError: to above the tool socket: no collision-free path
+
+[13:31:09] no usable scan: stopping

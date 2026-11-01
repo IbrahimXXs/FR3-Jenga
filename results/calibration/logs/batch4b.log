@@ -1,0 +1,7 @@
+live grasp: cube [298.4, 375.8, 224.4] mm; stored plan differs by 0.108 rad
+[20261027-130957] marker 55: stroke 50 mm, hand roll 90 deg
+  done: peak force deviation 5.4 N, tracking 0.0007 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261027-130957-m55
+[20261027-131100] marker 56: stroke 50 mm, hand roll 90 deg
+  done: peak force deviation 14.6 N, tracking 0.0019 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261027-131100-m56
+[20261027-131125] marker 58: stroke 50 mm, hand roll 90 deg
+  done: peak force deviation 3.7 N, tracking 0.0006 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261027-131125-m58

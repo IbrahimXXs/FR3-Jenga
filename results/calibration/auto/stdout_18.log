@@ -1,0 +1,44 @@
+[14:43:45] start: state state_122.json, layers [8, 7, 6, 5, 3], up to 480 minutes
+[14:44:03] the tool stands in its socket
+[14:44:13] re-scan -> scan-data-64 (about 5-25 minutes)
+[14:45:10] scan failed:
+rift 0.00002 rad)
+view 2/24 captured (8 frames, q drift 0.00001 rad)
+view 3/24 captured (8 frames, q drift 0.00002 rad)
+view 4/24 captured (8 frames, q drift 0.00002 rad)
+view 5/24 captured (8 frames, q drift 0.00002 rad)
+
+5/24 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-64
+main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 100, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: view 5 -> view 6: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+[14:45:21] re-scan -> scan-data-64 (about 5-25 minutes), attempt 2
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/scripts/calibration_auto.py", line 287, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/scripts/calibration_auto.py", line 177, in main
+    scan_state = rescan(tag, state)
+                 ^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/scripts/calibration_auto.py", line 93, in rescan
+    r = sh([sys.executable, "franka/14_capture_scan.py", "--ip", "172.16.0.2", "-y", "--output", out], timeout=3600)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/scripts/calibration_auto.py", line 36, in sh
+    return subprocess.run([str(c) for c in cmd], cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/subprocess.py", line 1209, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/subprocess.py", line 2115, in _communicate
+    ready = selector.select(timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/selectors.py", line 415, in select
+    fd_event_list = self._selector.poll(timeout)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

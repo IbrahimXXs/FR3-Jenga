@@ -1,0 +1,37 @@
+[14:39:12] start: state state_121.json, layers [9, 8, 7, 6, 5, 3], up to 480 minutes
+[14:39:25] the tool stands in its socket
+[14:39:25] layer 9: twist -13.8 deg, side order [0, 2] by torque
+[14:39:25] layer 9 slot 2: marker 59 (block 29), 15 mm
+[14:42:43]   contact force 1.37 N; new state state_122.json
+[14:42:43] layer 8: twist -13.8 deg, side order [2, 0] by torque
+[14:42:43] layer 8 slot 1: marker 51 (block 25), 10 mm
+[14:42:56] cycle failed:
+^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 72, in __init__
+    super().__init__(args)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 221, in __init__
+    self.cam = LiveCamera()
+               ^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 72, in __init__
+    self.cam = D405(depth=True, fps=15)  # half the USB load of 30 fps; the views are static
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 34, in __init__
+    profile = self._start()
+              ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 58, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000
+
+no complete run was produced (see the output above)
+
+[14:42:56] putting the tool back
+[14:43:03]   (no output)
+[14:43:03] the tool could not be put back:
+e/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 34, in __init__
+    profile = self._start()
+              ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 58, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000
+
+stopping

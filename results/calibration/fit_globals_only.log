@@ -1,0 +1,22 @@
+53 training runs, 16 validation runs, layers [], 4 parameters
+start parameters: loss 26.04 (49 s per evaluation of all runs)
+gen   1: best 23.74 mean 37.23  mu_block 0.163  mu_tool 0.399  solref_t 0.00336  impratio 2.14
+gen   2: best 22.20 mean 30.04  mu_block 0.141  mu_tool 0.348  solref_t 0.00432  impratio 5.31
+gen   3: best 22.13 mean 25.87  mu_block 0.123  mu_tool 0.394  solref_t 0.00397  impratio 4.79
+gen   4: best 22.88 mean 25.31  mu_block 0.0966  mu_tool 0.324  solref_t 0.00372  impratio 3.76
+gen   5: best 22.10 mean 24.08  mu_block 0.126  mu_tool 0.366  solref_t 0.00458  impratio 3.12
+gen   6: best 22.19 mean 24.57  mu_block 0.121  mu_tool 0.367  solref_t 0.00391  impratio 2.55
+gen   7: best 22.53 mean 23.28  mu_block 0.148  mu_tool 0.283  solref_t 0.00449  impratio 2.36
+gen   8: best 22.14 mean 22.74  mu_block 0.122  mu_tool 0.375  solref_t 0.00408  impratio 2.84
+gen   9: best 22.23 mean 22.43  mu_block 0.126  mu_tool 0.329  solref_t 0.00397  impratio 2.52
+gen  10: best 22.09 mean 22.28  mu_block 0.125  mu_tool 0.374  solref_t 0.00406  impratio 2.78
+gen  11: best 22.10 mean 22.36  mu_block 0.126  mu_tool 0.378  solref_t 0.00421  impratio 2.96
+gen  12: best 22.06 mean 22.17  mu_block 0.126  mu_tool 0.403  solref_t 0.00434  impratio 3.09
+gen  13: best 22.08 mean 22.16  mu_block 0.133  mu_tool 0.41  solref_t 0.00434  impratio 3.12
+gen  14: best 22.02 mean 22.14  mu_block 0.132  mu_tool 0.356  solref_t 0.00506  impratio 3.55
+gen  15: best 22.01 mean 22.12  mu_block 0.124  mu_tool 0.404  solref_t 0.00434  impratio 3.78
+train, fitted: 53 runs, force error rms 4.09 N (mean real force 4.62 N), displacement rms 1.87 mm
+validation, fitted: 16 runs, force error rms 3.68 N (mean real force 4.06 N), displacement rms 1.54 mm
+train, start parameters: 53 runs, force error rms 3.34 N (mean real force 4.62 N), displacement rms 1.89 mm
+validation, start parameters: 16 runs, force error rms 3.27 N (mean real force 4.06 N), displacement rms 1.71 mm
+best parameters: {"mu_block": 0.12377877492112895, "mu_tool": 0.404103692816964, "solref_t": 0.00433539156523682, "impratio": 3.783844942924114}

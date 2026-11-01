@@ -1,0 +1,26 @@
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python franka/21_calibrate.py --ip 172.16.0.2 --state results/calibration/states/state_001.json --experiments 91:20.0:4.0
+live grasp: cube [297.8, 376.5, 224.7] mm; stored plan differs by 0.109 rad
+handle turned 1.9 deg from the first pick-up (the hand follows it)
+[20261027-132630] marker 91: stroke 50 mm, hand roll 180 deg
+  done: peak force deviation 3.8 N, tracking 0.0007 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261027-132630-m91
+ 
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python scripts/calibration_analyze_run.py /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261027-132630-m91
+rod travel 49.9 mm; bias 2.01 N (sd 0.09); force at the end of the push 2.08 N -> contact 0.06 N
+marker  along-push[mm]  lateral[mm]  vertical[mm]  frame sd[mm]
+   49         -0.23         0.13          0.15       0.52
+   50         -0.13         0.02          0.01       0.79
+   52         -0.00         0.14          0.05       0.57
+   60          0.08         0.04          0.07       0.69
+   63         -0.28        -0.16          0.07       0.53
+   64          0.17         0.16         -0.09       0.52
+   72          0.21        -0.02         -0.07       0.34
+   74          0.15         0.05         -0.02       0.36
+   76         -0.65        -0.22          0.17       0.89
+   93          0.40         0.18          0.13       0.47
+   94         -0.24        -0.04         -0.08       0.64
+   97         -0.09         0.12          0.01       0.99
+  101          0.24         0.09          0.04       0.48
+
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python scripts/calibration_update_state.py /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261027-132630-m91 results/calibration/states/state_002.json
+pushed block 45: contact at 34.6 mm of rod travel, shifted 15.3 mm along the push; 1 other blocks shifted by their markers -> results/calibration/states/state_002.json
+
