@@ -32,7 +32,9 @@ def build_world(base: SurveyConfig, state: dict, boxes, clearance: float, tool_b
     cx, cy = state["tower"]["center_base_xy_m"]
     b = base.scene.robot_base_position
     scene = replace(base.scene, robot_base_position=(-cx, -cy, b[2]), tower_xy=(0.0, 0.0), tower_yaw=math.radians(state["tower"]["yaw_deg"]),
-                    block_dimensions=(base.scene.block_dimensions[0], base.scene.block_dimensions[1], state["tower"]["layer_height_m"]))
+                    block_dimensions=(base.scene.block_dimensions[0], base.scene.block_dimensions[1], state["tower"]["layer_height_m"]),
+                    # blocks that are no longer in the tower (extracted) leave their slot empty in the planning world
+                    absent_blocks=tuple(sorted({f"block_{l:02d}_{k}" for l in range(18) for k in range(3)} - {b["scene_block"] for b in state["blocks"].values()})))
     # keep-out boxes are given in the robot base frame, so re-express them relative to the (moved) base position
     planning = replace(base.planning, clearance=clearance, keep_out=tuple(tuple(map(float, bx)) for bx in (*boxes, *tool_boxes)))
     world = SurveyWorld(replace(base, scene=scene, planning=planning, hand=hand if hand is not None else base.hand), Path(tempfile.mkdtemp()), marker_ids=marker_ids)

@@ -1,0 +1,11 @@
+live grasp: cube [294.0, 375.7, 224.1] mm; stored plan differs by 0.666 rad
+handle turned 38.6 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261110-131020] marker 71: stroke 40 mm after a 100 mm approach line, hand roll 90 deg
+  done: peak force deviation 6.6 N, tracking 0.0009 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261110-131020-m71
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261110-131020-m71; holding the tool and waiting for the decision
+decision: EXTRACT
+[20261110-131158] marker 71: stroke 188 mm after a 100 mm approach line, hand roll 90 deg
+  extraction: 188 mm stroke, 4 mm/s until 106 mm, then faster and faster up to 100 mm/s; 28 s, peak joint speed 0.11 of the limit, peak joint acceleration 1.92 rad/s^2
+  done: peak force deviation 8.6 N, tracking 0.0019 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261110-131158-m71
+EXTRACTION DONE

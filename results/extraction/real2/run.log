@@ -1,0 +1,3 @@
+[11:46:07] start: REAL ROBOT, state state_136.json, 54 blocks, session real2, reachable markers 30
+[11:46:38] tool check: marker 200 is [-5.1, 2.0, 0.5] mm from the saved placement: TOOL IN SOCKET
+[11:48:51] first scan: ['no usable scan']

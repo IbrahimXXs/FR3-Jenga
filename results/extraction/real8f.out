@@ -1,0 +1,29 @@
+[13:24:22] start: REAL ROBOT, state state_143.json, 51 blocks, session real8, reachable markers 33
+[13:24:22] reusing the forecast of 29 candidates from /tmp/claude-1003/-home-yuhaowang-Documents-FR3-Jenga/d606b578-d350-43f2-97dc-5032660f3cc5/scratchpad/real8_log_copy3.jsonl (same scan, same belief); imagining 0 more
+[13:24:22] round 4: 29 candidates imagined in 0 s; best five:
+[13:24:22]    marker  83 block 41 layer 13 slot 2: risk   18.9  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  18.9  peak   5.3 N
+[13:24:22]    marker  33 block 16 layer  5 slot 1: risk   22.8  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  22.8  peak  10.4 N
+[13:24:22]    marker  95 block 47 layer 15 slot 2: risk   28.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  28.2  peak   2.6 N
+[13:24:22]    marker  45 block 22 layer  7 slot 1: risk   30.1  P(collapse) 0.00  P(force>14 N) 0.25  P(not out) 0.00  disturbance  22.6  peak  12.8 N
+[13:24:22]    marker  85 block 42 layer 14 slot 2: risk   39.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  39.2  peak   3.0 N
+[13:24:22] chosen: marker 83 (block 41, layer 13, slot 2)
+[13:26:36] probe 10 mm: observed force 2.34 N, forecast 1.31 +- 0.70 N; best particle residual 0.9, median 3.9
+[13:26:36]   belief updated: effective sample size 12.9 of 16
+[13:26:53]   after the update: marker  83 block 41 layer 13 slot 2: risk   17.9  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  17.9  peak   5.8 N
+[13:26:53] extracting marker 83 (slow, then three times faster after half way)
+[13:27:13] extraction failed:
+e/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 600, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 592, in main
+    cal.probe_then_extract(int(marker), float(probe_mm), float(speed), Path(args.decision_dir))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 427, in probe_then_extract
+    self.experiment(marker, 0.0, speed, extract=True)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 380, in experiment
+    raise RuntimeError(status)
+RuntimeError: aborted: push: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity", "communication_constraints_violation"]
+
+[13:27:21]   retreat along the log: backing out along the logged path: 43.7 mm of hand travel, 137 samples, robot 0.0001 rad from the last one
+[13:27:25]   (no output)
+the tool could not be put back: stopping
+ntimeError: to above the socket: no collision-free path (start in collision with ['keep_out_151 / fh_tool_rod', 'keep_out_152 / fh_tool_rod', 'keep_out_153 / fh_tool_rod', 'keep_out_154 / fh_tool_rod'], goal in collision with []); start q [0.3572, -0.651, -1.4923, -2.6911, -2.0275, 4.2221, -1.6933]
+

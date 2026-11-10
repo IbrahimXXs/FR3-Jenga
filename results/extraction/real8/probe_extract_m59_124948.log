@@ -1,0 +1,25 @@
+live grasp: cube [288.9, 377.5, 224.1] mm; stored plan differs by 0.475 rad
+handle turned 26.7 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261110-125034] marker 59: stroke 40 mm after a 100 mm approach line, hand roll 90 deg
+  done: peak force deviation 3.9 N, tracking 0.0006 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261110-125034-m59
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261110-125034-m59; holding the tool and waiting for the decision
+decision: EXTRACT
+[20261110-125236] marker 59: stroke 188 mm after a 100 mm approach line, hand roll 90 deg
+  extraction: 188 mm stroke, 4 mm/s until 106 mm, then faster and faster up to 50 mm/s; 30 s, peak joint speed 0.08 of the limit, peak joint acceleration 1.39 rad/s^2
+  done: peak force deviation 10.4 N, tracking 0.0012 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261110-125236-m59
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 600, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 592, in main
+    cal.probe_then_extract(int(marker), float(probe_mm), float(speed), Path(args.decision_dir))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 428, in probe_then_extract
+    self.step4_return()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 866, in step4_return
+    self.run([self.arm.q, qs[0]], "align above the socket", speed=0.05, validate=False)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 514, in run
+    return self.arm.run(path, label_text, tower=tower, on_tick=self.on_tick, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: align above the socket: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["cartesian_reflex"]

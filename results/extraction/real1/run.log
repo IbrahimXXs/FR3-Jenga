@@ -1,0 +1,5 @@
+[11:40:55] start: REAL ROBOT, state state_136.json, 54 blocks, session real1, reachable markers 30
+[11:40:59] tool check: (no output)
+[11:40:59] the tool is not in its socket: stopping
+l: no collision-free path (start in collision with ['keep_out_155 / fr3_camera_housing', 'keep_out_155 / fr3_link6_collision', 'keep_out_155 / fr3_link7_collision', 'keep_out_156 / fr3_camera_housing'], goal in collision with []); start q [-0.0944, -0.8097, 0.0535, -2.4332, -0.0018, 1.5957, 0.7219]
+

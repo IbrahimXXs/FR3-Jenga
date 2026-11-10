@@ -1,0 +1,30 @@
+[13:29:50] start: REAL ROBOT, state state_143.json, 51 blocks, session real8, reachable markers 33
+[13:30:14] tool check: marker 200 is [-2.8, -0.6, 0.2] mm from the saved placement: TOOL IN SOCKET
+[13:30:14] re-scan -> scan-data-521 (about 5-25 minutes)
+[13:33:47] tower check: twist -12.3 deg, yaw 127.3 deg, worst tilt 2.7 deg, worst unpushed move 0.0 mm, blocks 51
+[13:36:52] round 4: 29 candidates imagined in 184 s; best five:
+[13:36:52]    marker  83 block 41 layer 13 slot 2: risk   17.7  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  17.7  peak   6.3 N
+[13:36:52]    marker  45 block 22 layer  7 slot 1: risk   24.4  P(collapse) 0.00  P(force>14 N) 0.14  P(not out) 0.14  disturbance  14.6  peak  13.1 N
+[13:36:52]    marker  33 block 16 layer  5 slot 1: risk   30.6  P(collapse) 0.00  P(force>14 N) 0.40  P(not out) 0.00  disturbance  18.4  peak  13.0 N
+[13:36:52]    marker  95 block 47 layer 15 slot 2: risk   32.4  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  32.4  peak   3.0 N
+[13:36:52]    marker  55 block 27 layer  9 slot 0: risk   46.4  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.40  disturbance  30.2  peak  10.7 N
+[13:36:52] chosen: marker 83 (block 41, layer 13, slot 2)
+[13:37:15] probe failed:
+xtract
+    self.step2_tool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 659, in step2_tool
+    found = self.locate(200, TOOL_MARKER_MM, self.T_fc_raw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 313, in locate
+    color, depth = self.cam.read_rgbd()
+                   ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+[13:37:34]   camera delivered no first frame; starting the pipeline again (2/5)
+the tool could not be put back: stopping
+camera delivered no first frame; starting the pipeline again (1/5)
+camera delivered no first frame; starting the pipeline again (2/5)
+RealSense D405 does not offer 1280x720 colour; see rs-enumerate-devices -c
+

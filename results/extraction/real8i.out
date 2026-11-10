@@ -1,0 +1,23 @@
+[13:53:04] start: REAL ROBOT, state state_145.json, 51 blocks, session real8, reachable markers 33
+[13:53:04] reusing the forecast of 29 candidates from /tmp/claude-1003/-home-yuhaowang-Documents-FR3-Jenga/d606b578-d350-43f2-97dc-5032660f3cc5/scratchpad/real8_log_copy4.jsonl (same scan, same belief); imagining 0 more
+[13:53:04] round 4: 29 candidates imagined in 0 s; best five:
+[13:53:04]    marker  83 block 41 layer 13 slot 2: risk   17.7  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  17.7  peak   6.3 N
+[13:53:04]    marker  45 block 22 layer  7 slot 1: risk   24.4  P(collapse) 0.00  P(force>14 N) 0.14  P(not out) 0.14  disturbance  14.6  peak  13.1 N
+[13:53:04]    marker  33 block 16 layer  5 slot 1: risk   30.6  P(collapse) 0.00  P(force>14 N) 0.40  P(not out) 0.00  disturbance  18.4  peak  13.0 N
+[13:53:04]    marker  95 block 47 layer 15 slot 2: risk   32.4  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  32.4  peak   3.0 N
+[13:53:04]    marker  55 block 27 layer  9 slot 0: risk   46.4  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.40  disturbance  30.2  peak  10.7 N
+[13:53:04] chosen: marker 83 (block 41, layer 13, slot 2)
+[13:53:54] probe failed:
+owang/Documents/FR3-Jenga/franka/21_calibrate.py", line 600, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 592, in main
+    cal.probe_then_extract(int(marker), float(probe_mm), float(speed), Path(args.decision_dir))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 412, in probe_then_extract
+    run = self.experiment(marker, probe_mm, speed)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 314, in experiment
+    raise RuntimeError(f"marker {marker}: no collision-free straight stroke")
+RuntimeError: marker 83: no collision-free straight stroke
+
+[13:53:59]   retreat: no straight retreat found from the real pose: not moving
+[13:54:21]   (no output)

@@ -18,6 +18,12 @@ class D405:
 
         self.rs = rs
         devices = list(rs.context().query_devices())
+        for _ in range(15):  # just after a USB re-enumeration (hub dropout, re-plug) the camera can be missing for a few seconds
+            if devices:
+                break
+            print("no RealSense camera on the bus yet; waiting", flush=True)
+            time.sleep(2.0)
+            devices = list(rs.context().query_devices())
         if not devices:
             sys.exit("No RealSense camera found. Check the USB-C cable (use a USB 3 port and cable), then run\n"
                      "  rs-enumerate-devices -s     and     lsusb | grep -i 8086")
@@ -61,12 +67,13 @@ class D405:
                     # The first start after the camera re-enumerates (cable re-plugged or a dropout) can deliver no frame at all; starting the
                     # pipeline again works (2026-10-29, three times). Only this start-up case is retried, and with a plain pipeline stop/start,
                     # never a hardware reset: a stream that stalls while running still raises (see read()).
-                    if getattr(self, "_start_attempts", 0) >= 2:
+                    # 2026-11-10: after a hub re-enumeration the frames only came after about 30 s, so wait longer each time (2+4+8+8+8 s)
+                    if getattr(self, "_start_attempts", 0) >= 5:
                         raise
                     self._start_attempts = getattr(self, "_start_attempts", 0) + 1
-                    print(f"camera delivered no first frame; starting the pipeline again ({self._start_attempts}/2)", flush=True)
+                    print(f"camera delivered no first frame; starting the pipeline again ({self._start_attempts}/5)", flush=True)
                     self.pipeline.stop()
-                    time.sleep(2.0)
+                    time.sleep(min(2.0 * 2 ** (self._start_attempts - 1), 8.0))
                     return self._start()
             return profile
         sys.exit(f"{self.name} does not offer {self.size[0]}x{self.size[1]} colour; see rs-enumerate-devices -c")

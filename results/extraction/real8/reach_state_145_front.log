@@ -1,0 +1,43 @@
+marker  19 layer  3 slot 0 normal (-0.77,-0.64): pushable
+marker  21 layer  3 slot 1 normal (-0.77,-0.63): pushable
+marker  23 layer  3 slot 2 normal (-0.78,-0.63): pushable
+marker  25 layer  4 slot 2 normal (-0.62,+0.78): no stroke
+marker  27 layer  4 slot 1 normal (-0.61,+0.79): no stroke
+marker  29 layer  4 slot 0 normal (-0.61,+0.79): no stroke
+marker  31 layer  5 slot 0 normal (-0.75,-0.66): pushable
+marker  33 layer  5 slot 1 normal (-0.74,-0.67): pushable
+marker  35 layer  5 slot 2 normal (-0.76,-0.65): pushable
+marker  37 layer  6 slot 2 normal (-0.62,+0.79): no stroke
+marker  39 layer  6 slot 1 normal (-0.61,+0.80): no stroke
+marker  41 layer  6 slot 0 normal (-0.63,+0.78): no stroke
+marker  43 layer  7 slot 0 normal (-0.76,-0.65): pushable
+marker  45 layer  7 slot 1 normal (-0.77,-0.64): pushable
+marker  47 layer  7 slot 2 normal (-0.77,-0.64): pushable
+marker  49 layer  8 slot 2 normal (-0.64,+0.77): no stroke
+marker  51 layer  8 slot 1 normal (-0.64,+0.77): no stroke
+marker  53 layer  8 slot 0 normal (-0.64,+0.77): pushable
+marker  55 layer  9 slot 0 normal (-0.79,-0.61): pushable
+marker  57 layer  9 slot 1 normal (-0.78,-0.62): pushable
+marker  61 layer 10 slot 1 normal (-0.57,+0.82): pushable
+marker  65 layer 10 slot 0 normal (-0.54,+0.84): pushable
+marker  67 layer 11 slot 0 normal (-0.57,-0.82): pushable
+marker  69 layer 11 slot 1 normal (-0.75,-0.66): pushable
+marker  73 layer 12 slot 2 normal (-0.56,+0.83): pushable
+marker  75 layer 12 slot 1 normal (-0.55,+0.83): pushable
+marker  79 layer 13 slot 0 normal (-0.84,-0.54): pushable
+marker  81 layer 13 slot 1 normal (-0.83,-0.56): pushable
+marker  83 layer 13 slot 2 normal (-0.86,-0.51): pushable
+marker  85 layer 14 slot 2 normal (-0.54,+0.84): pushable
+marker  87 layer 14 slot 1 normal (-0.54,+0.84): pushable
+marker  89 layer 14 slot 0 normal (-0.54,+0.84): pushable
+marker  91 layer 15 slot 0 normal (-0.85,-0.53): no stroke
+marker  93 layer 15 slot 1 normal (-0.86,-0.51): no stroke
+marker  95 layer 15 slot 2 normal (-0.86,-0.51): pushable
+marker  97 layer 16 slot 2 normal (-0.54,+0.84): pushable
+marker  99 layer 16 slot 1 normal (-0.52,+0.86): pushable
+marker 101 layer 16 slot 0 normal (-0.52,+0.86): pushable
+pushable: [19, 21, 23, 31, 33, 35, 43, 45, 47, 53, 55, 57, 61, 65, 67, 69, 73, 75, 79, 81, 83, 85, 87, 89, 95, 97, 99, 101]
+
+real	0m12.607s
+user	0m16.513s
+sys	0m1.383s

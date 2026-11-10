@@ -1,0 +1,15 @@
+marker-200 viewpoint: largest joint change from the pose above the socket 0.13 rad (stored viewpoint 0.80 rad); q [0.973, -0.351, -0.147, -2.34, -0.064, 1.977, 0.087]
+live grasp: cube [294.0, 375.7, 224.1] mm; stored plan differs by 0.110 rad
+handle turned 0.4 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261110-163345] marker 55: stroke 222 mm after a 100 mm approach line, hand roll 0 deg
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 638, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 632, in main
+    cal.sequence(parse_experiments(args.experiments) if args.experiments else [(args.extract, 0.0, 4.0)])
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 426, in sequence
+    self.experiment(marker, push_mm, speed, extract=getattr(self.args, "extract", None) == marker)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 370, in experiment
+    raise RuntimeError("the extraction trajectory is too fast for the joints even at 40 % of the snap")
+RuntimeError: the extraction trajectory is too fast for the joints even at 40 % of the snap

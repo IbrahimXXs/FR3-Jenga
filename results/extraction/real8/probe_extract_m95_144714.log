@@ -1,0 +1,21 @@
+marker-200 viewpoint: largest joint change from the pose above the socket 0.13 rad (stored viewpoint 0.80 rad); q [0.973, -0.351, -0.147, -2.34, -0.064, 1.977, 0.087]
+live grasp: cube [294.0, 375.7, 224.1] mm; stored plan differs by 0.107 rad
+handle turned 1.6 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261110-144818] marker 95: stroke 40 mm after a 100 mm approach line, hand roll 180 deg
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 638, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 630, in main
+    cal.probe_then_extract(int(marker), float(probe_mm), float(speed), Path(args.decision_dir))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 442, in probe_then_extract
+    run = self.experiment(marker, probe_mm, speed)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 345, in experiment
+    self.capture(out / "before.npz")
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 312, in capture
+    c, dp = self.cam.read_rgbd()
+            ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)

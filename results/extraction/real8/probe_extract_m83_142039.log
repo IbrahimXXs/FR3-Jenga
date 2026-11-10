@@ -1,0 +1,70 @@
+camera delivered no first frame; starting the pipeline again (1/5)
+camera delivered no first frame; starting the pipeline again (2/5)
+camera delivered no first frame; starting the pipeline again (3/5)
+camera delivered no first frame; starting the pipeline again (4/5)
+camera delivered no first frame; starting the pipeline again (5/5)
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 65, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 65, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 65, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 65, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 65, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 609, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 472, in main
+    cal = Calibrator(args)
+          ^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 81, in __init__
+    super().__init__(args)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 221, in __init__
+    self.cam = LiveCamera()
+               ^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 72, in __init__
+    self.cam = D405(depth=True, fps=15)  # half the USB load of 30 fps; the views are static
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 40, in __init__
+    profile = self._start()
+              ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  [Previous line repeated 2 more times]
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 65, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000

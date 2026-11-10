@@ -108,9 +108,9 @@ def scene_from_state(state: dict, base: SceneConfig, masses: dict[int, float] | 
             if m is not None:
                 entry["mass"] = float(m)
             measured[name] = entry
-    # layers with a missing block: the nominal grid still creates all three slots, so park absent ones far away is not
-    # possible; callers rebuild the tower with all 54 blocks or accept the nominal block in the gap
-    return replace(scene, measured_blocks=measured), names, projection
+    # a slot whose block is not in the state (extracted, or skipped) stays empty
+    absent = tuple(sorted(n for n in nominal if n not in names.values()))
+    return replace(scene, measured_blocks=measured, absent_blocks=absent), names, projection
 
 
 @dataclass
@@ -133,10 +133,11 @@ class PushSpec:
 class PushSim:
     """Dynamic twin of the tower with a kinematically driven rod; ``run`` returns force trace and final block poses."""
 
-    def __init__(self, scene: SceneConfig, spec: PushSpec, *, impratio: float | None = None, freeze_below: int = 0):
+    def __init__(self, scene: SceneConfig, spec: PushSpec, *, impratio: float | None = None, freeze_below: int = 0, keep_dynamic: frozenset = frozenset()):
         self.scene = replace(scene, pusher_radius=spec.rod_radius, **({} if impratio is None else dict(contact_impratio=impratio)))
         self.spec = spec
         self.freeze_below = freeze_below
+        self.keep_dynamic = frozenset(keep_dynamic)  # layers below freeze_below that stay free (a block there sticks out and can be hit)
         self.names: list[str] = []
         self._build()
 
@@ -159,7 +160,7 @@ class PushSim:
             new = " ".join(f"{x:.12g}" for x in np.concatenate([back + shift, front + shift]))
             xml = xml.replace(m.group(0), f'<geom name="pusher_geom" type="cylinder" fromto="{new}"')
         for name in built.block_names:  # layers far below the push are welded to the world: they only carry the load
-            if int(name.split("_")[1]) < self.freeze_below:
+            if int(name.split("_")[1]) < self.freeze_below and int(name.split("_")[1]) not in self.keep_dynamic:
                 xml = re.sub(rf'<freejoint name="{name}_joint"\s*/>', "", xml)
         self.model = mujoco.MjModel.from_xml_string(xml)
         self.data = mujoco.MjData(self.model)

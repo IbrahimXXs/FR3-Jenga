@@ -1,0 +1,37 @@
+[13:46:54] start: REAL ROBOT, state state_145.json, 51 blocks, session real8, reachable markers 33
+[13:46:54] reusing the forecast of 29 candidates from /tmp/claude-1003/-home-yuhaowang-Documents-FR3-Jenga/d606b578-d350-43f2-97dc-5032660f3cc5/scratchpad/real8_log_copy4.jsonl (same scan, same belief); imagining 0 more
+[13:46:54] round 4: 29 candidates imagined in 0 s; best five:
+[13:46:54]    marker  83 block 41 layer 13 slot 2: risk   17.7  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  17.7  peak   6.3 N
+[13:46:54]    marker  45 block 22 layer  7 slot 1: risk   24.4  P(collapse) 0.00  P(force>14 N) 0.14  P(not out) 0.14  disturbance  14.6  peak  13.1 N
+[13:46:54]    marker  33 block 16 layer  5 slot 1: risk   30.6  P(collapse) 0.00  P(force>14 N) 0.40  P(not out) 0.00  disturbance  18.4  peak  13.0 N
+[13:46:54]    marker  95 block 47 layer 15 slot 2: risk   32.4  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  32.4  peak   3.0 N
+[13:46:54]    marker  55 block 27 layer  9 slot 0: risk   46.4  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.40  disturbance  30.2  peak  10.7 N
+[13:46:54] chosen: marker 83 (block 41, layer 13, slot 2)
+[13:48:55] probe failed:
+then_extract
+    run = self.experiment(marker, probe_mm, speed)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 324, in experiment
+    self.capture(out / "before.npz")
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 291, in capture
+    c, dp = self.cam.read_rgbd()
+            ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+[13:49:28]   no RealSense camera on the bus yet; waiting
+the tool could not be put back: stopping
+ing
+no RealSense camera on the bus yet; waiting
+no RealSense camera on the bus yet; waiting
+no RealSense camera on the bus yet; waiting
+no RealSense camera on the bus yet; waiting
+no RealSense camera on the bus yet; waiting
+no RealSense camera on the bus yet; waiting
+no RealSense camera on the bus yet; waiting
+no RealSense camera on the bus yet; waiting
+no RealSense camera on the bus yet; waiting
+No RealSense camera found. Check the USB-C cable (use a USB 3 port and cable), then run
+  rs-enumerate-devices -s     and     lsusb | grep -i 8086
+

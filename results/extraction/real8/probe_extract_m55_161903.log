@@ -1,0 +1,22 @@
+camera delivered no first frame; starting the pipeline again (1/5)
+camera delivered no first frame; starting the pipeline again (2/5)
+camera delivered no first frame; starting the pipeline again (3/5)
+camera delivered no first frame; starting the pipeline again (4/5)
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 638, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 501, in main
+    cal = Calibrator(args)
+          ^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 82, in __init__
+    super().__init__(args)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 221, in __init__
+    self.cam = LiveCamera()
+               ^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 72, in __init__
+    self.cam = D405(depth=True, fps=15)  # half the USB load of 30 fps; the views are static
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 41, in __init__
+    intr = profile.get_stream(rs.stream.color).as_video_stream_profile().get_intrinsics()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: map_device_descriptor Cannot open '/dev/video0 Last Error: No such file or directory

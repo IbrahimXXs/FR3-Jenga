@@ -1,0 +1,26 @@
+[12:41:26] start: REAL ROBOT, state state_139.json, 53 blocks, session real8, reachable markers 30
+[12:44:46] round 2: 28 candidates imagined in 199 s; best five:
+[12:44:46]    marker  51 block 25 layer  8 slot 1: risk   15.9  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  15.9  peak   8.3 N
+[12:44:46]    marker  59 block 29 layer  9 slot 2: risk   16.5  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  16.5  peak   5.3 N
+[12:44:46]    marker  71 block 35 layer 11 slot 2: risk   18.5  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  18.5  peak   4.8 N
+[12:44:46]    marker  73 block 36 layer 12 slot 2: risk   28.9  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.27  disturbance  17.9  peak   3.8 N
+[12:44:46]    marker  55 block 27 layer  9 slot 0: risk   30.5  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  30.5  peak   7.8 N
+[12:44:46] chosen: marker 51 (block 25, layer 8, slot 1)
+[12:44:58] probe failed:
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/scripts/plan_tool_pick.py", line 38, in build_world
+    world = SurveyWorld(replace(base, scene=scene, planning=planning, hand=hand if hand is not None else base.hand), Path(tempfile.mkdtemp()), marker_ids=marker_ids)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/survey.py", line 269, in __init__
+    m.id = marker_ids[(m.block, m.end)]
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+KeyError: ('block_10_1', 'A')
+
+[12:44:59]   (no output)
+the tool could not be put back: stopping
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/survey.py", line 269, in __init__
+    m.id = marker_ids[(m.block, m.end)]
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+KeyError: ('block_10_1', 'A')
+

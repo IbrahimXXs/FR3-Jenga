@@ -81,6 +81,8 @@ class SceneConfig:
     # Per-block measurements override sampled properties. Supported keys:
     # dimensions [L,W,H], mass, position_offset [x,y,z], yaw_offset [radians].
     measured_blocks: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # Blocks that are no longer in the tower (extracted): their slot stays empty, the other blocks keep their nominal layout positions.
+    absent_blocks: tuple[str, ...] = ()
 
     @property
     def num_layers(self) -> int:

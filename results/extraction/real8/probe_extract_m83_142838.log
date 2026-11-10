@@ -1,0 +1,15 @@
+live grasp: cube [294.0, 375.7, 224.1] mm; stored plan differs by 0.107 rad
+handle turned 1.3 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261110-142916] marker 83: stroke 40 mm after a 100 mm approach line, hand roll 270 deg
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 609, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 601, in main
+    cal.probe_then_extract(int(marker), float(probe_mm), float(speed), Path(args.decision_dir))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 413, in probe_then_extract
+    run = self.experiment(marker, probe_mm, speed)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 330, in experiment
+    raise RuntimeError(f"the tool has turned in the hand: rod tip at pixel {tip_px.tolist()}, expected {np.round(ref, 0).tolist()} +- {TIP_PX_TOL:.0f}; not pushing")
+RuntimeError: the tool has turned in the hand: rod tip at pixel [678.0, 504.0], expected [663.0, 503.0] +- 10; not pushing

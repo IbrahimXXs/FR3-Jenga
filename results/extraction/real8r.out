@@ -1,0 +1,28 @@
+[15:06:43] start: REAL ROBOT, state state_148.json, 50 blocks, session real8, reachable markers 27
+[15:07:35] tool check: marker 200 is [-6.4, -2.1, -1.0] mm from the saved placement: TOOL IN SOCKET
+[15:07:35] re-scan -> scan-data-631 (about 5-25 minutes)
+[15:12:33] tower check: twist -13.9 deg, yaw 127.3 deg, worst tilt 2.4 deg, worst unpushed move 0.0 mm, blocks 48
+[15:12:45] reach computed on the first scan: 25 faces admit the full stroke
+[15:15:24] outside the calibrated domain: block 38 (layer 12) turned 39 deg / 85 mm along its axis; block 50 (layer 16) turned 27 deg / 37 mm along its axis; 6 candidates touching them get the collapse cost (blocks [33, 34, 39, 40, 41, 46])
+[15:15:24] round 6: 25 candidates imagined in 159 s; best five:
+[15:15:24]    marker  33 block 16 layer  5 slot 1: risk   33.2  P(collapse) 0.00  P(force>14 N) 0.27  P(not out) 0.00  disturbance  25.2  peak  12.7 N
+[15:15:24]    marker  85 block 42 layer 14 slot 2: risk   42.3  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.24  disturbance  32.6  peak   2.4 N
+[15:15:24]    marker  23 block 11 layer  3 slot 2: risk   64.4  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  24.4  peak   8.7 N
+[15:15:24]    marker  73 block 36 layer 12 slot 2: risk   64.8  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  24.8  peak   4.4 N
+[15:15:24]    marker  55 block 27 layer  9 slot 0: risk   87.2  P(collapse) 0.24  P(force>14 N) 0.00  P(not out) 0.76  disturbance  32.6  peak   9.9 N
+[15:15:24] chosen: marker 33 (block 16, layer 5, slot 1)
+[15:15:52] probe failed:
+xtract
+    self.step2_tool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 659, in step2_tool
+    found = self.locate(200, TOOL_MARKER_MM, self.T_fc_raw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 313, in locate
+    color, depth = self.cam.read_rgbd()
+                   ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+[15:16:58]   the fingers are open (80 mm): the hand holds no tool, nothing to put back
+[15:16:58]   the probe stopped because of the camera: the block stays a candidate

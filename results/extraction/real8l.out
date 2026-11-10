@@ -1,0 +1,20 @@
+[14:28:32] start: REAL ROBOT, state state_147.json, 50 blocks, session real8, reachable markers 27
+[14:28:32] reusing the forecast of 27 candidates from /tmp/claude-1003/-home-yuhaowang-Documents-FR3-Jenga/d606b578-d350-43f2-97dc-5032660f3cc5/scratchpad/real8_log_copy5.jsonl (same scan, same belief); imagining 0 more
+[14:28:32] round 5: 27 candidates imagined in 0 s; best five:
+[14:28:32]    marker  83 block 41 layer 13 slot 2: risk   10.8  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  10.8  peak   6.6 N
+[14:28:32]    marker  55 block 27 layer  9 slot 0: risk   27.5  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  27.5  peak   8.4 N
+[14:28:32]    marker  95 block 47 layer 15 slot 2: risk   28.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  28.2  peak   2.9 N
+[14:28:32]    marker  85 block 42 layer 14 slot 2: risk   49.3  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.28  disturbance  38.2  peak   3.4 N
+[14:28:32]    marker  33 block 16 layer  5 slot 1: risk   55.4  P(collapse) 0.00  P(force>14 N) 0.73  P(not out) 0.20  disturbance  25.3  peak  14.2 N
+[14:28:32] chosen: marker 83 (block 41, layer 13, slot 2)
+[14:30:18] probe failed:
+ line 601, in main
+    cal.probe_then_extract(int(marker), float(probe_mm), float(speed), Path(args.decision_dir))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 413, in probe_then_extract
+    run = self.experiment(marker, probe_mm, speed)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 330, in experiment
+    raise RuntimeError(f"the tool has turned in the hand: rod tip at pixel {tip_px.tolist()}, expected {np.round(ref, 0).tolist()} +- {TIP_PX_TOL:.0f}; not pushing")
+RuntimeError: the tool has turned in the hand: rod tip at pixel [678.0, 504.0], expected [663.0, 503.0] +- 10; not pushing
+
+[14:31:21]   retreat: align above the socket: stopped by a timing reflex (borted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]); planning again from here (attempt 2)

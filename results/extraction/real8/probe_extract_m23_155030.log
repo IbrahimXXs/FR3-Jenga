@@ -1,0 +1,28 @@
+marker-200 viewpoint: largest joint change from the pose above the socket 0.13 rad (stored viewpoint 0.80 rad); q [0.973, -0.351, -0.147, -2.34, -0.064, 1.977, 0.087]
+live grasp: cube [294.0, 375.7, 224.1] mm; stored plan differs by 0.124 rad
+handle turned 7.4 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261110-155132] marker 23: stroke 40 mm after a 100 mm approach line, hand roll 0 deg
+  done: peak force deviation 3.3 N, tracking 0.0009 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261110-155132-m23
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261110-155132-m23; holding the tool and waiting for the decision
+decision: EXTRACT
+[20261110-155423] marker 23: stroke 188 mm after a 100 mm approach line, hand roll 0 deg
+  extraction: 188 mm stroke, 4 mm/s until 106 mm, then faster and faster up to 100 mm/s (snap at 100 %); 28 s, peak joint speed 0.10 of the limit, peak joint acceleration 1.63 rad/s^2
+  done: peak force deviation 6.8 N, tracking 0.0020 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261110-155423-m23
+lift off: stopped by a timing reflex (tor_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity", "communication_constraints_violation"]); planning again from here (attempt 2)
+lift off: stopped by a timing reflex (borted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]); planning again from here (attempt 3)
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 638, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 630, in main
+    cal.probe_then_extract(int(marker), float(probe_mm), float(speed), Path(args.decision_dir))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 458, in probe_then_extract
+    self.step4_return()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 899, in step4_return
+    self.run([self.arm.q, q_pre], "lift off", speed=0.05, validate=False)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 514, in run
+    return self.arm.run(path, label_text, tower=tower, on_tick=self.on_tick, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: lift off: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]

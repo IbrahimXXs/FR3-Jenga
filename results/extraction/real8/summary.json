@@ -1,0 +1,14 @@
+{
+ "session": "real8",
+ "mode": "real",
+ "extracted": [
+  31,
+  29,
+  35,
+  22,
+  47
+ ],
+ "count": 5,
+ "outcome": "collapse",
+ "rejected": []
+}

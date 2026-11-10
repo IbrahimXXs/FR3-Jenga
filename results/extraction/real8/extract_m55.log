@@ -1,0 +1,3 @@
+
+--- stderr ---
+RealSense D405 does not offer 1280x720 colour; see rs-enumerate-devices -c
