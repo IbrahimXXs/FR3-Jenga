@@ -1,0 +1,16 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1269, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1261, in main
+    ok = ts.pull_and_stack(a.marker)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 556, in pull_and_stack
+    layer, slot, centre = self.top_look()
+                          ^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 260, in top_look
+    q = self.camera_down_pose(np.array([c[0], c[1], z_top]))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 213, in camera_down_pose
+    raise RuntimeError(f"no pose looking down at {np.round(1000 * target, 0).tolist()} mm")
+RuntimeError: no pose looking down at [377.0, -11.0, 653.0] mm

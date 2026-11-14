@@ -1,0 +1,931 @@
+"""The two-step extraction loop on the real tower (operator's approach, 2026-11-12):
+
+    python scripts/two_step_loop.py --session ts1                 # full scan first, then extract and stack until the tower falls or Stop
+    python scripts/two_step_loop.py --session ts1 --state STATE   # start from this scan instead (it must be fresh)
+
+Round: [scan + reconstruct] -> which candidate blocks the robot can do at all (40 % push line + clean far-side grasp and full pull; layers
+3 .. two below the top) -> imagine each one in the twin (franka/23_two_step.py's sequence: push 40 %, pull, stack on top) under the belief's
+particles -> the lowest-risk block that passes the go rule -> the robot probes it 10 mm, holding the tool -> belief update -> imagine it
+again -> go: push to 40 %, tool back, look at the tower top, grasp the far end, pull, stack, confirm / no go: tool back -> full rescan.
+A block whose forecast collapses the tower is never taken: if nothing passes, the run stops and says why (2026-11-12: a fallback that
+took the lowest-risk block anyway pulled a block forecast to collapse the tower with certainty).
+The dashboard (scripts/jenga_live.py) reads <session>/status.json, run.log and log.jsonl.
+"""
+import argparse
+import json
+import math
+import re
+import subprocess
+import sys
+import time
+from multiprocessing import get_context
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "scripts"))
+import extract_loop as EL  # noqa: E402  (log, record, status, scans, robot processes, belief, replay)
+from fr_jenga import extraction as X  # noqa: E402
+
+LIVE_MODEL = ROOT / "results" / "calibration" / "live_model" / "belief.json"  # the living model (see main); the original fit is EL.FIT
+NO_GO_FILE = LIVE_MODEL.parent / "no_go.json"  # no-go markers of this tower build, across sessions
+from fr_jenga import twostep as T  # noqa: E402
+
+PY = sys.executable
+
+
+def _imagine2(a):
+    state, marker, particle = a
+    try:
+        r = T.imagine_two_step(state, marker, particle, EL.BASE)
+        r.pop("poses", None)
+        return r
+    except Exception as exc:  # noqa: BLE001
+        print(f"  imagination failed for marker {marker}: {type(exc).__name__}: {exc}", flush=True)
+        return None
+
+
+def imagine(pool, state, markers, belief, k, rng, top=5):
+    """Every block under the belief's most likely particle first (a screen), then the ``top`` best of them under ``k`` particles; only those
+    can be chosen (2026-11-13: 42 blocks x 4 particles took 6.5 minutes before every round; screen + top five takes about 3)."""
+    def run(ms, idx):
+        out = pool.map(_imagine2, [(state, m, belief.particles[i]) for m in ms for i in idx], chunksize=1)
+        return {m: T.summarize_two_step(out[j * len(idx):(j + 1) * len(idx)], belief.weights[idx]) for j, m in enumerate(ms)}
+
+    if len(markers) <= top:
+        return run(markers, belief.pick(k, rng))
+    screen = run(markers, np.array([int(np.argmax(belief.weights))]))
+    best = sorted((m for m in screen if screen[m].get("valid")), key=lambda m: screen[m]["risk"])[:top]
+    table = {m: dict(screen[m], valid=False, screened_out=True) for m in screen if m not in best}
+    table.update(run(best, belief.pick(k, rng)))
+    return table
+
+
+STATE_CACHE: dict = {}
+
+
+def reach(state_path, markers, procs=16):
+    """{marker: (ok, why)} from franka/23_two_step.py --reach, the markers split over ``procs`` processes. Cached per scan and planner code
+    version (2026-11-13: every restart on an unchanged tower re-ran it for 90 s)."""
+    code = max((ROOT / p).stat().st_mtime for p in ("franka/23_two_step.py", "franka/21_calibrate.py", "src/fr_jenga/survey.py",
+                                                    "scripts/plan_tool_pick.py", "src/fr_jenga/toolgrasp.py",
+                                                    "configs/survey-real.json"))  # (2026-11-14) the wall is in the config
+    key = f"{Path(state_path).name}|{code:.0f}|side{int(SIDE_GRIP)}"
+    cache_file = EL.SESSION / "reach_cache.json"
+    try:
+        cache = json.loads(cache_file.read_text())
+    except (OSError, ValueError):
+        cache = {}
+    known = cache.get(key, {})
+    STATE_CACHE.clear()
+    STATE_CACHE.update(json.loads(Path(state_path).read_text()))
+    if all(str(m) in known for m in markers):
+        EL.log(f"  reach: the same scan and planner were checked already: using that result")
+        return {m: tuple(known[str(m)]) for m in markers}
+    # (2026-11-14) staged: the 26-minute check of every face with both grasps would come after every scan. First the end facing the robot (the
+    # side grasp only where the usual one has no push line, inside 23_two_step --reach), then the back end of the blocks whose front failed
+    todo = [m for m in markers if str(m) not in known]
+    by_block = {}
+    for m in todo:
+        by_block.setdefault(m // 2, []).append(m)
+    fronts, backs = [], []
+    for blk, ms in by_block.items():
+        b = STATE_CACHE.get("blocks", {}).get(str(blk))
+        f = X.front_marker(b) if b is not None else None
+        if f in ms and len(ms) > 1:
+            fronts.append(f)
+            backs.extend(m for m in ms if m != f)
+        else:
+            fronts.extend(ms)
+    out = _reach(state_path, fronts, procs) if fronts else {}
+    retry = [m for m in backs if not out.get(m ^ 1, (False,))[0]]
+    if retry:
+        out.update(_reach(state_path, retry, procs))
+    for m in backs:
+        out.setdefault(m, (False, "not checked: the other end is reachable"))
+    merged = {**known, **{str(m): list(v) for m, v in out.items()}}
+    cache = {key: merged}  # only the newest key is kept
+    cache_file.write_text(json.dumps(cache))
+    # (2026-11-14 15:05) all asked markers, the cached ones too: returning only the newly checked ones made the round see 1 of 68
+    return {m: tuple(merged[str(m)]) for m in markers if str(m) in merged}
+
+
+def _reach(state_path, markers, procs=16):
+    chunks = [markers[i::procs] for i in range(procs) if markers[i::procs]]
+    ps = [subprocess.Popen([PY, "franka/23_two_step.py", "--dry-run", "--state", str(state_path), "--reach", ",".join(map(str, c))] +
+                           (["--reach-side"] if SIDE_GRIP else []),
+                           cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for c in chunks]
+    out = {}
+    for p in ps:
+        for line in p.communicate()[0].splitlines():
+            m = re.match(r"REACH (\d+) (yes|no) (.*)", line)
+            if m:
+                out[int(m.group(1))] = (m.group(2) == "yes", m.group(3))
+    return out
+
+
+def cached_forecast(state_path, doable):
+    """The session's last two-step forecast of this very state file, if the belief has not changed since (2026-11-13: a restart after a
+    failure before the probe re-imagined the same tower for 6 minutes). None when there is none or it does not cover every doable block."""
+    f = EL.SESSION / "log.jsonl"
+    if not f.exists():
+        return None
+    last = None
+    for line in f.read_text().splitlines():
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        if r.get("event") == "forecast" and r.get("mode") == "two-step" and r.get("state") == Path(state_path).name:
+            last = r
+    if last is None or not EL.BELIEF_FILE.exists():
+        return None
+    if EL.BELIEF_FILE.stat().st_mtime > time.mktime(time.strptime(last["time"], "%Y-%m-%d %H:%M:%S")) + 1:
+        return None
+    table = {int(k): v for k, v in last["table"].items()}
+    return {m: table[m] for m in doable} if all(m in table for m in doable) else None
+
+
+PUSH_FRACTION = T.PUSH_FRACTION
+BOTH_ENDS = True  # (2026-11-14) push from either end of a block (--front-only: the end facing the robot only, as before)
+SIDE_GRIP = False  # (2026-11-14) the side grasp of the tool for blocks whose push line plans only that way: --side-grip, after its first real test
+ORIGINAL_LAYERS = 18  # the tower as built by the operator; layers above it were stacked by the robot
+
+# failures of the setup, not of the block: the same block is tried once more after the tool is back in its socket
+SETUP_FAILURES = ("the tool has turned in the hand", "the rod sits too far off in the hand", "re-planning with the tip seen here",
+                  "camera delivered no new frame",
+                  "Frame didn't arrive", "No RealSense camera", "communication_constraints", "discontinuity")
+
+
+def setup_failure(text):
+    return any(k in text for k in SETUP_FAILURES)
+
+
+def candidates(state, rejected):
+    """Front faces of blocks in layers 2 .. top-1 (operator, 2026-11-12: the first two levels and the very top level are never touched;
+    with an incomplete top level, the one below it is not touched either)."""
+    layers = {}
+    for b in state["blocks"].values():
+        layers.setdefault(b["layer"], []).append(b)
+    top = max(layers)
+    hi = top - 1 if len(layers[top]) == 3 else top - 2
+    # (operator, 2026-11-13: "it shouldn't do that") blocks the robot stacked on top are never taken out again: only the original tower's
+    # layers 2..16 (your levels 3..17; its top level 18 = layer 17 stays untouched as before). Marker 91 in stacked layer 18 was chosen
+    # once layer 19 was complete.
+    hi = min(hi, ORIGINAL_LAYERS - 2)
+    out = []
+    for n, b in state["blocks"].items():
+        if not (2 <= b["layer"] <= hi and int(n) not in rejected):
+            continue
+        # (operator, 2026-11-14: "I want all reachable") either end may be pushed: from the back the block comes out towards the robot, where
+        # the gripper reaches it; before, only the end facing the robot was a candidate
+        ends = [int(x) for x in b.get("sticker_ids", [2 * int(n), 2 * int(n) + 1])] if BOTH_ENDS else [X.front_marker(b)]
+        out.extend(m for m in ends if m is not None)
+    return sorted(out)
+
+
+def _drag_task(a):
+    state, block, d, particle, then = a
+    try:
+        return T.imagine_drag(state, block, d, particle, EL.BASE, then_marker=then)
+    except Exception as exc:  # noqa: BLE001
+        return dict(error=f"{type(exc).__name__}: {exc}")
+
+
+DRAG_FAN_DEG = range(-75, 76, 15)  # drag directions around "away from the tower centre" (2026-11-13, 76/77: all 11 were safe in the twin)
+
+
+def dragged_plan(pool, before, after, marker, belief, k, rng):
+    """(operator, 2026-11-13) After a push, a neighbour that came out a lot and would drop when the target is pulled is taken out first, in
+    any direction; never pushed back. ``before``: the scan the push was planned on, ``after``: the rescan after the push. Returns
+    dict(action "pull" | "drag" | "stop", moved, p_as_is, danger, plans=[(block, [(dx, dy, travel_m) best first])], why)."""
+    from fr_jenga import neighbours as NB
+
+    tb = marker // 2
+    L = before["blocks"][str(tb)]["layer"]
+    moved = [m for m in NB.moved(before, after, range(L - 1, L + 3)) if m["block"] != tb]
+    idx = belief.pick(k, rng)
+    parts = [belief.particles[i] for i in idx]
+    w = belief.weights[idx] / belief.weights[idx].sum()
+    rs = pool.map(_drag_task, [(after, None, (1.0, 0.0), p, marker) for p in parts], chunksize=1)
+    ok = [(wi, r) for wi, r in zip(w, rs) if "error" not in r]
+    p_as_is = float(sum(wi * r["after2"]["collapsed"] for wi, r in ok) / max(1e-9, sum(wi for wi, _ in ok))) if ok else 1.0
+    for m in moved:
+        m["support_mm"] = round(1000 * NB.support_margin(after, m["block"], without=[tb]), 1)
+    danger = [m for m in moved if m["support_mm"] < 1000 * NB.SUPPORT_MARGIN or p_as_is >= 0.2]
+    if not danger:
+        return dict(action="pull", moved=moved, p_as_is=p_as_is, danger=[], plans=[],
+                    why="no neighbour out a lot" if not moved else "the moved neighbour(s) stay supported without the target")
+    # the highest first: a block riding on another dragged one comes off before it
+    danger.sort(key=lambda m: -m["layer"])
+    c = np.array(after["tower"]["center_base_xy_m"])
+    plans = []
+    for m in danger:
+        p = np.array(after["blocks"][str(m["block"])]["position_base_m"][:2])
+        u = (p - c) / (np.linalg.norm(p - c) or 1.0)
+        dirs = []
+        for ang in DRAG_FAN_DEG:
+            r = np.radians(ang)
+            dirs.append((ang, np.array([u[0] * np.cos(r) - u[1] * np.sin(r), u[0] * np.sin(r) + u[1] * np.cos(r)])))
+        out = pool.map(_drag_task, [(after, m["block"], d, pt, marker) for _, d in dirs for pt in parts], chunksize=1)
+        rows = []
+        for j, (ang, d) in enumerate(dirs):
+            rr = out[j * len(parts):(j + 1) * len(parts)]
+            if any("error" in r for r in rr):
+                continue
+            pc1 = float(sum(wi * r["after1"]["collapsed"] for wi, r in zip(w, rr)))
+            pc2 = float(sum(wi * r["after2"]["collapsed"] for wi, r in zip(w, rr)))
+            mv = float(sum(wi * (r["after1"]["disturbance"] + r["after2"]["disturbance"]) for wi, r in zip(w, rr)))
+            if all(r["clear1"] for r in rr) and pc1 == 0.0 and pc2 <= 0.2:
+                rows.append((pc1 + pc2, mv, ang, d, max(r["travel1_mm"] for r in rr) / 1000))
+        rows.sort(key=lambda x: (x[0], x[1]))
+        if not rows:
+            return dict(action="stop", moved=moved, p_as_is=p_as_is, danger=danger, plans=plans,
+                        why=f"no drag direction of block {m['block']} is safe in the twin")
+        plans.append((m["block"], [(float(d[0]), float(d[1]), float(t)) for _, _, _, d, t in rows],
+                      [dict(angle=a, p_collapse=pc, moves=mv) for pc, mv, a, _, _ in rows]))
+    return dict(action="drag", moved=moved, p_as_is=p_as_is, danger=danger, plans=plans, why="neighbour(s) would drop when the target is pulled")
+
+
+PLACED_RE = re.compile(r"place: layer (\d+) slot (\d)[^\n]*centre \[([-\d.]+), ([-\d.]+), ([-\d.]+)\] mm")
+
+
+def record_placed(state, bid, text, note):
+    """The block's entry moved to where the robot set it down (the last 'place:' line of its log). False if there is none."""
+    placed = PLACED_RE.findall(text)
+    if not placed:
+        return False
+    L, S, x, y, z = placed[-1]
+    L, S = int(L), int(S)
+    mates = [b for b in state["blocks"].values() if b["layer"] == L] or [b for b in state["blocks"].values() if b["layer"] % 2 == L % 2]
+    old = state["blocks"][str(bid)]
+    state["blocks"][str(bid)] = {**mates[0], "sticker_ids": old.get("sticker_ids", [2 * bid, 2 * bid + 1]), "scene_block": f"block_{L:02d}_{S}",
+                                 "layer": L, "slot": S, "position_base_m": [float(x) / 1000, float(y) / 1000, float(z) / 1000], "roll_deg": 0.0,
+                                 "pitch_deg": 0.0, "confidence": "placed", "observations": 0, "markers_seen": [], "note": note}
+    return True
+
+
+def carry_missed(prev_path, new_path):
+    """(2026-11-13) stacked blocks (layers >= ORIGINAL_LAYERS) the scan missed are kept from the previous state; returns (kept, other missing)."""
+    prev, new = json.loads(Path(prev_path).read_text()), json.loads(Path(new_path).read_text())
+    missing = {k: v for k, v in prev["blocks"].items() if k not in new["blocks"]}
+    kept = {k: v for k, v in missing.items() if v["layer"] >= ORIGINAL_LAYERS}
+    if kept and len(kept) == len(missing):
+        new["blocks"].update(kept)
+        Path(new_path).write_text(json.dumps(new, indent=1))
+    return sorted(int(k) for k in kept), sorted(int(k) for k in missing if k not in kept)
+
+
+LOAD_MAX = 10.0  # 1-minute load average (24 cores) above which the robot does not start a motion phase
+
+
+def wait_for_quiet(log=None, limit=LOAD_MAX):
+    """(2026-11-14) Another user's 8 processes at 100 % (load ~20) made every scan leg stop on a timing reflex: our control process may not
+    run at real-time priority on this account. Before a robot phase, wait until the machine is quiet; a note every 10 minutes."""
+    import os
+
+    t0, said = time.time(), -1
+    while os.getloadavg()[0] > limit:
+        k = int((time.time() - t0) // 600)
+        if k != said:
+            said = k
+            msg = (f"machine load {os.getloadavg()[0]:.1f} (limit {limit:.0f}; other users' jobs): the robot waits so its control is not starved "
+                   f"(timing reflexes); {int(time.time() - t0) // 60} min so far")
+            (log or print)(msg)
+            try:
+                EL.status("waiting", msg)
+            except Exception:  # noqa: BLE001
+                pass
+        time.sleep(30)
+
+
+PLACING_ONLY_NO_GO = {84}  # (2026-11-14) no go recorded before the block/placing distinction: only P(not placed) failed (0.52)
+ALREADY_OUT_PULL = 0.20  # a block standing out this fraction of its length (an earlier attempt) is finished first
+
+
+def already_out(state, marker):
+    """How far (m) the block stands out on the far side when pushed from ``marker``'s face (as franka/23_two_step.py already_out)."""
+    _, n, blk = X.face_geometry(state, marker)[:3]
+    c = np.array(state["tower"]["center_base_xy_m"])
+    return float(-(np.array(blk["position_base_m"][:2]) - c) @ np.asarray(n, float)[:2])
+
+
+def has_line(text, key):
+    """(2026-11-14) A robot step's own line starts with ``key`` (a traceback quotes source lines like 'print(f"lowered: ...' and was taken
+    for the step: the loop thought the block was let go and tried to send the hand home with the block in it)."""
+    return re.search(r"^" + re.escape(key), text, re.M) is not None
+
+
+OUT_OF_PLACE_MM = 20.0  # an end of an original-tower block sticking out this much: out of place
+TURNED_DEG = 10.0  # turned this much against the rest of its layer (or since the last scan): out of place
+
+
+def previous_state(path):
+    """The state file numbered one before ``path`` (the scan before it), or None."""
+    m = re.search(r"state_(\d+)", Path(path).name)
+    if not m:
+        return None
+    prev = Path(path).parent / f"state_{int(m.group(1)) - 1:03d}.json"
+    return json.loads(prev.read_text()) if prev.exists() else None
+
+
+def out_of_place(state, prev, cand):
+    """(operator, 2026-11-14: "one of the blocks got dragged out during extraction, in the new scan, it should notice it and extract it directly
+    without check for candidates") Candidate blocks out of place: [(kind, block, marker of the end it sticks out from the far side of, mm out,
+    deg turned)], turned ones first, then the farthest out. 'turned': more than TURNED_DEG against its layer or since ``prev``; 'out': an end
+    OUT_OF_PLACE_MM out, or moved more than 15 mm since ``prev``."""
+    from fr_jenga import neighbours as NB
+
+    moved = {m["block"]: m for m in NB.moved(prev, state, range(0, ORIGINAL_LAYERS))} if prev else {}
+    res = []
+    for bid in sorted({m // 2 for m in cand}):
+        b = state["blocks"][str(bid)]
+        mates = [x for k, x in state["blocks"].items() if x["layer"] == b["layer"] and int(k) != bid]
+        dev = 0.0
+        if mates:
+            ref = math.degrees(np.angle(np.mean([np.exp(2j * math.radians(x["yaw_deg"])) for x in mates]))) / 2  # mean heading (mod 180)
+            dev = abs((b["yaw_deg"] - ref + 90.0) % 180.0 - 90.0)
+        turned = max(dev, moved.get(bid, {}).get("turned_deg", 0.0))
+        out, m_out = max((already_out(state, int(m)), int(m)) for m in b.get("sticker_ids", [2 * bid, 2 * bid + 1]))
+        if turned > TURNED_DEG:
+            res.append(("turned", bid, m_out, 1000 * out, turned))
+        elif 1000 * out >= OUT_OF_PLACE_MM or moved.get(bid, {}).get("moved_mm", 0.0) > NB.MOVED_MM:
+            res.append(("out", bid, m_out, 1000 * out, turned))
+    res.sort(key=lambda r: (r[0] != "turned", -r[3]))
+    return res
+
+
+def drag_directions(pool, state, bid, belief, k, rng):
+    """[(dx, dy, travel m)] safest first for dragging block ``bid`` out (twin fan, no target pulled after), or []."""
+    idx = belief.pick(k, rng)
+    parts = [belief.particles[i] for i in idx]
+    w = belief.weights[idx] / belief.weights[idx].sum()
+    c = np.array(state["tower"]["center_base_xy_m"])
+    p = np.array(state["blocks"][str(bid)]["position_base_m"][:2])
+    u = (p - c) / (np.linalg.norm(p - c) or 1.0)
+    dirs = [(ang, np.array([u[0] * math.cos(math.radians(ang)) - u[1] * math.sin(math.radians(ang)),
+                            u[0] * math.sin(math.radians(ang)) + u[1] * math.cos(math.radians(ang))])) for ang in DRAG_FAN_DEG]
+    out = pool.map(_drag_task, [(state, bid, d, pt, None) for _, d in dirs for pt in parts], chunksize=1)
+    rows = []
+    for j, (ang, d) in enumerate(dirs):
+        rr = out[j * len(parts):(j + 1) * len(parts)]
+        if any("error" in r for r in rr) or not all(r["clear1"] for r in rr):
+            continue
+        pc = float(sum(wi * r["after1"]["collapsed"] for wi, r in zip(w, rr)))
+        mv = float(sum(wi * r["after1"]["disturbance"] for wi, r in zip(w, rr)))
+        if pc <= 0.2:
+            rows.append((pc, mv, float(d[0]), float(d[1]), max(r["travel1_mm"] for r in rr) / 1000))
+    rows.sort()
+    return [(x, y, t) for _, _, x, y, t in rows]
+
+
+def scan_hiccup():
+    """The last scan attempt in the session's robot log ended on a timing reflex (late control packets), not on the tower."""
+    try:
+        tail = (EL.SESSION / "robot.log").read_text()[-6000:]
+    except OSError:
+        return False
+    last = tail[tail.rfind("re-scan ->"):] if "re-scan ->" in tail else tail
+    return any(k in last for k in ("discontinuity", "communication_constraints"))
+
+
+def go_ok(s, args):
+    """Operator, 2026-11-13: also no go when the twin moves the rest of the tower a lot (disturbance over ``--go-move``)."""
+    return s.get("valid") and not s.get("hazard") and s["p_collapse"] <= args.go_collapse and s["p_place_fail"] <= args.go_place \
+        and s["p_slip"] <= args.go_slip and s.get("disturbance_mm", 0.0) <= args.go_move
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--session", required=True)
+    ap.add_argument("--state", help="start from this (fresh) scan instead of scanning first")
+    ap.add_argument("--scan-tag", type=int, default=910)
+    ap.add_argument("--workers", type=int, default=20)
+    ap.add_argument("--forecast-particles", type=int, default=4)
+    ap.add_argument("--probe-mm", type=float, default=10.0)
+    ap.add_argument("--go-collapse", type=float, default=0.2)
+    ap.add_argument("--go-place", type=float, default=0.35)
+    ap.add_argument("--go-slip", type=float, default=0.35)
+    ap.add_argument("--go-move", type=float, default=15.0, help="largest forecast movement of the rest of the tower (mm + 2 x deg) for a go")
+    ap.add_argument("--model", choices=["live", "original"], default="live",
+                    help="live: the living model, updated by every probe across sessions; original: the calibration fit (backup), living model untouched")
+    ap.add_argument("--surprise", type=float, default=25.0)
+    ap.add_argument("--min-twist", type=float, default=30.0)
+    ap.add_argument("--max-blocks", type=int, default=54)
+    ap.add_argument("--side-grip", action="store_true", help="also do blocks whose push line plans only with the tool gripped from its side")
+    ap.add_argument("--front-only", action="store_true", help="only push from the end facing the robot (before 2026-11-14)")
+    args = ap.parse_args()
+    global SIDE_GRIP, BOTH_ENDS
+    SIDE_GRIP = args.side_grip
+    BOTH_ENDS = not args.front_only
+    EL.SESSION = ROOT / "results" / "extraction" / args.session
+    EL.SESSION.mkdir(parents=True, exist_ok=True)
+    # (operator, 2026-11-13) the twin's model keeps learning across sessions: the LIVING model (results/calibration/live_model/belief.json)
+    # is loaded and every probe updates and saves it; the ORIGINAL calibration (EL.FIT) is never written and stays the backup
+    # (--model original: a session from it, the living model untouched). Each session keeps a snapshot at its start and its own copy.
+    import shutil
+
+    if args.model == "original":
+        EL.BELIEF_FILE = EL.SESSION / "belief_original.json"
+        belief = X.Belief.from_fit(EL.FIT, n=16, seed=1)
+        belief.save(EL.BELIEF_FILE)
+    else:
+        EL.BELIEF_FILE = LIVE_MODEL
+        if not LIVE_MODEL.exists():
+            LIVE_MODEL.parent.mkdir(parents=True, exist_ok=True)
+            if (EL.SESSION / "belief.json").exists():  # first use: seeded from this session's belief (2026-11-13: ts2, 5 probes)
+                shutil.copy(EL.SESSION / "belief.json", LIVE_MODEL)
+        belief = EL.Belief_load_or_new(argparse.Namespace(particles=16))
+        shutil.copy(LIVE_MODEL, EL.SESSION / f"belief_at_start_{time.strftime('%H%M%S')}.json")
+    rng = np.random.default_rng(1)
+    auto = EL.real_modules()
+    tag = args.scan_tag
+    log = EL.log
+    EL.status("starting", "two-step extraction", session=args.session, extracted=[])
+    log(f"start: TWO-STEP on the REAL ROBOT, session {args.session}")
+    # ---- the tower as it is now
+    if args.state:
+        state_path = Path(args.state)
+    else:
+        tag += 1
+        prev_path = auto.latest_state()
+        state_path, problems = EL.real_scan(auto, prev_path, tag, args.min_twist, pushed=range(54))
+        if state_path is None:
+            log(f"first scan failed: {problems}")
+            outcome = "robot stopped (timing reflex in the scan)" if scan_hiccup() else "no scan"  # (2026-11-14) for the wrapper
+            (EL.SESSION / "summary.json").write_text(json.dumps(dict(session=args.session, mode="two-step", stacked=[], count=0, outcome=outcome), indent=1))
+            return
+        # (2026-11-13) a block stacked on top by the robot that the scan misses (marker 59 on layer 19 was missed once) would leave its slot
+        # looking free for the next carry: when only such blocks are missing, keep them from the previous state
+        prev, new = json.loads(prev_path.read_text()), json.loads(state_path.read_text())
+        missing = {k: v for k, v in prev["blocks"].items() if k not in new["blocks"]}
+        if missing and all(v["layer"] >= ORIGINAL_LAYERS for v in missing.values()):
+            new["blocks"].update(missing)
+            state_path.write_text(json.dumps(new, indent=1))
+            log(f"  the scan missed stacked block(s) {sorted(int(k) for k in missing)} on top: kept from {prev_path.name}")
+    state = json.loads(state_path.read_text())
+    stacked, rejected, outcome = [], set(), "stopped"
+    no_go_markers = set()
+    setup_retries = {}  # marker -> setup failures retried
+    # (operator, 2026-11-13) a block the twin said no go to after its probe stays out for the whole session, also across restarts: its probe
+    # showed it is held (marker 97: no go at 12:30, chosen again after a restart at 12:57, no go again)
+    try:
+        failed_replay = set()
+        for line in (EL.SESSION / "log.jsonl").read_text().splitlines():
+            r = json.loads(line)
+            if r.get("event") == "probe" and r.get("marker") is not None:  # a probe whose replay failed for every particle says nothing
+                (failed_replay.add if min(r.get("residual") or [800.0]) >= 800.0 else failed_replay.discard)(int(r["marker"]))
+            if r.get("event") == "decision" and not r.get("go") and r.get("marker") is not None and int(r["marker"]) not in failed_replay \
+                    and r.get("block_no_go", True) and int(r["marker"]) not in PLACING_ONLY_NO_GO:
+                rejected.add(int(r["marker"]) // 2)
+                no_go_markers.add(int(r["marker"]))
+    except (OSError, ValueError):
+        pass
+    # (2026-11-14: marker 97, no go twice on 2026-11-13 in ts2, was chosen first again in the new session ts3) no-go blocks are also kept
+    # next to the living model, which belongs to this tower build: every session on it leaves them out (a rebuilt tower starts both afresh)
+    if args.model == "live":
+        try:
+            for mk in json.loads(NO_GO_FILE.read_text()).get("markers", []):
+                rejected.add(int(mk) // 2)
+                no_go_markers.add(int(mk))
+        except (OSError, ValueError):
+            pass
+    if rejected:
+        log(f"blocks with a no go earlier in this session (left out): markers {sorted(no_go_markers)}")
+    log(f"tower: {len(state['blocks'])} blocks seen, top layer {max(b['layer'] for b in state['blocks'].values())}")
+    pool = get_context("spawn").Pool(args.workers)
+    prev_state = previous_state(state_path)  # the scan before (blocks moved since then are out of place)
+
+    def neighbours_out(marker, text, state_path, state):
+        """The robot saw a neighbour out of place after the push (NEIGHBOUR OUT; the tool is in its socket, the hand empty, the arm home).
+        Rescan; take out first every neighbour that came out a lot and would drop when the target is pulled (twin + support), each along the
+        safest drag direction that plans; then grasp, pull and stack the target. Returns (text, rc, state_path, state, dragged blocks stacked,
+        stop outcome or None); text/rc are those of the target's pull, for the retries after it."""
+        nonlocal tag
+        flagged = json.loads(text.split("NEIGHBOUR OUT:")[-1].splitlines()[0])
+        log(f"  after the push: neighbour(s) out of place {[(f['block'], f['markers'], f['out_mm']) for f in flagged]}: rescanning")
+        EL.record("neighbour_seen", marker=marker, flagged=flagged)
+        tag += 1
+        s1_path, problems = EL.real_scan(auto, state_path, tag, args.min_twist, pushed={marker // 2})
+        if s1_path is None:
+            return text, 0, state_path, state, [], "no scan"
+        kept, lost = carry_missed(state_path, s1_path)
+        if kept:
+            log(f"  the scan missed stacked block(s) {kept} on top: kept from {state_path.name}")
+        if lost:
+            log(f"  blocks missing after the push ({lost}): the tower may have collapsed; stopping")
+            return text, 0, s1_path, json.loads(s1_path.read_text()), [], "collapse"
+        s1 = json.loads(s1_path.read_text())
+        EL.status("imagining", f"marker {marker}: neighbour out after the push; twin: pull as is, or take it out first", marker=marker)
+        t0 = time.time()
+        plan = dragged_plan(pool, state, s1, marker, belief, args.forecast_particles, rng)
+        log(f"  rescan: moved a lot {plan['moved']}; pulling marker {marker} as it is: P(collapse) {plan['p_as_is']:.2f} -> {plan['action']} "
+            f"({plan['why']}; {time.time() - t0:.0f} s)")
+        EL.record("neighbour_plan", marker=marker, state=s1_path.name, **{k: v for k, v in plan.items() if k != "plans"},
+                  plans=[(b, d[:3], info[:3]) for b, d, info in plan["plans"]])
+        if plan["action"] == "stop":
+            log("  STOPPING: no safe way to take the dragged neighbour out; the target stays pushed out (operator)")
+            return text, 0, s1_path, s1, [], "dragged neighbour: no safe way"
+        done = []
+        cur_path, cur = s1_path, s1
+        for bid, dirs, info in plan["plans"]:
+            b = cur["blocks"][str(bid)]
+            log(f"  taking out block {bid} (markers {'/'.join(map(str, b.get('sticker_ids', [])))}, layer {b['layer']}) first: "
+                f"best drag directions {[i['angle'] for i in info[:4]]} deg from 'away from the tower'")
+            EL.status("extracting", f"dragged block {bid} out first, then marker {marker}", marker=marker, last_phase="dragging")
+            dlog = EL.SESSION / f"drag_b{bid}_{time.strftime('%H%M%S')}.log"
+            proc = subprocess.Popen([PY, "-u", "franka/23_two_step.py", "--ip", "172.16.0.2", "--state", str(cur_path), "--drag", str(bid),
+                                     "--drag-dirs=" + ";".join(f"{x:.4f},{y:.4f},{t:.3f}" for x, y, t in dirs[:6])],
+                                    cwd=ROOT, stdout=open(dlog, "w"), stderr=subprocess.STDOUT)
+            EL.watch_camera(proc, dlog)
+            dtext = dlog.read_text()
+            if proc.returncode != 0 or "DRAG DONE" not in dtext:
+                err = next((ln.strip() for ln in reversed(dtext.splitlines()) if "Error" in ln), "see " + dlog.name)
+                log(f"  the drag of block {bid} failed: {err[-200:]}")
+                if not has_line(dtext, "grasped:") or has_line(dtext, "lowered:"):  # the hand is empty: above the socket for the operator
+                    EL.robot_sh([PY, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--state", str(cur_path), "--go-pre"])
+                return dtext, 1 if has_line(dtext, "grasped:") and not has_line(dtext, "lowered:") else 0, cur_path, cur, done, "dragged neighbour: drag failed"
+            k = int(re.search(r"(\d+)", auto.latest_state().name).group(1)) + 1
+            nxt = auto.STATES / f"state_{k:03d}.json"
+            if not record_placed(cur, bid, dtext, f"dragged out with marker {marker} and stacked by the robot"):
+                log(f"  block {bid} stacked, but its log has no place line: rescanning before the target's pull")
+                tag += 1
+                np_, _ = EL.real_scan(auto, cur_path, tag, args.min_twist, pushed={marker // 2})
+                if np_ is None:
+                    return dtext, 0, cur_path, cur, done, "no scan"
+                carry_missed(cur_path, np_)
+                cur_path, cur = np_, json.loads(np_.read_text())
+            else:
+                cur["notes"] = [*cur.get("notes", []), f"block {bid} dragged out and stacked at its placed pose (no rescan)"]
+                nxt.write_text(json.dumps(cur, indent=1))
+                cur_path = nxt
+            done.append(bid)
+            log(f"  block {bid} out and stacked ({'confirmed' if 'not confirmed' not in dtext else 'not confirmed'}); state {cur_path.name}")
+            EL.record("dragged_out", marker=marker, block=bid, state=cur_path.name)
+        # the target: grasp, pull, stack from the fresh scan (it shows the block pushed out); no second look
+        plog = EL.SESSION / f"two_step_m{marker}_after_drag_{time.strftime('%H%M%S')}.log"
+        EL.status("extracting", f"marker {marker}: grasp, pull and stack (after the dragged block)", marker=marker, last_phase="extracting")
+        proc = subprocess.Popen([PY, "-u", "franka/23_two_step.py", "--ip", "172.16.0.2", "--state", str(cur_path), "--marker", str(marker),
+                                 "--pull-only", "--no-neighbour-check"], cwd=ROOT, stdout=open(plog, "w"), stderr=subprocess.STDOUT)
+        EL.watch_camera(proc, plog)
+        ptext = plog.read_text()
+        return "tool returned\nplace: (the tool is back after the push)\n" + ptext, proc.returncode, cur_path, cur, done, None
+
+    while len(stacked) < args.max_blocks:
+        if EL.stop_requested():
+            log("stop requested by the operator")
+            outcome = "stopped by the operator"
+            break
+        rnd = len(stacked) + 1
+        cand = candidates(state, rejected)
+        forced = None
+        oop = out_of_place(state, prev_state, candidates(state, set()))  # (a no-go block that came out is taken out too)
+        if oop:
+            kind, bid, m_out, mm, deg = oop[0]
+            bb = state["blocks"][str(bid)]
+            log(f"block {bid} (markers {'/'.join(map(str, bb.get('sticker_ids', [])))}, layer {bb['layer']}) is out of place: {mm:.0f} mm out, "
+                f"turned {deg:.0f} deg: taking it out first, no choosing")
+            EL.record("out_of_place", items=[list(o) for o in oop])
+            drag_ok = False
+            if kind == "turned":
+                dirs = drag_directions(pool, state, bid, belief, args.forecast_particles, rng)
+                if not dirs:
+                    log("  no drag direction is safe in the twin: stopping for the operator")
+                    outcome = "dragged neighbour: no safe way"
+                    break
+                dlog = EL.SESSION / f"drag_b{bid}_{time.strftime('%H%M%S')}.log"
+                wait_for_quiet(log)
+                proc = subprocess.Popen([PY, "-u", "franka/23_two_step.py", "--ip", "172.16.0.2", "--state", str(state_path), "--drag", str(bid),
+                                         "--drag-dirs=" + ";".join(f"{x:.4f},{y:.4f},{t:.3f}" for x, y, t in dirs[:6])],
+                                        cwd=ROOT, stdout=open(dlog, "w"), stderr=subprocess.STDOUT)
+                EL.watch_camera(proc, dlog)
+                dtext = dlog.read_text()
+                drag_ok = proc.returncode == 0 and "DRAG DONE" in dtext
+                if not drag_ok:
+                    err = next((ln.strip() for ln in reversed(dtext.splitlines()) if "Error" in ln), "see " + dlog.name)
+                    log(f"  the drag of block {bid} failed: {err[-200:]}")
+                    if not has_line(dtext, "grasped:") or has_line(dtext, "lowered:"):
+                        EL.robot_sh([PY, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--state", str(state_path), "--go-pre"])
+                    if "not touching it" in dtext and not has_line(dtext, "grasped:"):
+                        # (2026-11-14, block 20 on layer 6: its exposed corner lies under layer 7, no grasp fits) nothing was touched: the
+                        # two-step for this block instead (probe, go rule, push along its own axis, far-end grasp from outside)
+                        log(f"  no drag plans for block {bid}: taking it out with the two-step instead (marker {m_out})")
+                        forced = m_out
+                    else:
+                        outcome = "dragged neighbour: drag failed"
+                        break
+            if kind == "turned" and drag_ok:
+                prev_state = state
+                k = int(re.search(r"(\d+)", auto.latest_state().name).group(1)) + 1
+                nxt = auto.STATES / f"state_{k:03d}.json"
+                if record_placed(state, bid, dtext, "out of place, dragged out and stacked by the robot"):
+                    state["notes"] = [*state.get("notes", []), f"block {bid} dragged out and stacked at its placed pose (no rescan)"]
+                    nxt.write_text(json.dumps(state, indent=1))
+                    state_path = nxt
+                stacked.append(bid)
+                log(f"STACKED: block {bid} (out of place) dragged out and stacked; {len(stacked)} so far; state {state_path.name}")
+                continue
+            if kind == "out" and mm < ALREADY_OUT_PULL * 1000 * X.BLOCK_LENGTH:
+                forced = m_out
+        # (2026-11-14, marker 51) a block that already stands out (an attempt stopped after its push) is finished first: grasp, pull, stack,
+        # no tool, no probe, no push (the push options would add 12 mm and the probe 10 more: ~55 % out, past tipping; and the forecast pushes
+        # it 40 % further, so it would never be chosen and stay half out)
+        pending = [] if forced is not None else \
+            sorted(((already_out(state, m), m) for m in cand if already_out(state, m) >= ALREADY_OUT_PULL * X.BLOCK_LENGTH), reverse=True)
+        if pending:
+            marker = pending[0][1]
+            b = state["blocks"][str(marker // 2)]
+            grip = "axial"
+            log(f"marker {marker} (layer {b['layer']}) already stands {1000 * pending[0][0]:.0f} mm out: finishing it first (grasp, pull, stack; "
+                "no tool, no probe, no push)")
+        else:
+            EL.status("planning", f"round {rnd}: which of {len(cand)} blocks the robot can push and pull", round=rnd, extracted=stacked)
+            t0 = time.time()
+            r = reach(state_path, [forced] if forced is not None else cand)
+            doable = [m for m in ([forced] if forced is not None else cand) if r.get(m, (False,))[0]]
+            if forced is not None and not doable:
+                log(f"  marker {forced} (out of place) is not within reach for the two-step either: stopping for the operator")
+                outcome = "dragged neighbour: the out-of-place block cannot be taken out"
+                break
+            log(f"round {rnd}: {len(doable)} of {len(cand)} candidate blocks are within the robot's reach for both steps ({time.time() - t0:.0f} s)")
+            if not doable:
+                log("no block the robot can push and pull: stopping")
+                outcome = "nothing reachable"
+                break
+            EL.status("imagining", f"round {rnd}: push 40 %, pull and stack, {len(doable)} blocks x {args.forecast_particles} particles", round=rnd)
+            t0 = time.time()
+            table = cached_forecast(state_path, doable)
+            if table is not None:
+                log(f"round {rnd}: the same tower state and belief were imagined already in this session: using that forecast")
+            else:
+                table = imagine(pool, state, doable, belief, args.forecast_particles, rng)
+            abnormal = X.abnormal_blocks(state)
+            for m in table:
+                hz = X.hazards(state, m, abnormal)
+                if hz and table[m].get("valid"):
+                    table[m] = dict(table[m], risk=table[m]["risk"] + 100.0, hazard=hz)
+            order = sorted((m for m in table if table[m].get("valid")), key=lambda m: table[m]["risk"])
+            log(f"round {rnd}: imagined in {time.time() - t0:.0f} s; best five:")
+            for m in order[:5]:
+                s = table[m]
+                log(f"   marker {m:3d} layer {state['blocks'][str(m // 2)]['layer']:2d}: risk {s['risk']:6.1f}  P(collapse) {s['p_collapse']:.2f}  "
+                    f"P(not placed) {s['p_place_fail']:.2f}  P(slip) {s['p_slip']:.2f}  tower moves {s.get('disturbance_mm', 0):.1f}  "
+                    f"push {s['peak_force_N']:.1f} N  pull {s['pull_force_N']:.1f} N"
+                    + ("  touches a misplaced block" if s.get("hazard") else ""))
+            EL.record("forecast", round=rnd, extracted=stacked, table={str(m): v for m, v in table.items()}, state=state_path.name, mode="two-step")
+            ok = [m for m in order if go_ok(table[m], args)]
+            if forced is not None and not ok and order:
+                ok = order  # out of place: it is taken out anyway (the probe and the go rule after it still decide the push)
+            if not ok:
+                log("no block passes the go rule in the twin (collapse, placement, grip): stopping here rather than gamble")
+                outcome = "no safe candidate"
+                break
+            marker = ok[0]
+            b = state["blocks"][str(marker // 2)]
+            grip = "side" if "side grasp of the tool" in r.get(marker, (False, ""))[1] else "axial"
+            log(f"chosen: marker {marker} (layer {b['layer']}, slot {b['slot']})" + (", the tool gripped from its side" if grip == "side" else ""))
+        if pending:
+            logf = EL.SESSION / f"two_step_m{marker}_finish_{time.strftime('%H%M%S')}.log"
+            EL.status("extracting", f"marker {marker}: already out; grasp, pull and stack", marker=marker, last_phase="extracting")
+            wait_for_quiet(log)
+            before = set(auto.RUNS.glob("*"))
+            proc = subprocess.Popen([PY, "-u", "franka/23_two_step.py", "--ip", "172.16.0.2", "--state", str(state_path), "--marker", str(marker),
+                                     "--pull-only", "--no-neighbour-check"], cwd=ROOT, stdout=open(logf, "w"), stderr=subprocess.STDOUT)
+            EL.watch_camera(proc, logf)
+            text, rc = "tool returned\n" + logf.read_text(), proc.returncode
+            go, checked, stop_now, block_no_go = True, True, None, False
+        else:
+            # ---- probe, holding the tool
+            ddir = EL.SESSION / f"decision_m{marker}_{time.strftime('%H%M%S')}"
+            logf = EL.SESSION / f"two_step_m{marker}_{time.strftime('%H%M%S')}.log"
+            wait_for_quiet(log)
+            EL.status("probing", f"marker {marker} (layer {b['layer']}): tool, probe 10 mm", marker=marker, last_phase="probing")
+            before = set(auto.RUNS.glob("*"))
+            proc = subprocess.Popen([PY, "-u", "franka/23_two_step.py", "--ip", "172.16.0.2", "--state", str(state_path), "--marker", str(marker),
+                                     "--decision-dir", str(ddir), "--probe-mm", str(args.probe_mm), "--tool-grip", grip], cwd=ROOT, stdout=open(logf, "w"),
+                                    stderr=subprocess.STDOUT, text=True)
+            while not (ddir / "probe_done.json").exists() and proc.poll() is None:
+                EL.watch_camera(proc, logf, until=lambda: True)
+                time.sleep(1.0)
+            if not (ddir / "probe_done.json").exists():
+                text = logf.read_text()
+                reason = next((ln.strip() for ln in reversed(text.splitlines()) if "Error" in ln), "see " + logf.name)
+                log(f"  the robot process ended before the probe: {reason[-220:]}")
+                new = sorted(set(auto.RUNS.glob("*")) - before)
+                EL.recover(auto, text, state_path, marker, args.probe_mm, new[-1] if new else None, tower_pad=0.05, tool_grip=grip)  # 23_two_step plans with 5 cm
+                # (operator, 2026-11-13) a failure of the setup (tool seen off in the hand, camera, timing reflex), not of the block: the tool is back
+                # in its socket, so the next pick-up seats it again; the same block once more, then it is left out
+                if setup_failure(text) and setup_retries.get(marker, 0) < 1:
+                    setup_retries[marker] = setup_retries.get(marker, 0) + 1
+                    log(f"  a setup failure, not the block: the tool is back in its socket; marker {marker} once more")
+                else:
+                    rejected.add(marker // 2)
+                continue
+            run = Path(json.loads((ddir / "probe_done.json").read_text())["run"])
+            auto.sh([PY, "scripts/calibration_analyze_run.py", run], timeout=600)
+            obs = (json.loads((run / "analysis.json").read_text()).get("contact_force_N") or 0.0) if (run / "analysis.json").exists() else 0.0
+            out = pool.map(EL._replay_task, [(str(run), p) for p in belief.particles], chunksize=1)
+            res = np.array([o[0] for o in out])
+            belief.reweight(-0.25 * res, label=f"probe marker {marker}")
+            belief.resample(rng)
+            belief.save(EL.BELIEF_FILE)  # the living model (or this session's original-model copy)
+            belief.save(EL.SESSION / "belief.json")
+            log(f"probe 10 mm: {obs:.2f} N; best particle residual {res.min():.1f}; belief effective size {belief.ess():.1f}")
+            EL.record("probe", marker=marker, observed_force_N=obs, forecast_force_N=[], residual=res.tolist(), ess=belief.ess(), run=run.name)
+            EL.status("deciding", f"marker {marker}: probe {obs:.2f} N; imagining push, pull and stack with the updated belief", marker=marker)
+            after = imagine(pool, state, [marker], belief, args.forecast_particles, rng)[marker]
+            go = bool(go_ok(after, args) and res.min() <= args.surprise)
+            log(f"  after the update: risk {after.get('risk', float('nan')):.1f}, P(collapse) {after.get('p_collapse', 1):.2f}, "
+                f"P(not placed) {after.get('p_place_fail', 1):.2f}, tower moves {after.get('disturbance_mm', float('nan')):.1f} "
+                f"(limit {args.go_move:.0f}) -> {'GO' if go else 'no go'}")
+            # (2026-11-14, marker 84) only a no go for the BLOCK (collapse, tower movement, a surprising probe) keeps it out for good; a no go
+            # for the placing on top (P(not placed)) depends on the top, which changes with every stacked block: it stays a candidate
+            block_no_go = bool(not go and (after.get("p_collapse", 1) > args.go_collapse or after.get("disturbance_mm", 0) > args.go_move
+                                           or after.get("p_slip", 1) > args.go_slip or res.min() > args.surprise or not after.get("valid")))
+            EL.record("decision", marker=marker, go=go, forecast={k: v for k, v in after.items() if k != "runs"}, block_no_go=block_no_go)
+            if block_no_go and args.model == "live" and res.min() < 800.0:  # (a probe whose replay failed for every particle says nothing)
+                try:
+                    known = json.loads(NO_GO_FILE.read_text())
+                except (OSError, ValueError):
+                    known = {"markers": [], "why": []}
+                if marker not in known["markers"]:
+                    known["markers"].append(marker)
+                    known["why"].append(f"{time.strftime('%Y-%m-%d %H:%M')} {args.session}: no go after the probe ({obs:.2f} N, best residual {res.min():.1f})")
+                    NO_GO_FILE.write_text(json.dumps(known, indent=1))
+            (ddir / "decision.json").write_text(json.dumps(dict(go=go)))
+            EL.status("extracting" if go else "returning the tool", f"marker {marker}: " + ("push 40 %, tool back, grasp, pull, stack" if go else "no go"),
+                      marker=marker, last_phase="extracting" if go else "returning the tool")
+            EL.watch_camera(proc, logf)
+            text = logf.read_text()
+            rc = proc.returncode
+            # (operator, 2026-11-13) the look after the push saw a neighbour out of place: rescan, the twin decides, a neighbour that would drop
+            # is taken out first (any direction), then the target
+            checked = "neighbour check:" in text
+            stop_now = None
+            if go and rc == 0 and "NEIGHBOUR OUT:" in text:
+                text, rc, state_path, state, dragged, stop_now = neighbours_out(marker, text, state_path, state)
+                stacked.extend(dragged)
+                checked = True
+            if stop_now:
+                outcome = stop_now
+                break
+        # (operator, 2026-11-13: what went wrong today is handled here, not by hand) a failure after the push, before the grasp: the tool is in
+        # its socket and the hand empty, the block 40 % out -> the second half again (fresh plan), twice at most; a failure after the block was
+        # set down and let go -> the open hand lifted off and sent home; then the round goes on (rescan)
+        retry_block = False
+        for attempt in range(3):
+            if rc == 0 or not go:
+                break
+            if attempt == 0 and not has_line(text, "place:") and "tool returned" not in text:  # (retries start with the tool in its socket)
+                # (2026-11-13, marker 51) it stopped with the tool in the hand: in the 40 % push (here a false rod-tip reading, then no stroke) or
+                # while putting the tool back. Back the rod out, put the tool back, then: pushed -> grasp, pull and stack; not pushed -> rescan,
+                # and a setup failure gets the same block once more. Stops the driver (SystemExit) only if the tool cannot be put back.
+                pushed = re.search(r"pushed \d+ % out", text) is not None  # 40 % down to 25 %
+                log(f"  the robot stopped with the tool in the hand ({next((ln.strip() for ln in reversed(text.splitlines()) if 'Error' in ln), '?')[-160:]}): "
+                    "backing out and putting the tool back")
+                new = sorted(set(auto.RUNS.glob("*")) - before)
+                EL.recover(auto, text, state_path, marker, args.probe_mm if pushed else 1000 * PUSH_FRACTION * 0.150, new[-1] if new else None, tower_pad=0.05,
+                           tool_grip=grip)
+                text += "\ntool returned"
+                if not pushed:
+                    if setup_failure(text) and setup_retries.get(marker, 0) < 1:
+                        setup_retries[marker] = setup_retries.get(marker, 0) + 1
+                        retry_block = True
+                        log(f"  a setup failure before the push: rescan, then marker {marker} once more")
+                    rc = 0  # handled: rescan and go on
+                    break
+                text += "\nplace: (the tool is back after the push)"
+            if (has_line(text, "place:") or "tool returned" in text) and not has_line(text, "grasped:"):  # (2026-11-14: also a stop in the look after the push)
+                log(f"  the robot stopped after the push, before the grasp ({next((ln.strip() for ln in reversed(text.splitlines()) if 'Error' in ln), '?')[-160:]}): "
+                    f"grasp, pull and stack again (attempt {attempt + 1})")
+                cmd = [PY, "-u", "franka/23_two_step.py", "--ip", "172.16.0.2", "--state", str(state_path), "--marker", str(marker), "--pull-only"] + \
+                    (["--no-neighbour-check"] if checked else [])
+            elif has_line(text, "lowered:") and "STACKED" not in text:
+                log("  the robot stopped after the block was let go on top: lifting the open hand off and going home")
+                cmd = [PY, "-u", "franka/23_two_step.py", "--ip", "172.16.0.2", "--state", str(state_path), "--marker", str(marker), "--recover-home"]
+            else:
+                break
+            logf = EL.SESSION / f"two_step_m{marker}_retry{attempt + 1}_{time.strftime('%H%M%S')}.log"
+            last_err = next((ln.strip() for ln in reversed(text.splitlines()) if "Error" in ln), None)
+            proc = subprocess.Popen(cmd, cwd=ROOT, stdout=open(logf, "w"), stderr=subprocess.STDOUT)
+            EL.watch_camera(proc, logf)
+            text, rc = logf.read_text(), proc.returncode
+            checked = checked or "neighbour check:" in text
+            if rc == 0 and "NEIGHBOUR OUT:" in text:
+                text, rc, state_path, state, dragged, stop_now = neighbours_out(marker, text, state_path, state)
+                stacked.extend(dragged)
+                checked = True
+                if stop_now:
+                    break
+            err = next((ln.strip() for ln in reversed(text.splitlines()) if "Error" in ln), None)
+            if rc != 0 and err is not None and err == last_err:
+                # (operator, 2026-11-13: no wasted retries) the same failure from the same view: another try sees the same; the rescan and a
+                # fresh plan of this block (it is pushed less than needed? the next push only adds what is missing) is the way on
+                log("  the same failure again: not retrying it; rescan and plan this block afresh")
+                break
+            if "--recover-home" in cmd and rc == 0:
+                text += "\nTWO-STEP DONE (recovered after the block was let go)"
+        if stop_now:
+            outcome = stop_now
+            break
+        done = rc == 0 and "TWO-STEP DONE" in text
+        if rc != 0 and go and (has_line(text, "place:") or "tool returned" in text) and not has_line(text, "grasped:"):
+            # failed before the grasp: the tool is in its socket and the hand empty, the block sticks out. Safe to go on here (no wrapper restart):
+            # rescan, then the same block once more with a fresh plan from where it really is
+            log("  stopped before the grasp, tool in its socket, hand empty: back above the socket, rescan and plan this block once more")
+            pre = EL.robot_sh([PY, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--state", str(state_path), "--go-pre"])
+            if pre.returncode != 0:  # within the box's 6 cm above the top: lift straight up, then home in the gripper world
+                pre = EL.robot_sh([PY, "franka/23_two_step.py", "--ip", "172.16.0.2", "--state", str(state_path), "--marker", str(marker), "--recover-home"])
+            if pre.returncode != 0:
+                raise SystemExit("the empty hand could not be brought above the socket: stopping\n" + pre.stdout[-300:])
+            rc = 0
+            if setup_retries.get(marker, 0) < 1:
+                setup_retries[marker] = setup_retries.get(marker, 0) + 1
+                retry_block = True
+        if rc != 0:
+            reason = next((ln.strip() for ln in reversed(text.splitlines()) if "Error" in ln), "see " + logf.name)
+            log(f"  the robot process stopped: {reason[-260:]}")
+            log("  STOPPING: check the robot and the tower (the hand may hold the tool or a block); the log says where it stopped")
+            outcome = "robot stopped"
+            break
+        if go and not done:
+            log("  the sequence ended without stacking (see the log)")
+        # ---- rescan (after a stack, and after a no-go: the probe moved the tower)
+        tag += 1
+        # (operator, 2026-11-14: "it accounted for newly stacked layer in the planner while scanning, right?") the scan plans its views and
+        # paths with the NEWEST state file (14_capture_scan --from-state): that was the scan before this block was stacked, one layer short.
+        # The block is first recorded where it was set down, as the newest state, so the scan plans with the stacked tower.
+        if go and has_line(text, "place:") and str(marker // 2) in state["blocks"]:
+            pred = json.loads(json.dumps(state))
+            if record_placed(pred, marker // 2, text, "set down by the robot (recorded before the rescan, for its planning)"):
+                k = int(re.search(r"(\d+)", auto.latest_state().name).group(1)) + 1
+                pred_path = auto.STATES / f"state_{k:03d}.json"
+                pred["notes"] = [*pred.get("notes", []), f"marker {marker}'s block at its placed pose, before the rescan (planning only)"]
+                pred_path.write_text(json.dumps(pred, indent=1))
+                log(f"  the stacked block is in the scan's tower model ({pred_path.name})")
+        wait_for_quiet(log)
+        new_path, problems = EL.real_scan(auto, state_path, tag, args.min_twist, pushed={marker // 2})
+        if new_path is None:
+            if scan_hiccup():
+                # (2026-11-14 12:00: another user's 8 processes loaded the machine; the scan's first leg stopped on a timing reflex and the run
+                # ended as 'no scan' with the tower intact) a robot hiccup: the wrapper restarts with a fresh scan after its hand and tool checks
+                log("the scan stopped on a timing reflex (machine load), not on the tower: stopping for a restart")
+                outcome = "robot stopped (timing reflex in the scan)"
+            else:
+                log("no usable scan: the tower may have collapsed; stopping")
+                outcome = "no scan"
+            break
+        new = json.loads(new_path.read_text())
+        gone = {int(k) for k in state["blocks"]} - {int(k) for k in new["blocks"]}
+        nb = new["blocks"].get(str(marker // 2))
+        placed = re.search(r"place: layer (\d+) slot (\d)[^\n]*centre \[([-\d.]+), ([-\d.]+), ([-\d.]+)\] mm", text)
+        if go and done and nb is None and gone == {marker // 2} and placed:
+            # (operator, 2026-11-13, marker 59) the robot stacked it, the rest of the tower is all there, only this block is not in the scan: the
+            # scan missed it on top (it was there). Record it at the placed pose, so the next carry does not aim into its slot.
+            L, S = int(placed.group(1)), int(placed.group(2))
+            mates = [x for x in new["blocks"].values() if x["layer"] == L] or [x for x in new["blocks"].values() if x["layer"] % 2 == L % 2]
+            nb = {**mates[0], "sticker_ids": [marker - marker % 2, marker - marker % 2 + 1], "scene_block": f"block_{L:02d}_{S}", "layer": L,
+                  "slot": S, "position_base_m": [float(placed.group(k)) / 1000 for k in (3, 4, 5)], "roll_deg": 0.0, "pitch_deg": 0.0,
+                  "confidence": "placed", "observations": 0, "markers_seen": [], "note": "stacked by the robot, missed by the scan"}
+            new["blocks"][str(marker // 2)] = nb
+            new_path.write_text(json.dumps(new, indent=1))
+            gone = set()
+            log(f"  the scan missed marker {marker}'s block on top: recorded at its placed pose (layer {L} slot {S})")
+        top_before = max(x["layer"] for x in state["blocks"].values())
+        moved_up = nb is not None and nb["layer"] >= top_before
+        log(f"  scan: blocks missing {sorted(gone)}; marker {marker}'s block is in layer {None if nb is None else nb['layer']}; problems {problems}")
+        EL.record("extraction", marker=marker, completed=bool(done), gone=sorted(gone), stacked_layer=None if nb is None else nb["layer"], problems=problems)
+        if gone - {marker // 2}:
+            log(f"blocks missing after the round ({sorted(gone)}): the tower collapsed or was disturbed; stopping")
+            outcome = "collapse"
+            state_path, state = new_path, new
+            break
+        if go and moved_up:
+            stacked.append(marker // 2)
+            log(f"STACKED: marker {marker} is now on top (layer {nb['layer']}); {len(stacked)} so far")
+        elif go and retry_block:
+            pass  # a setup failure before the push: the same block again after this rescan
+        elif go:
+            rejected.add(marker // 2)
+        elif block_no_go:
+            rejected.add(marker // 2)
+        if not go and forced is not None:
+            # an out-of-place block with a no go after its probe: it would be found out of place again every round
+            log(f"  the out-of-place block (marker {marker}) has a no go: stopping for the operator")
+            prev_state = state
+            state_path, state = new_path, new
+            outcome = "dragged neighbour: no go for the out-of-place block"
+            break
+        prev_state = state
+        state_path, state = new_path, new
+        EL.status("round done", f"{len(stacked)} blocks pulled and stacked", extracted=stacked)
+    pool.close()
+    (EL.SESSION / "summary.json").write_text(json.dumps(dict(session=args.session, mode="two-step", stacked=stacked, count=len(stacked), outcome=outcome), indent=1))
+    log(f"finished: {len(stacked)} blocks pulled and stacked, outcome '{outcome}'")
+    EL.status("finished", f"{len(stacked)} blocks pulled and stacked, outcome '{outcome}'", extracted=stacked, outcome=outcome)
+
+
+if __name__ == "__main__":
+    main()

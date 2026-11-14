@@ -452,3 +452,168 @@
 20261110-164003 seated, about to open: width 29.3 mm, TCP [295.0, 377.0, 4.0] mm
 20261110-164004 opened in the socket: width 65.2 mm, TCP [295.0, 377.0, 4.0] mm
 20261110-164008 lifted off above the socket: width 65.0 mm, TCP [294.0, 375.0, 339.0] mm
+20261111-125502 grasped: width 29.3 mm, TCP [294.0, 376.0, 224.0] mm
+20261111-125510 lifted out of the socket: width 29.3 mm, TCP [294.0, 376.0, 124.0] mm
+20261111-125700 seated, about to open: width 29.3 mm, TCP [295.0, 377.0, 4.0] mm
+20261111-125700 opened in the socket: width 61.1 mm, TCP [295.0, 377.0, 4.0] mm
+20261111-125704 lifted off above the socket: width 65.0 mm, TCP [294.0, 375.0, 339.0] mm
+20261111-125820 grasped: width 29.4 mm, TCP [294.0, 376.0, 224.0] mm
+20261111-125827 lifted out of the socket: width 29.4 mm, TCP [294.0, 376.0, 124.0] mm
+20261111-130156 seated, about to open: width 29.3 mm, TCP [295.0, 377.0, 4.0] mm
+20261111-130157 opened in the socket: width 65.2 mm, TCP [295.0, 377.0, 4.0] mm
+20261111-130201 lifted off above the socket: width 65.0 mm, TCP [294.0, 375.0, 339.0] mm
+20261111-155231 grasped: width 29.5 mm, TCP [294.0, 376.0, 224.0] mm
+20261111-155238 lifted out of the socket: width 29.3 mm, TCP [294.0, 376.0, 124.0] mm
+20261111-155256 seated, about to open: width 29.3 mm, TCP [295.0, 377.0, 4.0] mm
+20261111-155257 opened in the socket: width 65.2 mm, TCP [295.0, 377.0, 4.0] mm
+20261111-155301 lifted off above the socket: width 65.0 mm, TCP [294.0, 375.0, 339.0] mm
+20261111-160147 grasped: width 29.5 mm, TCP [294.0, 376.0, 224.0] mm
+20261111-160154 lifted out of the socket: width 29.3 mm, TCP [294.0, 376.0, 124.0] mm
+20261111-160456 seated, about to open: width 29.3 mm, TCP [295.0, 377.0, 4.0] mm
+20261111-160457 opened in the socket: width 65.2 mm, TCP [295.0, 377.0, 4.0] mm
+20261111-160501 lifted off above the socket: width 65.0 mm, TCP [294.0, 375.0, 339.0] mm
+20261112-131237 grasped: width 29.5 mm, TCP [294.0, 376.0, 224.0] mm
+20261112-131244 lifted out of the socket: width 29.3 mm, TCP [294.0, 376.0, 124.0] mm
+20261112-132044 seated, about to open: width 29.3 mm, TCP [295.0, 377.0, 4.0] mm
+20261112-132045 opened in the socket: width 65.2 mm, TCP [295.0, 377.0, 4.0] mm
+20261112-132048 lifted off above the socket: width 65.0 mm, TCP [294.0, 375.0, 339.0] mm
+20261112-132724 grasped: width 29.5 mm, TCP [294.0, 376.0, 224.0] mm
+20261112-132731 lifted out of the socket: width 29.3 mm, TCP [294.0, 376.0, 124.0] mm
+20261112-133001 seated, about to open: width 29.3 mm, TCP [295.0, 377.0, 4.0] mm
+20261112-133002 opened in the socket: width 65.2 mm, TCP [295.0, 377.0, 4.0] mm
+20261112-133005 lifted off above the socket: width 65.0 mm, TCP [294.0, 375.0, 339.0] mm
+20261112-133240 grasped: width 29.5 mm, TCP [294.0, 376.0, 224.0] mm
+20261112-133247 lifted out of the socket: width 29.3 mm, TCP [294.0, 376.0, 124.0] mm
+20261112-133409 seated, about to open: width 29.3 mm, TCP [295.0, 377.0, 4.0] mm
+20261112-133410 opened in the socket: width 65.2 mm, TCP [295.0, 377.0, 4.0] mm
+20261112-133414 lifted off above the socket: width 65.0 mm, TCP [294.0, 375.0, 339.0] mm
+20261112-133649 grasped: width 29.5 mm, TCP [294.0, 376.0, 224.0] mm
+20261112-133656 lifted out of the socket: width 29.3 mm, TCP [294.0, 376.0, 124.0] mm
+20261112-133905 seated, about to open: width 29.3 mm, TCP [295.0, 377.0, 4.0] mm
+20261112-133906 opened in the socket: width 65.1 mm, TCP [295.0, 377.0, 4.0] mm
+20261112-133910 lifted off above the socket: width 65.0 mm, TCP [294.0, 375.0, 339.0] mm
+20261112-141220 grasped: width 29.3 mm, TCP [294.0, 376.0, 224.0] mm
+20261112-141227 lifted out of the socket: width 29.3 mm, TCP [294.0, 376.0, 124.0] mm
+20261112-141300 seated, about to open: width 29.3 mm, TCP [295.0, 377.0, 4.0] mm
+20261112-141301 opened in the socket: width 65.2 mm, TCP [295.0, 377.0, 4.0] mm
+20261112-141305 lifted off above the socket: width 65.0 mm, TCP [294.0, 375.0, 339.0] mm
+20261112-141630 grasped: width 29.5 mm, TCP [294.0, 376.0, 224.0] mm
+20261112-141637 lifted out of the socket: width 29.3 mm, TCP [294.0, 376.0, 124.0] mm
+20261112-141949 seated, about to open: width 29.3 mm, TCP [295.0, 377.0, 4.0] mm
+20261112-141950 opened in the socket: width 61.0 mm, TCP [295.0, 377.0, 4.0] mm
+20261112-141954 lifted off above the socket: width 65.0 mm, TCP [294.0, 375.0, 339.0] mm
+20261112-142731 grasped: width 29.5 mm, TCP [294.0, 376.0, 224.0] mm
+20261112-142739 lifted out of the socket: width 29.3 mm, TCP [294.0, 376.0, 124.0] mm
+20261112-143640 seated, about to open: width 29.3 mm, TCP [295.0, 377.0, 5.0] mm
+20261112-143641 opened in the socket: width 65.1 mm, TCP [295.0, 377.0, 5.0] mm
+20261112-143645 lifted off above the socket: width 65.0 mm, TCP [294.0, 375.0, 339.0] mm
+20261112-151417 grasped: width 29.5 mm, TCP [-219.0, 387.0, 224.0] mm
+20261112-151424 lifted out of the socket: width 29.4 mm, TCP [-219.0, 388.0, 124.0] mm
+20261112-151435 seated, about to open: width 29.4 mm, TCP [-220.0, 389.0, 4.0] mm
+20261112-151436 opened in the socket: width 65.2 mm, TCP [-220.0, 389.0, 4.0] mm
+20261112-151440 lifted off above the socket: width 65.0 mm, TCP [-219.0, 387.0, 344.0] mm
+20261112-165705 grasped: width 29.6 mm, TCP [189.0, 354.0, 224.0] mm
+20261112-165712 lifted out of the socket: width 29.3 mm, TCP [188.0, 354.0, 124.0] mm
+20261112-170022 seated, about to open: width 29.3 mm, TCP [189.0, 354.0, 5.0] mm
+20261112-170023 opened in the socket: width 65.2 mm, TCP [189.0, 354.0, 5.0] mm
+20261112-170028 lifted off above the socket: width 65.0 mm, TCP [189.0, 354.0, 344.0] mm
+20261113-114405 grasped: width 29.7 mm, TCP [189.0, 353.0, 224.0] mm
+20261113-114412 lifted out of the socket: width 29.3 mm, TCP [189.0, 353.0, 124.0] mm
+20261113-114706 seated, about to open: width 29.3 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-114707 opened in the socket: width 65.2 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-114712 lifted off above the socket: width 65.0 mm, TCP [189.0, 353.0, 344.0] mm
+20261113-120414 grasped: width 29.7 mm, TCP [189.0, 353.0, 224.0] mm
+20261113-120421 lifted out of the socket: width 29.3 mm, TCP [189.0, 353.0, 124.0] mm
+20261113-120711 seated, about to open: width 29.3 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-120712 opened in the socket: width 65.1 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-120717 lifted off above the socket: width 65.0 mm, TCP [189.0, 353.0, 344.0] mm
+20261113-122936 grasped: width 29.5 mm, TCP [189.0, 353.0, 224.0] mm
+20261113-122944 lifted out of the socket: width 29.3 mm, TCP [189.0, 353.0, 124.0] mm
+20261113-123057 seated, about to open: width 29.3 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-123058 opened in the socket: width 65.2 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-123103 lifted off above the socket: width 65.0 mm, TCP [189.0, 353.0, 344.0] mm
+20261113-124159 grasped: width 29.6 mm, TCP [189.0, 353.0, 224.0] mm
+20261113-124206 lifted out of the socket: width 29.3 mm, TCP [189.0, 353.0, 124.0] mm
+20261113-124352 seated, about to open: width 29.3 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-124353 opened in the socket: width 65.2 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-124358 lifted off above the socket: width 65.0 mm, TCP [189.0, 353.0, 344.0] mm
+20261113-125806 grasped: width 29.8 mm, TCP [189.0, 353.0, 224.0] mm
+20261113-125813 lifted out of the socket: width 29.3 mm, TCP [189.0, 353.0, 124.0] mm
+20261113-125927 seated, about to open: width 29.3 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-125928 opened in the socket: width 65.2 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-125933 lifted off above the socket: width 65.0 mm, TCP [189.0, 353.0, 344.0] mm
+20261113-131036 grasped: width 29.5 mm, TCP [189.0, 353.0, 224.0] mm
+20261113-131044 lifted out of the socket: width 29.3 mm, TCP [189.0, 353.0, 124.0] mm
+20261113-131304 seated, about to open: width 29.3 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-131305 opened in the socket: width 65.2 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-131310 lifted off above the socket: width 65.0 mm, TCP [189.0, 353.0, 344.0] mm
+20261113-132340 grasped: width 29.4 mm, TCP [189.0, 353.0, 224.0] mm
+20261113-132347 lifted out of the socket: width 29.3 mm, TCP [189.0, 353.0, 124.0] mm
+20261113-132652 seated, about to open: width 29.3 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-132653 opened in the socket: width 65.2 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-132658 lifted off above the socket: width 65.0 mm, TCP [189.0, 353.0, 344.0] mm
+20261113-133711 grasped: width 29.6 mm, TCP [189.0, 353.0, 224.0] mm
+20261113-133718 lifted out of the socket: width 29.3 mm, TCP [189.0, 353.0, 124.0] mm
+20261113-133934 seated, about to open: width 29.3 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-133935 opened in the socket: width 65.2 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-133940 lifted off above the socket: width 65.0 mm, TCP [189.0, 353.0, 344.0] mm
+20261113-153305 grasped: width 29.5 mm, TCP [189.0, 353.0, 224.0] mm
+20261113-153313 lifted out of the socket: width 29.3 mm, TCP [189.0, 353.0, 124.0] mm
+20261113-153548 seated, about to open: width 29.3 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-153549 opened in the socket: width 65.2 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-153554 lifted off above the socket: width 65.0 mm, TCP [189.0, 353.0, 344.0] mm
+20261113-153951 grasped: width 29.5 mm, TCP [189.0, 353.0, 224.0] mm
+20261113-153958 lifted out of the socket: width 29.3 mm, TCP [189.0, 353.0, 124.0] mm
+20261113-154522 seated, about to open: width 29.3 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-154523 opened in the socket: width 65.1 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-154528 lifted off above the socket: width 65.0 mm, TCP [189.0, 353.0, 344.0] mm
+20261113-155659 grasped: width 29.5 mm, TCP [189.0, 353.0, 224.0] mm
+20261113-155706 lifted out of the socket: width 29.3 mm, TCP [189.0, 353.0, 124.0] mm
+20261113-155722 seated, about to open: width 29.3 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-155723 opened in the socket: width 65.2 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-155728 lifted off above the socket: width 65.0 mm, TCP [189.0, 353.0, 344.0] mm
+20261113-155939 grasped: width 29.5 mm, TCP [189.0, 353.0, 224.0] mm
+20261113-155947 lifted out of the socket: width 29.3 mm, TCP [189.0, 353.0, 124.0] mm
+20261113-160314 seated, about to open: width 29.3 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-160315 opened in the socket: width 65.2 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-160320 lifted off above the socket: width 65.0 mm, TCP [189.0, 353.0, 344.0] mm
+20261113-160542 grasped: width 29.4 mm, TCP [189.0, 353.0, 224.0] mm
+20261113-160549 lifted out of the socket: width 29.3 mm, TCP [189.0, 353.0, 124.0] mm
+20261113-160956 seated, about to open: width 29.3 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-160956 opened in the socket: width 65.2 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-161001 lifted off above the socket: width 65.0 mm, TCP [189.0, 353.0, 344.0] mm
+20261113-162106 grasped: width 29.4 mm, TCP [189.0, 353.0, 224.0] mm
+20261113-162113 lifted out of the socket: width 29.3 mm, TCP [189.0, 353.0, 124.0] mm
+20261113-162505 seated, about to open: width 29.3 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-162505 opened in the socket: width 61.0 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-162511 lifted off above the socket: width 65.0 mm, TCP [189.0, 353.0, 344.0] mm
+20261113-163810 grasped: width 29.5 mm, TCP [189.0, 353.0, 224.0] mm
+20261113-163817 lifted out of the socket: width 29.3 mm, TCP [189.0, 353.0, 124.0] mm
+20261113-164007 seated, about to open: width 29.3 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-164008 opened in the socket: width 65.2 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-164013 lifted off above the socket: width 65.0 mm, TCP [189.0, 353.0, 344.0] mm
+20261113-165550 grasped: width 29.5 mm, TCP [189.0, 353.0, 224.0] mm
+20261113-165558 lifted out of the socket: width 29.3 mm, TCP [189.0, 353.0, 124.0] mm
+20261113-165934 seated, about to open: width 29.3 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-165935 opened in the socket: width 65.2 mm, TCP [190.0, 354.0, 5.0] mm
+20261113-165940 lifted off above the socket: width 65.0 mm, TCP [189.0, 353.0, 344.0] mm
+20261114-111417 grasped: width 31.2 mm, TCP [189.0, 353.0, 224.0] mm
+20261114-111424 lifted out of the socket: width 31.1 mm, TCP [189.0, 353.0, 124.0] mm
+20261114-111547 seated, about to open: width 31.1 mm, TCP [190.0, 354.0, 5.0] mm
+20261114-111548 opened in the socket: width 62.1 mm, TCP [190.0, 354.0, 5.0] mm
+20261114-111553 lifted off above the socket: width 65.0 mm, TCP [189.0, 353.0, 344.0] mm
+20261114-112900 grasped: width 31.2 mm, TCP [189.0, 353.0, 224.0] mm
+20261114-112907 lifted out of the socket: width 31.1 mm, TCP [189.0, 353.0, 124.0] mm
+20261114-112956 seated, about to open: width 31.1 mm, TCP [190.0, 354.0, 5.0] mm
+20261114-112957 opened in the socket: width 62.1 mm, TCP [190.0, 354.0, 5.0] mm
+20261114-113002 lifted off above the socket: width 65.0 mm, TCP [189.0, 353.0, 344.0] mm
+20261114-115332 grasped: width 31.2 mm, TCP [189.0, 353.0, 224.0] mm
+20261114-115339 lifted out of the socket: width 31.1 mm, TCP [189.0, 353.0, 124.0] mm
+20261114-120001 seated, about to open: width 31.1 mm, TCP [190.0, 354.0, 5.0] mm
+20261114-120002 opened in the socket: width 62.8 mm, TCP [190.0, 354.0, 5.0] mm
+20261114-120007 lifted off above the socket: width 65.0 mm, TCP [189.0, 353.0, 344.0] mm
+20261114-151721 grasped: width 31.3 mm, TCP [189.0, 353.0, 224.0] mm
+20261114-151728 lifted out of the socket: width 31.1 mm, TCP [189.0, 353.0, 124.0] mm
+20261114-152328 seated, about to open: width 31.1 mm, TCP [190.0, 354.0, 5.0] mm
+20261114-152329 opened in the socket: width 62.3 mm, TCP [190.0, 354.0, 5.0] mm
+20261114-152334 lifted off above the socket: width 65.0 mm, TCP [189.0, 353.0, 344.0] mm

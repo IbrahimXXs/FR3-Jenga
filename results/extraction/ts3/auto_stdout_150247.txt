@@ -1,0 +1,2 @@
+[15:02:48] AUTO: unattended two-step extraction, session ts3 (at most 5 automatic restarts)
+[15:02:48] AUTO: machine load 16.7 (limit 10; other users' jobs): waiting before the robot starts (0 min so far)

@@ -106,14 +106,11 @@ def replay(run, g, deficits):
     analysis = json.loads((run / "analysis.json").read_text())
     state = json.loads((ROOT / meta["state_file"]).read_text())
     base = SurveyConfig.from_dict(json.loads((ROOT / "configs/survey-real.json").read_text())).scene
-    thickness = {}
-    present = {}
-    for b in state["blocks"].values():
-        present.setdefault(b["layer"], []).append(b["slot"])
-    for n, b in state["blocks"].items():
-        u = deficits.get(build_key(run.name, b["layer"]))
-        if u is not None:  # relative to the thickest block that is in the layer (a layer may have lost a block)
-            thickness[int(n)] = -(u[b["slot"]] - min(u[s] for s in present[b["layer"]])) / 1000.0
+    from fr_jenga.extraction import block_deficits, thickness_from_deficits
+
+    # each physical block's deficit from its home place in the calibration order, wherever it is now (also stacked on top), relative to the
+    # thickest block in its current layer (a layer may have lost a block)
+    thickness = thickness_from_deficits(state, block_deficits(state, deficits, key=lambda layer: build_key(run.name, layer)))
     scene, names, _ = scene_from_state(state, base, default_mass=0.155, thickness=thickness)
     scene = replace(scene, block_block_friction=(g["mu_block"], 0.005, 0.0001), pusher_friction=(g["mu_tool"], 0.001, 0.0001),
                     contact_solref=(g["solref_t"], 1.0), contact_impratio=g["impratio"])

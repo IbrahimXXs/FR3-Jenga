@@ -1,0 +1,32 @@
+[15:47:43] start: TWO-STEP on the REAL ROBOT, session ts2
+[15:47:43] re-scan -> scan-data-1012 (about 5-25 minutes)
+[15:50:57] tower check: twist -0.9 deg, yaw -44.4 deg, worst tilt 3.1 deg, worst unpushed move 0.0 mm, blocks 54
+[15:50:57] blocks with a no go earlier in this session (left out): markers [97]
+[15:50:57] tower: 54 blocks seen, top layer 19
+[15:52:29] round 1: 37 of 42 candidate blocks are within the robot's reach for both steps (92 s)
+[15:56:12] round 1: imagined in 223 s; best five:
+[15:56:12]    marker  51 layer  8: risk    7.6  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 7.6  push 2.9 N  pull 1.1 N
+[15:56:12]    marker  23 layer  3: risk    8.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 8.0  push 2.4 N  pull 0.9 N
+[15:56:12]    marker  85 layer 14: risk    8.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 8.1  push 0.9 N  pull 0.9 N
+[15:56:12]    marker  19 layer  3: risk    9.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 9.3  push 3.6 N  pull 0.8 N
+[15:56:12]    marker  73 layer 12: risk  193.3  P(collapse) 0.09  P(not placed) 0.09  P(slip) 0.00  tower moves 181.3  push 2.1 N  pull 0.7 N
+[15:56:12] chosen: marker 51 (layer 8, slot 1)
+[15:57:08]   the robot process ended before the probe: RuntimeError: the rod sits too far off in the hand (tip pixel [659.0, 452.0], nominal [663.0, 503.0]): put the tool back and grasp it again
+[15:57:31]   marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+[15:57:31]   a setup failure, not the block: the tool is back in its socket; marker 51 once more
+[15:59:02] round 1: 37 of 42 candidate blocks are within the robot's reach for both steps (91 s)
+[15:59:02] round 1: the same tower state and belief were imagined already in this session: using that forecast
+[15:59:02] round 1: imagined in 0 s; best five:
+[15:59:02]    marker  51 layer  8: risk    7.6  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 7.6  push 2.9 N  pull 1.1 N
+[15:59:02]    marker  23 layer  3: risk    8.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 8.0  push 2.4 N  pull 0.9 N
+[15:59:02]    marker  85 layer 14: risk    8.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 8.1  push 0.9 N  pull 0.9 N
+[15:59:02]    marker  19 layer  3: risk    9.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 9.3  push 3.6 N  pull 0.8 N
+[15:59:02]    marker  73 layer 12: risk  193.3  P(collapse) 0.09  P(not placed) 0.09  P(slip) 0.00  tower moves 181.3  push 2.1 N  pull 0.7 N
+[15:59:02] chosen: marker 51 (layer 8, slot 1)
+[16:00:41]   the robot process ended before the probe: RuntimeError: the tool has turned in the hand: rod tip at pixel [665.5, 506.0], expected [676.0, 504.0] +- 10; not pushing
+[16:00:47]   retreat: no straight retreat found from the real pose: not moving
+[16:00:52]   RuntimeError: to above the socket: no collision-free path (start in collision with ['keep_out_3 / fh_tool_rod', 'keep_out_4 / fh_tool_rod', 'keep_out_5 / fh_tool_rod', 'keep_out_6 / fh_tool_rod'], goal in collision with []); start q [0.2915, -0.861, 1.5831, -2.7987, -0.3442, 1.6655, -0.1183]
+the tool could not be put back: stopping
+rt in collision with {start[:4]}, goal in collision with {goal[:4]}); start q {np.round(q0, 4).tolist()}")
+RuntimeError: to above the socket: no collision-free path (start in collision with ['keep_out_3 / fh_tool_rod', 'keep_out_4 / fh_tool_rod', 'keep_out_5 / fh_tool_rod', 'keep_out_6 / fh_tool_rod'], goal in collision with []); start q [0.2915, -0.861, 1.5831, -2.7987, -0.3442, 1.6655, -0.1183]
+

@@ -1,0 +1,31 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+live grasp: cube [189.2, 353.0, 224.1] mm; stored plan differs by 0.019 rad
+handle turned 1.3 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261113-133719] marker 63: stroke 40 mm after a 100 mm approach line, hand roll 90 deg
+  done: peak force deviation 2.9 N, tracking 0.0011 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261113-133719-m63
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261113-133719-m63; holding the tool and waiting for the decision
+decision: PUSH, PULL AND STACK
+[20261113-133841] marker 63: stroke 91 mm after a 100 mm approach line, hand roll 90 deg
+  done: peak force deviation 3.1 N, tracking 0.0010 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261113-133841-m63
+pushed 40 % out
+  top look: layer 19 slot 0: surface at 585 mm (free; a block's top is at 622 mm)
+  top look: layer 19 slot 1: surface at 615 mm (taken; a block's top is at 622 mm)
+  top look: layer 19 slot 2: surface at 585 mm (free; a block's top is at 622 mm)
+place height: 608 mm from the scan (depth gave 600 mm)
+place: layer 19 slot 0, centre [416.0, -47.0, 608.0] mm
+grasp: hand tilted 50 deg outward, pads 20 mm from the far end
+far end marker 62 not read from here
+protruding block seen from above: 30 mm out (expected 61), +2 mm sideways, top at 337 mm (expected 342); 39201 points
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1015, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1007, in main
+    ok = ts.pull_and_stack(a.marker)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 516, in pull_and_stack
+    seen = self.measure_far_marker(marker_far, face0, n, expected_out) or self.measure_protrusion(face0, n, expected_out)
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 344, in measure_protrusion
+    raise RuntimeError("the protruding block is not where it should be: not grasping")
+RuntimeError: the protruding block is not where it should be: not grasping

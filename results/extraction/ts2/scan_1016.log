@@ -1,0 +1,21 @@
+tower keep-out: 20 levels high
+viewpoints planned for the tower of state_187.json: 54 blocks, top layer 19
+planning the tour...
+26 viewpoints, about 3.2 min
+view 1/26 captured (8 frames, q drift 0.00002 rad)
+view 2/26 captured (8 frames, q drift 0.00002 rad)
+view 3/26 captured (8 frames, q drift 0.00001 rad)
+view 4/26 captured (8 frames, q drift 0.00001 rad)
+view 5/26 captured (8 frames, q drift 0.00001 rad)
+view 6/26 captured (8 frames, q drift 0.00001 rad)
+view 7/26 captured (8 frames, q drift 0.00001 rad)
+
+7/26 views saved to results/scan-data-1016
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 200, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 142, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 392, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: view 7 -> view 8: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["self_collision_avoidance_violation"]

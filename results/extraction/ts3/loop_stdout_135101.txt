@@ -1,0 +1,25 @@
+[13:51:01] start: TWO-STEP on the REAL ROBOT, session ts3
+[13:51:01] blocks with a no go earlier in this session (left out): markers [19, 97]
+[13:51:01] tower: 54 blocks seen, top layer 20
+[13:53:59] round 1: 35 of 70 candidate blocks are within the robot's reach for both steps (178 s)
+[13:57:56] round 1: imagined in 236 s; best five:
+[13:57:56]    marker  51 layer  8: risk    7.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 7.2  push 1.9 N  pull 1.0 N
+[13:57:56]    marker  84 layer 14: risk    9.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 9.0  push 2.6 N  pull 1.4 N
+[13:57:56]    marker  23 layer  3: risk   13.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 13.0  push 1.1 N  pull 0.9 N
+[13:57:56]    marker  45 layer  7: risk   24.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 16.7  push 7.5 N  pull 1.1 N
+[13:57:56]    marker  55 layer  9: risk   60.2  P(collapse) 0.25  P(not placed) 0.00  P(slip) 0.00  tower moves 27.7  push 9.0 N  pull 1.2 N
+[13:57:56] chosen: marker 51 (layer 8, slot 1), the tool gripped from its side
+[13:59:45] probe 10 mm: 0.28 N; best particle residual 0.1; belief effective size 15.9
+[14:00:41]   after the update: risk 8.1, P(collapse) 0.00, P(not placed) 0.00, tower moves 8.1 (limit 15) -> GO
+[14:02:41]   after the push: neighbour(s) out of place [(24, [48, 49], 81.8), (27, [54, 55], 113.5), (32, [64, 65], 70.5)]: rescanning
+[14:02:41] re-scan -> scan-data-917 (about 5-25 minutes)
+[14:07:28] tower check: twist +3.1 deg, yaw -43.4 deg, worst tilt 1.9 deg, worst unpushed move 8.2 mm, blocks 54
+[14:07:28]   rescan: moved a lot []; pulling marker 51 as it is: P(collapse) 1.00 -> pull (no neighbour out a lot; 0 s)
+[14:09:10]   the robot stopped after the push, before the grasp (RuntimeError: no straight descent/pull to the block as seen): grasp, pull and stack again (attempt 1)
+[14:10:25]   the same failure again: not retrying it; rescan and plan this block afresh
+[14:10:25]   stopped before the grasp, tool in its socket, hand empty: back above the socket, rescan and plan this block once more
+[14:10:52]   the sequence ended without stacking (see the log)
+[14:10:52] re-scan -> scan-data-918 (about 5-25 minutes)
+[14:15:50] tower check: twist +2.0 deg, yaw -44.0 deg, worst tilt 2.4 deg, worst unpushed move 2.3 mm, blocks 54
+[14:15:50]   scan: blocks missing []; marker 51's block is in layer 8; problems []
+[14:18:50] round 1: 32 of 70 candidate blocks are within the robot's reach for both steps (180 s)

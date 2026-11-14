@@ -1,0 +1,22 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+  top look: layer 17 slot 0: surface at 555 mm (taken; a block's top is at 560 mm)
+  top look: layer 17 slot 1: surface at 554 mm (taken; a block's top is at 560 mm)
+  top look: layer 17 slot 2: surface at 553 mm (taken; a block's top is at 560 mm)
+place: layer 18 slot 1 (a new layer), centre [374.0, -8.0, 569.0] mm
+grasp: hand tilted 10 deg outward, pads 24 mm from the far end
+far end marker 90: the block is 56 mm out (expected 61), -2 mm sideways, end face centre at 478 mm (scan 482)
+grasped: width 49.6 mm
+pulled out
+lowered: stopped on contact
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 749, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 741, in main
+    ok = ts.pull_and_stack(a.marker)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 522, in pull_and_stack
+    self.move_line(up, 0.05, 0.1, "up from the placed block")
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 114, in move_line
+    spl = CubicSpline(np.arange(len(qs)) * 0.001, qs, axis=0)
+                                ^^^^^^^
+TypeError: object of type 'NoneType' has no len()

@@ -1,0 +1,25 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+live grasp: cube [189.2, 353.0, 224.1] mm; stored plan differs by 0.034 rad
+handle turned 2.3 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261113-124206] marker 101: stroke 40 mm after a 100 mm approach line, hand roll 180 deg
+  done: peak force deviation 2.1 N, tracking 0.0007 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261113-124206-m101
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261113-124206-m101; holding the tool and waiting for the decision
+decision: PUSH, PULL AND STACK
+[20261113-124256] marker 101: stroke 91 mm after a 100 mm approach line, hand roll 180 deg
+  done: peak force deviation 2.8 N, tracking 0.0006 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261113-124256-m101
+pushed 40 % out
+  top look: layer 18 slot 0: surface at 585 mm (taken; a block's top is at 591 mm)
+  top look: layer 18 slot 1: surface at 584 mm (taken; a block's top is at 591 mm)
+  top look: layer 18 slot 2: surface at 554 mm (free; a block's top is at 591 mm)
+place: layer 18 slot 2, centre [408.0, 28.0, 569.0] mm
+  grasp search failed: {'grasp pose': 4, 'pull line': 11, 'descent line': 9} (0 candidate grasps)
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 875, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 867, in main
+    ok = ts.pull_and_stack(a.marker)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 474, in pull_and_stack
+    raise RuntimeError(f"no collision-free grasp of marker {marker}'s far end")
+RuntimeError: no collision-free grasp of marker 101's far end

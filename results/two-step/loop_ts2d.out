@@ -1,0 +1,20 @@
+[12:21:40] start: TWO-STEP on the REAL ROBOT, session ts2
+[12:21:40] re-scan -> scan-data-1005 (about 5-25 minutes)
+[12:24:48] tower check: twist -1.4 deg, yaw -43.7 deg, worst tilt 2.6 deg, worst unpushed move 0.0 mm, blocks 54
+[12:24:48] tower: 54 blocks seen, top layer 18
+[12:26:14] round 1: 40 of 43 candidate blocks are within the robot's reach for both steps (86 s)
+[12:28:50] round 1: imagined in 156 s; best five:
+[12:28:50]    marker  97 layer 16: risk    6.7  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 1.7 N  pull 0.9 N
+[12:28:50]    marker  51 layer  8: risk    9.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 2.3 N  pull 0.8 N
+[12:28:50]    marker  55 layer  9: risk   10.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 0.8 N  pull 0.8 N
+[12:28:50]    marker 101 layer 16: risk   12.6  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 2.0 N  pull 0.9 N
+[12:28:50]    marker  71 layer 11: risk   31.3  P(collapse) 0.00  P(not placed) 0.24  P(slip) 0.00  push 7.5 N  pull 1.0 N
+[12:28:50] chosen: marker 97 (layer 16, slot 0)
+[12:30:27] probe 10 mm: 2.28 N; best particle residual 0.4; belief effective size 9.4
+[12:30:35]   after the update: risk 82.1, P(collapse) 0.36, P(not placed) 0.36 -> no go
+[12:31:06] re-scan -> scan-data-1006 (about 5-25 minutes)
+[12:34:22] tower check: twist +3.1 deg, yaw -43.1 deg, worst tilt 2.0 deg, worst unpushed move 6.2 mm, blocks 54
+[12:34:22]   scan: blocks missing []; marker 97's block is in layer 16; problems []
+[12:35:50] round 1: 39 of 42 candidate blocks are within the robot's reach for both steps (88 s)
+/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

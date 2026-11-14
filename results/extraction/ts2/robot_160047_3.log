@@ -1,0 +1,49 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 868, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 856, in main
+    cal.step4_return()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 199, in step4_return
+    super().step4_return()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 902, in step4_return
+    path = self.plan(self.arm.q, q_pre, "to above the socket", seed=7)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 182, in plan
+    return self._plan_ompl(q0, q1, title, seed, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 277, in _plan_ompl
+    raise RuntimeError(f"{title}: no collision-free path (start in collision with {start[:4]}, goal in collision with {goal[:4]}); start q {np.round(q0, 4).tolist()}")
+RuntimeError: to above the socket: no collision-free path (start in collision with ['keep_out_3 / fh_tool_rod', 'keep_out_4 / fh_tool_rod', 'keep_out_5 / fh_tool_rod', 'keep_out_6 / fh_tool_rod'], goal in collision with []); start q [0.2915, -0.861, 1.5831, -2.7987, -0.3442, 1.6655, -0.1183]

@@ -1,0 +1,353 @@
+<title>Two-Step Jenga Pipeline</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one reading column of stage panels; each stage is a collapsible if/elif/else tree with outcome chips at the branch ends. */
+:root {
+  --bg: #eef0f2; --panel: #fbfcfc; --fg: #1d2329; --muted: #5b6670; --line: #cdd3d9; --guide: #b8c1ca;
+  --accent: #c2541c; --kw: #2b5d8a; --code-bg: #e4e8ec;
+  --ok: #2f7d4f; --ok-bg: #dcefe3; --retry: #9a6a00; --retry-bg: #f6ead0; --recover: #2b5d8a; --recover-bg: #dbe7f2;
+  --wait: #b3261e; --wait-bg: #f7dedc; --end: #4b5560; --end-bg: #e1e5e9;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif; --body: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #14181c; --panel: #1b2026; --fg: #e3e7eb; --muted: #9aa5af; --line: #2e363e; --guide: #3b4651;
+  --accent: #e8814a; --kw: #7fb3e0; --code-bg: #232a31;
+  --ok: #7cc79a; --ok-bg: #1f3529; --retry: #e3b752; --retry-bg: #3a3020; --recover: #8cbbe6; --recover-bg: #1f2e3d;
+  --wait: #f08a82; --wait-bg: #3d2322; --end: #b7c0c8; --end-bg: #2a3138; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #14181c; --panel: #1b2026; --fg: #e3e7eb; --muted: #9aa5af; --line: #2e363e; --guide: #3b4651;
+  --accent: #e8814a; --kw: #7fb3e0; --code-bg: #232a31;
+  --ok: #7cc79a; --ok-bg: #1f3529; --retry: #e3b752; --retry-bg: #3a3020; --recover: #8cbbe6; --recover-bg: #1f2e3d;
+  --wait: #f08a82; --wait-bg: #3d2322; --end: #b7c0c8; --end-bg: #2a3138; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--body); }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 18px; }
+header { display: grid; gap: 6px; }
+.eyebrow { font: 600 12px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+h1 { font: 700 clamp(30px, 6vw, 44px)/1.05 var(--display); margin: 0; letter-spacing: .01em; text-wrap: balance; }
+.lede { color: var(--muted); max-width: 68ch; margin: 0; }
+.meta { font: 12px/1.4 var(--mono); color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 13px; color: var(--muted); }
+.o { display: inline-block; font: 600 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 4px 7px; border-radius: 4px; white-space: nowrap; vertical-align: 1px; }
+.o.ok { color: var(--ok); background: var(--ok-bg); } .o.retry { color: var(--retry); background: var(--retry-bg); }
+.o.recover { color: var(--recover); background: var(--recover-bg); } .o.wait { color: var(--wait); background: var(--wait-bg); }
+.o.end { color: var(--end); background: var(--end-bg); }
+details.stage { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+details.stage > summary { cursor: pointer; list-style: none; display: flex; gap: 14px; align-items: baseline; padding: 14px 18px; }
+details.stage > summary::-webkit-details-marker { display: none; }
+details.stage > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.num { font: 700 26px/1 var(--display); color: var(--accent); min-width: 2ch; }
+.stitle { font: 600 22px/1.1 var(--display); letter-spacing: .02em; }
+.where { font: 12px/1.3 var(--mono); color: var(--muted); margin-left: auto; text-align: right; }
+.chev { font: 14px/1 var(--mono); color: var(--muted); transition: transform .15s; }
+details[open] > summary .chev { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+.tree-box { overflow-x: auto; padding: 0 18px 16px; }
+.tree { font: 13.5px/1.6 var(--mono); min-width: 0; }
+.tree ul { list-style: none; margin: 0; padding-left: 22px; border-left: 1px dashed var(--guide); margin-left: 6px; }
+.tree > ul { padding-left: 0; border-left: 0; margin-left: 0; }
+.tree li { padding: 3px 0; }
+.kw { color: var(--kw); font-weight: 600; }
+.do { color: var(--fg); }
+.note { display: block; color: var(--muted); font: 12px/1.45 var(--body); margin-top: 1px; }
+.note b { color: var(--accent); font-weight: 600; }
+code { font: 12.5px var(--mono); background: var(--code-bg); padding: 1px 5px; border-radius: 3px; }
+.rules { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; display: grid; gap: 8px; }
+.rules h2, .log h2 { font: 600 22px/1.1 var(--display); margin: 0; letter-spacing: .02em; }
+.rules ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.log { display: grid; gap: 10px; }
+.log table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+.log-box { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.log th, .log td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.log th { font: 600 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.log td:first-child { font: 12.5px var(--mono); white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+.log tr:last-child td { border-bottom: 0; }
+@media (max-width: 560px) { .where { display: none; } details.stage > summary { padding: 12px 14px; } .tree-box { padding: 0 12px 14px; } }
+</style>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow">FR3 Jenga &middot; two-step extraction</span>
+  <h1>Two-Step Jenga Pipeline</h1>
+  <p class="lede">Every decision the robot makes, written as if / elif / else, in the order it happens. Each branch ends in what the robot does next. Rules that came from a real incident say when and why they were added.</p>
+  <span class="meta">Last updated 2026-11-13 18:00 &middot; source of truth: scripts/two_step_auto.py, scripts/two_step_loop.py, franka/23_two_step.py, franka/21_calibrate.py</span>
+  <div class="legend">
+    <span><span class="o ok">continue</span> goes on by itself</span>
+    <span><span class="o retry">retry</span> tries again by itself</span>
+    <span><span class="o recover">recover</span> repairs the situation by itself</span>
+    <span><span class="o wait">wait for operator</span> stops safely, you decide</span>
+    <span><span class="o end">stop</span> the session ends</span>
+  </div>
+</header>
+
+<details class="stage" open>
+<summary><span class="num">0</span><span class="stitle">Unattended wrapper</span><span class="where">scripts/two_step_auto.py</span><span class="chev">&#9656;</span></summary>
+<div class="tree-box"><div class="tree"><ul>
+<li><span class="do">run the extraction loop (stages 1&ndash;8) until it ends</span></li>
+<li><span class="kw">if</span> you asked to stop (<code>&lt;session&gt;/stop_request</code>) <span class="o end">stop</span></li>
+<li><span class="kw">elif</span> outcome is collapse, no scan, no safe candidate, or nothing reachable <span class="o end">stop</span>
+  <span class="note">These are about the tower or the plan. Restarting would not change them.</span></li>
+<li><span class="kw">elif</span> 5 automatic restarts already made <span class="o wait">wait for operator</span></li>
+<li><span class="kw">elif</span> the same failure as the previous stop <span class="o wait">wait for operator</span></li>
+<li><span class="kw">elif</span> the gripper may hold something (width between 4 and 55 mm, or grasped) <span class="o wait">wait for operator</span>
+  <span class="note">Read by <code>franka/25_hand_status.py</code>; nothing moves. Open after a tool release reads 65 mm.</span></li>
+<li><span class="do">bring the empty hand above the socket, planned without the tower's padded box</span>
+  <span class="note"><b>Added 2026-11-13 16:50</b>: a failed grasp left the arm at a look pose inside the box and the socket check could not start.</span></li>
+<li><span class="kw">elif</span> the camera does not see the tool in its socket (marker 200, from above) <span class="o wait">wait for operator</span></li>
+<li><span class="kw">else</span> restart the loop with a fresh scan <span class="o retry">retry</span>
+  <span class="note"><b>Added 2026-11-13</b> after you asked that every problem met once be handled without supervision.</span></li>
+</ul></div></div>
+</details>
+
+<details class="stage" open>
+<summary><span class="num">1</span><span class="stitle">Start of a run</span><span class="where">two_step_loop.py main()</span><span class="chev">&#9656;</span></summary>
+<div class="tree-box"><div class="tree"><ul>
+<li><span class="kw">if</span> <code>--model original</code> <span class="do">fresh belief from the original per-block fit</span>
+  <span class="note">The original fit is never written; it is the backup.</span></li>
+<li><span class="kw">else</span> <span class="do">use the living model</span> <code>results/calibration/live_model/belief.json</code>
+  <span class="note"><b>Added 2026-11-13.</b> Calibration belongs to the physical blocks (fixed build order), matched by block identity, whatever their place or rotation.</span></li>
+<li><span class="kw">if</span> <code>--state</code> given <span class="do">use that scan</span> <span class="kw">else</span> <span class="do">full scan tour + reconstruction</span>
+  <ul><li><span class="kw">if</span> the scan fails <span class="o end">stop</span></li></ul></li>
+<li><span class="do">leave out every block that got a no-go earlier in this session</span>
+  <span class="note"><b>Added 2026-11-13</b> (marker 97 was chosen again after a restart). A probe whose replay failed (residual &ge; 800) does not count.</span></li>
+</ul></div></div>
+</details>
+
+<details class="stage" open>
+<summary><span class="num">2</span><span class="stitle">Choose a block</span><span class="where">two_step_loop.py round</span><span class="chev">&#9656;</span></summary>
+<div class="tree-box"><div class="tree"><ul>
+<li><span class="kw">if</span> stop requested <span class="o end">stop</span></li>
+<li><span class="do">candidates = your levels 3 &hellip; 17 of the original tower, not left out; blocks the robot stacked on top are never taken out again</span>
+  <span class="note"><b>Changed 2026-11-13 16:50, at your request</b>: marker 91 in stacked layer 18 was chosen once layer 19 was complete.</span></li>
+<li><span class="do">reach check per candidate (6 parallel processes): push line &amp; grasp &amp; carry to the top slot all plan</span>
+  <ul>
+  <li><span class="note">The grasp is chosen only if its carry plans. Hand tilts 0&ndash;90&deg;; horizontal is fine when the marker and the end's depth are seen.</span></li>
+  <li><span class="note"><b>Self-clearance added 2026-11-13 16:20</b>: every plan keeps the shoulder (link 2) 40 mm from link 5 and 65 mm from the wrist, hand and camera, like the robot's own self-collision model. Of 47 logged pushes this rejects only the one the robot refused. A block that needs such a posture is now left out here, in simulation, before the robot moves (marker 51 on state 183).</span></li>
+  <li><span class="note">The reach result is cached per scan and planner version, so a restart on an unchanged tower skips the 90 s check.</span></li>
+  <li><span class="note">Tower, tool, socket and blocks stacked on top (at their scanned positions) are obstacles. <b>Added 2026-11-13 15:25</b>: stacked blocks used to sit at their ideal slots in the planner.</span></li>
+  </ul></li>
+<li><span class="kw">if</span> none reachable <span class="o end">stop</span></li>
+<li><span class="kw">if</span> same scan and same belief as an earlier forecast <span class="do">reuse it</span> <span class="kw">else</span> <span class="do">imagine: 1-particle screen of all, then the best 5 with 4 particles</span></li>
+<li><span class="do">a block touching a misplaced block gets +100 risk</span></li>
+<li><span class="do">go rule: P(collapse) &le; 0.20, P(not placed) &le; 0.35, P(slip) &le; 0.35, tower moves &le; 15 (mm + 2&times;deg)</span>
+  <span class="note"><b>Tower movement added 2026-11-13</b>: a lot of movement means unsafe.</span></li>
+<li><span class="kw">if</span> no block passes <span class="o end">stop</span></li>
+<li><span class="kw">else</span> <span class="do">take the lowest risk</span> <span class="o ok">continue</span></li>
+</ul></div></div>
+</details>
+
+<details class="stage" open>
+<summary><span class="num">3</span><span class="stitle">Tool and probe</span><span class="where">23_two_step.py / 21_calibrate.py</span><span class="chev">&#9656;</span></summary>
+<div class="tree-box"><div class="tree"><ul>
+<li><span class="do">pick the tool up (live grasp from marker 200); the rod tip is read and logged for information only</span></li>
+<li><span class="do">free move to the waypoint, straight approach line to 30 mm in front of the face; the stroke uses the nominal rod tip</span></li>
+<li><span class="do">extreme-case check: rod tip in front of the face, median of 12 frames, from depth</span>
+  <ul>
+  <li><span class="kw">if</span> more than 45 px (about 18 mm) from nominal <span class="do">error &ldquo;tool turned in the hand&rdquo;</span> &rarr; see failure A</li>
+  <li><span class="kw">else</span> <span class="do">push</span> <span class="o ok">continue</span></li>
+  </ul>
+  <span class="note"><b>Simplified 2026-11-13 16:10, at your request.</b> No pick-up comparison, no compensation, no re-plan. Today's readings varied about 10 px with the hand roll and the light, while the real tip stayed at 496&ndash;507 px. Every refusal (marker 51, three times) was a misreading of a correctly held rod.</span></li>
+<li><span class="do">probe: push 10 mm at 4 mm/s, force-limited; hold the tool and wait for the decision</span></li>
+</ul></div></div>
+</details>
+
+<details class="stage" open>
+<summary><span class="num">4</span><span class="stitle">Belief update and decision</span><span class="where">two_step_loop.py</span><span class="chev">&#9656;</span></summary>
+<div class="tree-box"><div class="tree"><ul>
+<li><span class="do">replay the probe in all 16 particles, reweight by the force residual, resample</span></li>
+<li><span class="do">save the living model and the session belief</span> <span class="note">Every probe improves the model kept across sessions.</span></li>
+<li><span class="do">imagine this block again with the updated belief</span></li>
+<li><span class="kw">if</span> go rule passes <span class="kw">and</span> best residual &le; 25 <span class="do">GO</span> <span class="o ok">continue</span></li>
+<li><span class="kw">else</span> <span class="do">no go: tool back, rescan, block left out for the session</span> <span class="o ok">continue</span></li>
+</ul></div></div>
+</details>
+
+<details class="stage" open>
+<summary><span class="num">5</span><span class="stitle">Push 40 % and put the tool back</span><span class="where">23_two_step.py</span><span class="chev">&#9656;</span></summary>
+<div class="tree-box"><div class="tree"><ul>
+<li><span class="do">push on to 40 % out, counting what the block already sticks out or lacks (from the scan), plus 6 mm for the shortfall every push shows</span>
+  <span class="note"><b>Added 2026-11-13 16:45.</b> Every push today left the block 5&ndash;7 mm short of the rod's travel, and a block recessed on the far side was counted as flush (marker 91 came out 51 mm instead of 61 and no grasp fitted).</span>
+  <ul>
+  <li><span class="kw">if</span> no straight line plans to 40 % <span class="do">try 37.5, 35, 32.5, 30, 27.5, 25 % in turn</span> <span class="o ok">continue</span>
+    <span class="note"><b>Added 2026-11-13 16:30, at your request</b> (25 % is still fine). The reach check picks the same depth in simulation, and the grasp and pull are planned for it. Marker 51 (26 mm out already) now plans: 27 mm more, to 35 %.</span></li>
+  <li><span class="kw">elif</span> no line even to 25 % <span class="do">the block is left out in the reach check, before the robot moves</span></li>
+  </ul></li>
+<li><span class="do">same rod-tip check as in stage 3</span>
+  <ul>
+  <li><span class="kw">if</span> the robot's self-collision reflex stops the push <span class="do">back out along this stroke and the approach line, push again with another hand roll (each roll once)</span> <span class="o retry">retry</span>
+    <span class="note"><b>Added 2026-11-13 16:20</b> (marker 51 at hand roll 0: the arm folded with the shoulder up). Our planner lacks the robot's own self-collision model; the probe on the same face at roll 90 was fine.</span></li>
+  <li><span class="kw">elif</span> every roll fails <span class="do">error</span> &rarr; see failure B</li>
+  </ul></li>
+<li><span class="do">tool back into its socket: straight vertical insertion, released only when seated</span>
+  <span class="note">Standing rule: the tool is released only in its socket.</span></li>
+<li><span class="kw">if</span> anything fails here &rarr; see failure B</li>
+</ul></div></div>
+</details>
+
+<details class="stage" open>
+<summary><span class="num">5b</span><span class="stitle">Did a neighbour come out with it?</span><span class="where">23_two_step.py neighbour_check() &middot; two_step_loop.py</span><span class="chev">&#9656;</span></summary>
+<div class="tree-box"><div class="tree"><ul>
+<li><span class="do">empty hand: the camera looks back at the face the block sticks out of (20&ndash;32 cm, 35&ndash;80&deg; down; the gripper's planning world, so faces turned away from the robot are seen over the top)</span>
+  <span class="note"><b>In the loop since 2026-11-14.</b> Depth that no scanned block explains on the target's layer, one below and two above (the pushed target allowed &plusmn;15 mm along its line) is given to the nearest neighbour: &ge; 2 cm&sup2; at &ge; 15 mm off = out of place. About 10 s per round. Every candidate has a look pose (38 of 38). Tested 2026-11-14: no false alarm in two live looks (markers 51 and 85) nor on 35 saved near-face images; a block injected into those live clouds triggers from 20 mm out or 30&deg; turned (layers L&minus;1 to L+2), the pushed target alone never.</span>
+  <ul>
+  <li><span class="kw">if</span> no look pose plans <span class="do">not checked, go on</span> <span class="o ok">continue</span></li>
+  <li><span class="kw">elif</span> nothing out of place <span class="do">go on to the grasp (stage 6)</span> <span class="o ok">continue</span></li>
+  <li><span class="kw">else</span> <span class="do">arm home, full rescan, then decide:</span>
+    <ul>
+    <li><span class="do">neighbours that moved &gt; 15 mm or turned &gt; 10&deg; (target layer &minus;1 &hellip; +2)</span></li>
+    <li><span class="kw">if</span> one of them sits less than 10 mm inside what supports it without the target, <span class="kw">or</span> the twin says pulling the target as it is collapses (P &ge; 0.2) <span class="do">take it out first: twin fan of 11 drag directions (&plusmn;75&deg; from &ldquo;away from the tower&rdquo;), safe = no collapse dragging it and P &le; 0.2 pulling the target after; the robot drags it along the best one that plans and stacks it; its new place is recorded (no second scan)</span> <span class="o recover">recover</span>
+      <span class="note">Replayed on 2026-11-13's case: 76/77 had its centre 6 mm past its support without 71 &rarr; drag first (best &minus;45&deg;, 0&deg;, &minus;30&deg;; 11 of 11 directions safe). Against the untouched tower: pull.</span>
+      <ul>
+      <li><span class="kw">if</span> no direction is safe in the twin, <span class="kw">or</span> the drag fails <span class="o end">stop for good</span> <span class="note">The target stays half out: the wrapper never restarts past it.</span></li>
+      </ul></li>
+    <li><span class="kw">else</span> <span class="do">nothing will drop: grasp, pull and stack the target from the fresh scan</span> <span class="o ok">continue</span></li>
+    </ul></li>
+  </ul></li>
+<li><span class="note">Never pushed back (operator, 2026-11-13): a dragged block that could fall is taken out, in any direction.</span></li>
+</ul></div></div>
+</details>
+
+<details class="stage" open>
+<summary><span class="num">6</span><span class="stitle">Grasp, pull, carry, place</span><span class="where">23_two_step.py pull_and_stack()</span><span class="chev">&#9656;</span></summary>
+<div class="tree-box"><div class="tree"><ul>
+<li><span class="do">top look from 30 cm: which slots of the top layer are free</span>
+  <ul>
+  <li><span class="kw">if</span> a slot is free <span class="do">take it (middle first, then the sides)</span> <span class="kw">else</span> <span class="do">start a new layer, middle slot</span></li>
+  <li><span class="note">Slot numbers run the other way on odd layers; a free slot is one block width from its nearest neighbour; the height comes from the scan (depth reads about 7 mm low). <b>Fixed 2026-11-13 15:25</b>: the free slot came out on top of marker 63.</span></li>
+  </ul></li>
+<li><span class="kw">if</span> no grasp of the far end has a working carry <span class="do">error, block stays 40 % out</span> &rarr; see failure C</li>
+<li><span class="do">measure how far the block sticks out</span>
+  <ul>
+  <li><span class="kw">if</span> the hand can back off along the fingers (10 / 8 / 6 / 5 cm) <span class="do">look from there</span></li>
+  <li><span class="kw">elif</span> a view from above plans <span class="do">look from above</span></li>
+  <li><span class="kw">else</span> <span class="do">refuse (never measure from the pre-grasp pose: too close for the camera)</span></li>
+  </ul></li>
+<li><span class="do">re-plan to the block as seen</span> <span class="kw">if</span> that fails <span class="do">re-grasp search</span> <span class="o retry">retry</span></li>
+<li><span class="do">grip 60 N, pull straight until 40 mm clear</span> <span class="note"><b>60 N since 2026-11-13</b>: the block sagged at 40 N.</span></li>
+<li><span class="do">carry: back off, lift, then a planned path keeping the held block 12 mm from every scanned block</span>
+  <span class="note"><b>Added 2026-11-13</b>: the held block touched the tower twice while lifted.</span></li>
+<li><span class="do">lower with a force guard</span>
+  <ul>
+  <li><span class="kw">if</span> a force stop happens more than 16 mm above the target <span class="do">false trigger: do not release, settle, lower again (up to 4&times;)</span> <span class="o retry">retry</span></li>
+  <li><span class="kw">else</span> <span class="do">set it down 75 % onto its slot, fingers outside the tower, release</span></li>
+  </ul></li>
+<li><span class="do">lift off</span> <span class="note">Fallbacks in order: up 10 cm, back 10 cm, up 6, back 6, up 4.</span></li>
+</ul></div></div>
+</details>
+
+<details class="stage" open>
+<summary><span class="num">7</span><span class="stitle">Align and confirm on top</span><span class="where">23_two_step.py</span><span class="chev">&#9656;</span></summary>
+<div class="tree-box"><div class="tree"><ul>
+<li><span class="do">push it in with a vertical hand (10 N limit) to 2 mm proud</span></li>
+<li><span class="do">along the block: measure its ends against the layer below in the same depth image</span>
+  <ul><li><span class="kw">if</span> off by more than 5 mm <span class="do">ONE correcting push from the end that sticks out</span> <span class="kw">else</span> <span class="do">nothing</span></li></ul>
+  <span class="note"><b>Added 2026-11-13</b>: only one correction, because it used to push back and forth (marker 63).</span></li>
+<li><span class="do">confirm: top surface one layer height (&plusmn;5 mm) above the layer below</span></li>
+<li><span class="do">sideways: gap to the neighbour</span>
+  <ul><li><span class="kw">if</span> gap &ge; 2 mm <span class="do">ONE sideways push onto the neighbour</span> <span class="kw">else</span> <span class="do">nothing</span></li></ul></li>
+<li><span class="do">arm home above the tool</span> <span class="o ok">continue</span></li>
+</ul></div></div>
+</details>
+
+<details class="stage" open>
+<summary><span class="num">8</span><span class="stitle">Failures and recovery</span><span class="where">two_step_loop.py / extract_loop.recover()</span><span class="chev">&#9656;</span></summary>
+<div class="tree-box"><div class="tree"><ul>
+<li><span class="kw">A &middot; if</span> the robot process ends before the probe is done
+  <ul>
+  <li><span class="do">back the rod out (along the logged push, else along the planned line, else straight back from the arm's real pose), put the tool back, with the same 5 cm tower margin the run planned with</span> <span class="o recover">recover</span>
+    <span class="note"><b>Real-pose back-out added 2026-11-13 16:08</b>: the line rebuilt from a tip offset was 0.85 rad off and the tool stayed 30 mm in front of the face.</span>
+    <span class="note"><b>5 cm margin added 2026-11-13 15:36</b>: recovery used 10 cm, so the approach start counted as inside the tower box.</span></li>
+  <li><span class="kw">if</span> the tool cannot be put back <span class="o wait">wait for operator</span></li>
+  <li><span class="kw">elif</span> a setup failure (rod tip, camera, timing reflex), first time for this block <span class="do">same block again</span> <span class="o retry">retry</span></li>
+  <li><span class="kw">else</span> <span class="do">leave the block out, next candidate</span> <span class="o ok">continue</span></li>
+  </ul></li>
+<li><span class="kw">B &middot; elif</span> it stops after the GO with the tool in the hand (in the 40 % push or the tool return)
+  <ul>
+  <li><span class="do">back out, put the tool back</span> <span class="o recover">recover</span> <span class="note"><b>Added 2026-11-13 15:50</b> (marker 51 stopped holding the tool).</span></li>
+  <li><span class="kw">if</span> the tool cannot be put back <span class="o wait">wait for operator</span></li>
+  <li><span class="kw">elif</span> the block was already pushed 40 % <span class="do">grasp, pull and stack (as C)</span> <span class="o retry">retry</span></li>
+  <li><span class="kw">elif</span> a setup failure, first time <span class="do">rescan, same block again</span> <span class="o retry">retry</span></li>
+  <li><span class="kw">else</span> <span class="do">rescan, block left out</span> <span class="o ok">continue</span></li>
+  </ul></li>
+<li><span class="kw">C &middot; elif</span> it stops after the tool is back but before the grasp <span class="do">grasp, pull and stack again</span> <span class="o retry">retry</span>
+  <ul>
+  <li><span class="kw">if</span> the retry fails with the same error <span class="do">stop retrying (it would see the same thing)</span></li>
+  <li><span class="do">then rescan here, no restart, and plan this block once more from where it really is (the next push adds only what is missing)</span> <span class="o retry">retry</span></li>
+  </ul>
+  <span class="note"><b>Changed 2026-11-13 16:45</b>: marker 91 ran the same failing grasp three times.</span></li>
+<li><span class="kw">D &middot; elif</span> it stops after the block was let go on top <span class="do">lift the open hand off, go home</span> <span class="o recover">recover</span>
+  <span class="note">Refused if the fingers are under 60 mm (they might hold the block).</span></li>
+<li><span class="kw">&middot; always</span> <span class="do">a robot process that starts while the robot still reads &ldquo;reflex&rdquo; clears it and re-reads (up to 3 times) before refusing</span> <span class="o retry">retry</span>
+  <span class="note"><b>Added 2026-11-13 16:20</b>: two recovery attempts were refused because the reflex mode had not cleared yet.</span></li>
+<li><span class="kw">E &middot; elif</span> the camera drops <span class="do">wait for the replug, arm standing still, then go on</span> <span class="o retry">retry</span></li>
+<li><span class="kw">F &middot; else</span> (a block in the hand, or a failure nobody has seen yet) <span class="o wait">wait for operator</span>
+  <span class="note">A new kind of failure is handled once by hand, then added here and in the code.</span></li>
+</ul></div></div>
+</details>
+
+<details class="stage" open>
+<summary><span class="num">9</span><span class="stitle">Rescan and bookkeeping</span><span class="where">two_step_loop.py</span><span class="chev">&#9656;</span></summary>
+<div class="tree-box"><div class="tree"><ul>
+<li><span class="do">full scan and reconstruction</span>
+  <ul>
+  <li><span class="kw">if</span> no usable scan <span class="o end">stop</span> <span class="note">The tower may have collapsed.</span></li>
+  <li><span class="kw">elif</span> blocks other than this one are missing <span class="o end">stop</span> <span class="note">Collapse or disturbance.</span></li>
+  <li><span class="kw">elif</span> the block is now on the top layer <span class="do">STACKED</span> <span class="o ok">continue</span></li>
+  <li><span class="kw">elif</span> the robot reported it stacked <span class="kw">and</span> only this block is missing from the scan <span class="do">record it at its placed pose, STACKED</span> <span class="o recover">recover</span>
+    <span class="note"><b>Added 2026-11-13 16:35</b> (marker 59: on top, but the scan missed it; its slot would have looked free for the next carry).</span></li>
+  <li><span class="kw">elif</span> a setup retry was granted <span class="do">same block next round</span> <span class="o retry">retry</span></li>
+  <li><span class="kw">else</span> <span class="do">block left out</span> <span class="o ok">continue</span></li>
+  </ul></li>
+<li><span class="do">next round (stage 2)</span></li>
+</ul></div></div>
+</details>
+
+<section class="rules">
+  <h2>Standing rules</h2>
+  <ul>
+    <li>The tool is released only in its socket; the gripper refuses to open elsewhere while holding it.</li>
+    <li>The held block never touches the tower while it is lifted or carried.</li>
+    <li>No heavy computation runs while the robot moves (it caused a timing reflex).</li>
+    <li>Over joint limits: lower the settings step by step; never return the tool for it.</li>
+    <li>Blocks are named by marker ID, never by internal block number.</li>
+    <li>Run data is never deleted with wildcards.</li>
+    <li>The wall 40 cm behind the robot base is an obstacle in every planner (added 2026-11-14 after a hit).</li>
+    <li>A block with a no go stays out in every session on this tower build.</li>
+    <li>The robot starts a phase only when the machine is quiet (1-minute load &le; 10); a timing reflex is a hiccup, not a lost tower.</li>
+    <li>Every block may be pushed from either end; the tool is gripped from its side only where the usual grasp has no push line.</li>
+    <li>In the twin, the layers the robot stacked hold their sideways place (they do not creep in reality).</li>
+    <li>Every free move away from the tower (looks included) keeps the padded tower margin; only the grasp, pull and place come close.</li>
+    <li>A block already pushed out is finished before anything else is chosen.</li>
+    <li>After every set-down, re-placed or not: push in, one correction along the block, one sideways push, confirm.</li>
+  </ul>
+</section>
+
+<section class="log">
+  <h2>Changelog</h2>
+  <div class="log-box"><table>
+    <thead><tr><th>When</th><th>What happened</th><th>What changed</th></tr></thead>
+    <tbody>
+      <tr><td>14 &middot; 14:45</td><td>Marker 51 (first real side-grasp probe and push, 0.28 N, GO): the far-face look came very close to the stacked tower (planned with 12 mm); its 3 flags were false (rescan: nothing moved). The pull after the fresh scan planned 194 mm (protrusion measured from the pushed end). A half-pushed block would have been probed and pushed again (~55 %). The block came down with its edge on 76/77 (upper layers twisted ~3&deg;, ~2 cm off); the loop read a traceback line as &ldquo;let go&rdquo;. The twin's drag forecasts all failed (a name clash in the creep fix). Re-placed by a guarded lift-shift-lower; you finished it by hand</td><td>Looks are planned with the padded tower (5 cm, stacked layers included), else a full scan. Protrusion measured from the tower face. A block already &ge; 20 % out is finished first (grasp, pull, stack; no tool, probe or push). Placing follows the scanned heading of the layer; 15 mm side gap then the sideways push; a block resting on its neighbour is lifted, moved away 20/30/40 mm and lowered again, then pushed in, aligned once and pushed sideways once. The loop reads robot step lines only at a line start. Drag forecasts fixed.</td></tr>
+      <tr><td>14 &middot; 13:50</td><td>&ldquo;No safe candidate&rdquo;: in the twin the robot-stacked top (76/77 on layer 20) crept ~40 mm in 30 s untouched (the real one 0 mm), so every forecast read ~20 mm of tower movement and a misplaced slot. You asked for every block to be reachable (21 of 35). First real side grasps: closed low (40.7 mm), then the return could not prove the tool seated, and the gripper guard measured the hand with the old grasp</td><td>Stacked layers (18+) keep their sideways place in the twin (free vertically, weight kept): placing 32/32, movement 6&ndash;16. Both ends of a block are candidates; the side grasp of the tool where the usual one has no push line; reach staged (front end first): 35 of 35 reachable (21 usual, 8 side grasp front, 6 side grasp back end). Side grasp: aimed 6 mm higher (31.1 mm, 60 N), insertion on to the socket floor (force stop), the return continues on the line where the arm stands, guard uses the grasp in use; clean real pick-up and return. Run restarted with --side-grip.</td></tr>
+      <tr><td>14 &middot; 12:10</td><td>Marker 19: probe 5.7 N, no go (correct). Then another user's 8 jobs (load ~20) made every scan leg stop on a timing reflex; the run ended as &ldquo;no scan&rdquo; with the tower intact (my simulation test ran at the same time: no heavy computing while the robot moves, without exception)</td><td>A scan stopped by a timing reflex is a robot stop, restarted by the wrapper. The wrapper and the loop wait before a robot phase while the 1-minute load is over 10. Real fix needs an administrator: real-time priority for this account (ulimit -r is 0). Side grasp of the tool built (pick-up, push, return, recovery, replay), off in the loop until its first real test (--side-grip).</td></tr>
+      <tr><td>14 &middot; 11:50</td><td>Marker 97 chosen again in the new session (no go, as yesterday); the rescan after it could not plan its first leg and the run stopped with the tower intact; marker 23's move hit the wall behind the robot (cartesian reflex; the tool was put back automatically)</td><td>No-go blocks kept across sessions (live_model/no_go.json); the scan's first leg tries the 6 nearest views, 4 seeds each; the wall (40 cm behind the base, square) is in every planning world (configs/survey-real.json planning.walls); the reach cache is redone when the config changes. Reach with the wall: 22 of 36.</td></tr>
+      <tr><td>14 &middot; 11:30</td><td>Session start: yesterday the dragged 76/77 was found by you, and taken out by hand-driven steps</td><td>Stage 5b in the loop: a look at the far face after every push, rescan only when something is out of place, support test + twin decide, drag first, then the target. Look poses use the arm's full range (the scan's IK limit allowed 9 of 38).</td></tr>
+      <tr><td>2026-11-12</td><td>Two-step method introduced</td><td>First block (marker 83) pulled and stacked.</td></tr>
+      <tr><td>2026-11-13 am</td><td>Tower moved to 38 cm, 47.5&deg;; carry touched the tower twice; block sagged; marker 97 chosen twice; alignment oscillated</td><td>Phantom-obstacle filter, 12 mm carry clearance, 75 % insert then push in, 60 N grip, guarded lowering, tower movement in the go rule, per-block living model, no-go kept across restarts, one align + one side push, horizontal grasps, pull-only and recover-home retries.</td></tr>
+      <tr><td>13 &middot; 15:25</td><td>Nothing reachable after marker 63 was stacked</td><td>Slot direction on odd layers; free slot from the nearest neighbour; stacked blocks at their scanned positions in the planner.</td></tr>
+      <tr><td>13 &middot; 15:36</td><td>Marker 51: &ldquo;tool turned&rdquo; with the tool in place; recovery could not plan</td><td>Rod tip found by depth; recovery uses the 5 cm tower margin.</td></tr>
+      <tr><td>13 &middot; 18:00</td><td>Marker 71's push dragged 76/77 out; a scan leg hit the self-collision reflex near the base; the top look found no pose above the 21-level tower</td><td>Dragged-block removal in any direction (twin study + robot); scan tours planned for the stacked tower (no more missed top blocks); self-clearance also at the base; a stopped arm plans its way out without coming closer; skipped blocked scan views; more starting guesses for the look from above. Markers 76/77 and 71 stacked on layer 20.</td></tr>
+      <tr><td>13 &middot; 16:50</td><td>The loop chose marker 91 from the robot's own stacked layer; the wrapper's socket check could not start from a pose near the tower</td><td>Candidates only from the original tower; empty hand brought above the socket first (wrapper and loop). You push marker 91 back by hand.</td></tr>
+      <tr><td>13 &middot; 16:45</td><td>Marker 91 pushed but came out 10 mm short; the same grasp failure was retried three times</td><td>6 mm push allowance, recessed far ends counted, no repeat of an identical failure, rescan and re-plan in the loop.</td></tr>
+      <tr><td>13 &middot; 16:35</td><td>Marker 59 pulled and stacked on layer 19 (first block of the afternoon); the scan missed it on top</td><td>A stacked block missing from the scan is recorded at its placed pose.</td></tr>
+      <tr><td>13 &middot; 16:30</td><td>Marker 51 had no 40 % line (elbow at its limit, or the hand too near the shoulder); the push ignored that it already stuck out 26 mm and would have left it 57 % out</td><td>Push depth 40 % down to 25 %, minus what is already out; same choice in the reach check and the grasp plan.</td></tr>
+      <tr><td>13 &middot; 16:25</td><td>You asked why the planner and simulation did not catch the self-collision</td><td>Self-clearance rule in the shared collision check (planner, reach, carry, scan); reach cached per scan.</td></tr>
+      <tr><td>13 &middot; 16:20</td><td>Marker 51 probed fine (0.58 N, GO); the 40 % push at hand roll 0 stopped on the robot's self-collision reflex with the rod in the tower; recovery refused while the mode read reflex</td><td>Back out and push again with another hand roll inside the run; reflex cleared at start-up. Rod removed along the logged push and tool returned (real-pose back-out used).</td></tr>
+      <tr><td>13 &middot; 16:10</td><td>Marker 51 refused a third time (10.5 px between two correct readings at different hand rolls); recovery could not back out; the wrapper stopped correctly with the tool in the hand</td><td>Rod-tip check kept only for extreme cases (&gt; 45 px); straight back-out from the real pose.</td></tr>
+      <tr><td>13 &middot; 15:58</td><td>Marker 51: pick-up tip read 51 px high (&ldquo;rod sits too far off&rdquo;); the loop put the tool back and granted one retry by itself</td><td>Bridging only across depth holes, and only in the standoff check.</td></tr>
+      <tr><td>13 &middot; 15:50</td><td>Marker 51 again: depth holes moved the tip; robot stopped holding the tool</td><td>Gap bridging and 12-frame median; tool put back automatically after a failed push; setup failures retried once; unattended wrapper with hand and socket checks.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+</div>

@@ -9,6 +9,7 @@ to predict is what the rod did not dictate: the contact force along the push and
 from __future__ import annotations
 
 import csv
+import json
 import math
 import re
 from dataclasses import dataclass, replace
@@ -41,18 +42,34 @@ def flange_pose(q) -> tuple[np.ndarray, np.ndarray]:
     return T[:3, 3], T[:3, :3]
 
 
-def rod_tip(q, length: float = ROD_TIP) -> np.ndarray:
+R_FH = np.array([[math.cos(-math.pi / 4), -math.sin(-math.pi / 4), 0.0], [math.sin(-math.pi / 4), math.cos(-math.pi / 4), 0.0], [0.0, 0.0, 1.0]])
+
+
+def rod_tip(q, length: float = ROD_TIP, tip_in_hand=None) -> np.ndarray:
+    """The rod tip in the base frame. ``tip_in_hand``: the tip in the hand frame from the flange (survey world tool_tip_in_hand); None = the
+    grasp along the fingers, ``length`` along the hand's z."""
     pos, rot = flange_pose(q)
-    return pos + rot[:, 2] * length  # the hand frame differs from the flange by a rotation about z only
+    if tip_in_hand is None:
+        return pos + rot[:, 2] * length  # the hand frame differs from the flange by a rotation about z only
+    return pos + rot @ R_FH @ np.asarray(tip_in_hand, float)
 
 
 def read_push_log(path: str | Path) -> dict[str, np.ndarray]:
-    """``franka/19_push_tool.py`` push log: time [s], joints, force/torque estimate (robot on environment, base frame)."""
+    """``franka/19_push_tool.py`` push log: time [s], joints, force/torque estimate (robot on environment, base frame). The rod tip follows the
+    grasp the run recorded in its meta.json (``tool_tip_in_hand``, 2026-11-14: the side grasp of the tool); without it, the grasp along the
+    fingers."""
     rows = list(csv.DictReader(open(path)))
     t = np.array([float(r["t"]) for r in rows])
     q = np.array([[float(r[f"q{i}"]) for i in range(1, 8)] for r in rows])
     wrench = np.array([[float(r[k]) for k in ("Fx", "Fy", "Fz", "Mx", "My", "Mz")] for r in rows])
-    return dict(t=t - t[0], q=q, wrench=wrench, tip=np.array([rod_tip(qi) for qi in q]))
+    tip_in_hand = None
+    meta = Path(path).parent / "meta.json"
+    if meta.exists():
+        try:
+            tip_in_hand = json.loads(meta.read_text()).get("tool_tip_in_hand")
+        except ValueError:
+            tip_in_hand = None
+    return dict(t=t - t[0], q=q, wrench=wrench, tip=np.array([rod_tip(qi, tip_in_hand=tip_in_hand) for qi in q]))
 
 
 def load_masses(path: str | Path) -> dict[int, float]:
@@ -82,7 +99,8 @@ def scene_from_state(state: dict, base: SceneConfig, masses: dict[int, float] | 
         x, y, z = b["position_base_m"]
         rec.blocks[n] = SimpleNamespace(number=n, layer=b["layer"], slot=b["slot"], x=x, y=y, z=z, yaw=math.radians(b["yaw_deg"]), roll=0.0, pitch=0.0)
     projection = project_to_physical(rec, (length, width))
-    scene = replace(base, scene="tower", block_dimensions=(length, width, pitch), tower_xy=(0.0, 0.0), tower_yaw=yaw,
+    n_layers = max(18, 1 + max((b.layer for b in rec.blocks.values()), default=17))  # blocks stacked on top add layers
+    scene = replace(base, scene="tower", tower_layers=n_layers, block_dimensions=(length, width, pitch), tower_xy=(0.0, 0.0), tower_yaw=yaw,
                     robot_base_position=(-cx, -cy, bz), table_top=bz + t["table_z_m"], measured_blocks={}, spacing=0.001,
                     position_std=(0.0, 0.0, 0.0), yaw_std=0.0, mass_std=0.0, dimension_std=(0.0, 0.0, 0.0))
     nominal = {b["name"]: b for b in _blocks(scene)}

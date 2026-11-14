@@ -1,0 +1,37 @@
+tower keep-out: 20 levels high
+viewpoints planned for the tower of state_188.json: 54 blocks, top layer 19
+planning the tour...
+30 viewpoints, about 3.5 min
+view 1/30 captured (8 frames, q drift 0.00001 rad)
+view 2/30 captured (8 frames, q drift 0.00001 rad)
+view 3/30 captured (8 frames, q drift 0.00000 rad)
+view 4/30 captured (8 frames, q drift 0.00002 rad)
+view 5/30 captured (8 frames, q drift 0.00002 rad)
+view 6/30 captured (8 frames, q drift 0.00001 rad)
+view 7/30 captured (8 frames, q drift 0.00002 rad)
+view 8/30 captured (8 frames, q drift 0.00000 rad)
+view 9/30 captured (8 frames, q drift 0.00003 rad)
+view 10/30 captured (8 frames, q drift 0.00002 rad)
+view 11/30 captured (8 frames, q drift 0.00002 rad)
+view 12/30 captured (8 frames, q drift 0.00002 rad)
+view 13/30 captured (8 frames, q drift 0.00002 rad)
+view 14/30 captured (8 frames, q drift 0.00002 rad)
+view 15/30 captured (8 frames, q drift 0.00001 rad)
+view 16/30 captured (8 frames, q drift 0.00002 rad)
+view 17/30 captured (8 frames, q drift 0.00001 rad)
+view 18/30 captured (8 frames, q drift 0.00000 rad)
+view 19/30 captured (8 frames, q drift 0.00001 rad)
+view 20/30 captured (8 frames, q drift 0.00002 rad)
+view 21/30 captured (8 frames, q drift 0.00000 rad)
+view 22/30 captured (8 frames, q drift 0.00001 rad)
+view 23/30 captured (8 frames, q drift 0.00003 rad)
+view 24/30 captured (8 frames, q drift 0.00002 rad)
+view 25/30 captured (8 frames, q drift 0.00001 rad)
+view 26/30 captured (8 frames, q drift 0.00001 rad)
+view 26 -> view 27: view 26 -> view 27: trajectory rejected: collision at t=2.00 s: keep_out_7 / body:fh_hand; planning this leg again
+view 27/30 captured (8 frames, q drift 0.00003 rad)
+view 28/30 captured (8 frames, q drift 0.00001 rad)
+view 29/30 captured (8 frames, q drift 0.00002 rad)
+view 30/30 captured (8 frames, q drift 0.00001 rad)
+
+30/30 views saved to results/scan-data-1018

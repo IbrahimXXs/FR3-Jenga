@@ -348,3 +348,172 @@
 [16:32:08] chosen: marker 55 (block 27, layer 9, slot 0)
 [16:32:08] extracting marker 55 (slow, then three times faster after half way)
 [16:40:12] marker 55 extracted directly (operator: probed before at 16:23, extract now): 222 mm stroke, snap 1.2 m/s^2 up to 260 mm/s; run 20261110-163752-m55; no rescan yet (session ended: continue tomorrow with a fresh scan, extracted blocks 31 29 35 22 47 42 11 27)
+[12:45:53] start: REAL ROBOT, state state_158.json, 47 blocks, session real8, reachable markers 24
+[12:45:54] could not move above the tool socket:
+it__(args)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 190, in __init__
+    self.arm = DualArm(self.world, ip=IP if self.live else None, viewer=False, speed=0.1)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 197, in __init__
+    kind, payload = self._wait(30)
+                    ^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 247, in _wait
+    raise RuntimeError("robot process died")
+RuntimeError: robot process died
+
+[12:46:26] start: REAL ROBOT, state state_158.json, 47 blocks, session real8, reachable markers 24
+[12:47:14] tool check: marker 200 is [-4.3, 1.9, -0.9] mm from the saved placement: TOOL IN SOCKET
+[12:51:49] reach computed on the first scan: 23 faces admit the full stroke
+[12:53:49] outside the calibrated domain: block 38 (layer 12) turned 39 deg / 85 mm along its axis; block 45 (layer 15) turned 15 deg / 42 mm along its axis; block 46 (layer 15) turned 15 deg / 2 mm along its axis; block 50 (layer 16) turned 26 deg / 37 mm along its axis; 10 candidates touching them get the collapse cost (blocks [33, 34, 39, 40, 41, 43, 44, 46, 48, 49])
+[12:53:49] round 9: 23 candidates imagined in 120 s; best five:
+[12:53:49]    marker  33 block 16 layer  5 slot 1: risk   50.3  P(collapse) 0.00  P(force>14 N) 0.75  P(not out) 0.00  disturbance  27.8  peak  17.1 N
+[12:53:49]    marker  19 block  9 layer  3 slot 0: risk   95.6  P(collapse) 0.00  P(force>14 N) 1.00  P(not out) 1.00  disturbance  25.6  peak  20.8 N
+[12:53:49]    marker  83 block 41 layer 13 slot 2: risk  118.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  18.2  peak   8.1 N
+[12:53:49]    marker  79 block 39 layer 13 slot 0: risk  131.1  P(collapse) 0.00  P(force>14 N) 0.50  P(not out) 0.00  disturbance  16.1  peak  12.9 N
+[12:53:49]    marker  67 block 33 layer 11 slot 0: risk  165.1  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  25.1  peak   7.2 N
+[12:53:49] chosen: marker 33 (block 16, layer 5, slot 1)
+[12:57:13] start: REAL ROBOT, state state_159.json, 45 blocks, session real8, reachable markers 23
+[12:57:13] reusing the forecast of 23 candidates from /tmp/claude-1003/-home-yuhaowang-Documents-FR3-Jenga/d606b578-d350-43f2-97dc-5032660f3cc5/scratchpad/real8_log_copy9.jsonl (same scan, same belief); imagining 0 more
+[12:57:13] outside the calibrated domain: block 38 (layer 12) turned 39 deg / 85 mm along its axis; block 45 (layer 15) turned 15 deg / 42 mm along its axis; block 46 (layer 15) turned 15 deg / 2 mm along its axis; block 50 (layer 16) turned 26 deg / 37 mm along its axis; 0 candidates touching them get the collapse cost (blocks [])
+[12:57:13] round 9: 23 candidates imagined in 0 s; best five:
+[12:57:13]    marker  33 block 16 layer  5 slot 1: risk   50.3  P(collapse) 0.00  P(force>14 N) 0.75  P(not out) 0.00  disturbance  27.8  peak  17.1 N
+[12:57:13]    marker  19 block  9 layer  3 slot 0: risk   95.6  P(collapse) 0.00  P(force>14 N) 1.00  P(not out) 1.00  disturbance  25.6  peak  20.8 N
+[12:57:13]    marker  83 block 41 layer 13 slot 2: risk  118.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  18.2  peak   8.1 N
+[12:57:13]    marker  79 block 39 layer 13 slot 0: risk  131.1  P(collapse) 0.00  P(force>14 N) 0.50  P(not out) 0.00  disturbance  16.1  peak  12.9 N
+[12:57:13]    marker  67 block 33 layer 11 slot 0: risk  165.1  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  25.1  peak   7.2 N
+[12:57:13] chosen: marker 33 (block 16, layer 5, slot 1)
+[13:00:07] probe 10 mm: observed force 0.67 N, forecast 0.67 +- 0.02 N; best particle residual 3.1, median 4.6
+[13:00:07]   belief updated: effective sample size 15.2 of 16
+[13:00:53]   after the update: marker  33 block 16 layer  5 slot 1: risk   55.3  P(collapse) 0.00  P(force>14 N) 0.83  P(not out) 0.00  disturbance  30.4  peak  15.0 N
+[13:00:53]   decision: do not extract this block
+[15:50:49] start: REAL ROBOT, state state_160.json, 45 blocks, session real8, reachable markers 23
+[15:50:49] marker 33 was probed already (operator: extract it now): imagining only this block, with the current stroke
+[15:51:35] outside the calibrated domain: block 38 (layer 12) turned 39 deg / 85 mm along its axis; block 45 (layer 15) turned 15 deg / 42 mm along its axis; block 46 (layer 15) turned 15 deg / 2 mm along its axis; block 50 (layer 16) turned 26 deg / 37 mm along its axis; 0 candidates touching them get the collapse cost (blocks [])
+[15:51:35] round 9: 23 candidates imagined in 45 s; best five:
+[15:51:35]    marker  33 block 16 layer  5 slot 1: risk   59.2  P(collapse) 0.00  P(force>14 N) 1.00  P(not out) 0.00  disturbance  29.2  peak  17.3 N
+[15:51:35] chosen: marker 33 (block 16, layer 5, slot 1)
+[15:51:35] extracting marker 33 (slow, then three times faster after half way)
+[15:58:23]   scan: blocks gone []; problems []
+[15:58:35]   reach recomputed: 22 faces admit the full stroke
+[15:58:35]   the block is still in the tower (the push did not clear it): rejected
+[15:58:35] extracted so far: 8 [31, 29, 35, 22, 47, 42, 11, 27]
+[16:00:32] outside the calibrated domain: block 38 (layer 12) turned 39 deg / 85 mm along its axis; block 45 (layer 15) turned 15 deg / 43 mm along its axis; block 46 (layer 15) turned 15 deg / 3 mm along its axis; block 50 (layer 16) turned 26 deg / 37 mm along its axis; 10 candidates touching them get the collapse cost (blocks [33, 34, 39, 40, 41, 43, 44, 46, 48, 49])
+[16:00:32] round 9: 22 candidates imagined in 116 s; best five:
+[16:00:32]    marker  19 block  9 layer  3 slot 0: risk   96.6  P(collapse) 0.00  P(force>14 N) 1.00  P(not out) 1.00  disturbance  26.6  peak  20.3 N
+[16:00:32]    marker  83 block 41 layer 13 slot 2: risk  119.7  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  19.7  peak   6.6 N
+[16:00:32]    marker  79 block 39 layer 13 slot 0: risk  119.9  P(collapse) 0.00  P(force>14 N) 0.17  P(not out) 0.00  disturbance  14.8  peak  12.9 N
+[16:00:32]    marker  67 block 33 layer 11 slot 0: risk  167.4  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  27.4  peak   8.3 N
+[16:00:32]    marker  47 block 23 layer  7 slot 1: risk  242.3  P(collapse) 1.00  P(force>14 N) 1.00  P(not out) 0.00  disturbance 112.3  peak  22.0 N
+[16:00:32] chosen: marker 19 (block 9, layer 3, slot 0)
+[16:03:43] probe 10 mm: observed force 6.75 N, forecast 1.48 +- 0.41 N; best particle residual 15.0, median 21.4
+[16:03:43]   belief updated: effective sample size 9.2 of 16
+[16:05:04] operator stop: marker 19 not extracted (tool returned); marker 33 next with the shorter-overshoot fallback
+[13:10:57] start: REAL ROBOT, state state_162.json, 45 blocks, session real8, reachable markers 23
+[13:10:57] marker 33 was probed already (operator: extract it now): imagining only this block, with the current stroke
+[13:11:42] outside the calibrated domain: block 38 (layer 12) turned 39 deg / 85 mm along its axis; block 45 (layer 15) turned 15 deg / 43 mm along its axis; block 46 (layer 15) turned 15 deg / 3 mm along its axis; block 50 (layer 16) turned 26 deg / 37 mm along its axis; 0 candidates touching them get the collapse cost (blocks [])
+[13:11:42] round 9: 23 candidates imagined in 44 s; best five:
+[13:11:42]    marker  33 block 16 layer  5 slot 1: risk   47.8  P(collapse) 0.00  P(force>14 N) 0.72  P(not out) 0.00  disturbance  26.2  peak  14.6 N
+[13:11:42] chosen: marker 33 (block 16, layer 5, slot 1)
+[13:11:42] extracting marker 33 (slow, then three times faster after half way)
+[13:17:14] start: REAL ROBOT, state state_162.json, 45 blocks, session real8, reachable markers 23
+[13:17:14] marker 33 was probed already (operator: extract it now): imagining only this block, with the current stroke
+[13:17:58] outside the calibrated domain: block 38 (layer 12) turned 39 deg / 85 mm along its axis; block 45 (layer 15) turned 15 deg / 43 mm along its axis; block 46 (layer 15) turned 15 deg / 3 mm along its axis; block 50 (layer 16) turned 26 deg / 37 mm along its axis; 0 candidates touching them get the collapse cost (blocks [])
+[13:17:58] round 9: 23 candidates imagined in 45 s; best five:
+[13:17:58]    marker  33 block 16 layer  5 slot 1: risk   47.8  P(collapse) 0.00  P(force>14 N) 0.72  P(not out) 0.00  disturbance  26.2  peak  14.6 N
+[13:17:58] chosen: marker 33 (block 16, layer 5, slot 1)
+[13:17:58] extracting marker 33 (slow, then three times faster after half way)
+[13:18:14] start: REAL ROBOT, state state_162.json, 45 blocks, session real8, reachable markers 23
+[13:18:14] marker 33 was probed already (operator: extract it now): imagining only this block, with the current stroke
+[13:18:58] outside the calibrated domain: block 38 (layer 12) turned 39 deg / 85 mm along its axis; block 45 (layer 15) turned 15 deg / 43 mm along its axis; block 46 (layer 15) turned 15 deg / 3 mm along its axis; block 50 (layer 16) turned 26 deg / 37 mm along its axis; 0 candidates touching them get the collapse cost (blocks [])
+[13:18:58] round 9: 23 candidates imagined in 44 s; best five:
+[13:18:58]    marker  33 block 16 layer  5 slot 1: risk   47.8  P(collapse) 0.00  P(force>14 N) 0.72  P(not out) 0.00  disturbance  26.2  peak  14.6 N
+[13:18:58] chosen: marker 33 (block 16, layer 5, slot 1)
+[13:18:58] extracting marker 33 (slow, then three times faster after half way)
+[13:24:17]   scan: blocks gone [16]; problems []
+[13:24:28]   reach recomputed: 21 faces admit the full stroke
+[13:24:28] extracted so far: 9 [31, 29, 35, 22, 47, 42, 11, 27, 16]
+[13:26:09] outside the calibrated domain: block 38 (layer 12) turned 39 deg / 85 mm along its axis; block 45 (layer 15) turned 15 deg / 42 mm along its axis; block 46 (layer 15) turned 15 deg / 2 mm along its axis; block 50 (layer 16) turned 26 deg / 36 mm along its axis; 9 candidates touching them get the collapse cost (blocks [33, 34, 40, 41, 43, 44, 46, 48, 49])
+[13:26:09] round 10: 21 candidates imagined in 101 s; best five:
+[13:26:09]    marker  19 block  9 layer  3 slot 0: risk   74.1  P(collapse) 0.00  P(force>14 N) 0.81  P(not out) 0.44  disturbance  32.5  peak  17.8 N
+[13:26:09]    marker  83 block 41 layer 13 slot 2: risk  116.8  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  16.8  peak   7.0 N
+[13:26:09]    marker  67 block 33 layer 11 slot 0: risk  163.0  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  23.0  peak   8.1 N
+[13:26:09]    marker  47 block 23 layer  7 slot 1: risk  230.8  P(collapse) 1.00  P(force>14 N) 1.00  P(not out) 0.00  disturbance 100.8  peak  27.4 N
+[13:26:09]    marker  73 block 36 layer 12 slot 2: risk  359.3  P(collapse) 0.19  P(force>14 N) 0.00  P(not out) 0.81  disturbance 307.6  peak   6.8 N
+[13:26:09] chosen: marker 19 (block 9, layer 3, slot 0)
+[13:29:18] probe 10 mm: observed force 7.11 N, forecast 1.42 +- 0.24 N; best particle residual 25.1, median 29.1
+[13:29:18]   belief updated: effective sample size 16.0 of 16
+[13:29:18]   surprised: no particle reproduces the probe (best residual 25.1 > 25.0): rejecting this block
+[13:31:40] outside the calibrated domain: block 38 (layer 12) turned 39 deg / 85 mm along its axis; block 45 (layer 15) turned 15 deg / 42 mm along its axis; block 46 (layer 15) turned 15 deg / 2 mm along its axis; block 50 (layer 16) turned 26 deg / 36 mm along its axis; 9 candidates touching them get the collapse cost (blocks [33, 34, 40, 41, 43, 44, 46, 48, 49])
+[13:31:40] round 10: 20 candidates imagined in 91 s; best five:
+[13:31:40]    marker  73 block 36 layer 12 slot 2: risk   65.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  25.2  peak   8.3 N
+[13:31:40]    marker  83 block 41 layer 13 slot 2: risk  116.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  16.2  peak   6.4 N
+[13:31:40]    marker  67 block 33 layer 11 slot 0: risk  161.0  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  21.0  peak   9.5 N
+[13:31:40]    marker  97 block 48 layer 16 slot 2: risk 1122.4  P(collapse) 1.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance 922.4  peak   4.8 N
+[13:31:40]    marker  89 block 44 layer 14 slot 0: risk 1150.2  P(collapse) 1.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance 950.2  peak  11.7 N
+[13:31:40] chosen: marker 73 (block 36, layer 12, slot 2)
+[13:33:31] probe 10 mm: observed force 0.32 N, forecast 0.75 +- 0.29 N; best particle residual 2.4, median 7.2
+[13:33:31]   belief updated: effective sample size 11.3 of 16
+[13:33:49]   after the update: marker  73 block 36 layer 12 slot 2: risk   63.7  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  23.7  peak  10.4 N
+[13:33:49]   decision: do not extract this block
+[13:35:47] outside the calibrated domain: block 38 (layer 12) turned 39 deg / 85 mm along its axis; block 45 (layer 15) turned 15 deg / 42 mm along its axis; block 46 (layer 15) turned 15 deg / 2 mm along its axis; block 50 (layer 16) turned 26 deg / 36 mm along its axis; 9 candidates touching them get the collapse cost (blocks [33, 34, 40, 41, 43, 44, 46, 48, 49])
+[13:35:47] round 10: 19 candidates imagined in 90 s; best five:
+[13:35:47]    marker  83 block 41 layer 13 slot 2: risk  117.4  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  17.4  peak   6.8 N
+[13:35:47]    marker  67 block 33 layer 11 slot 0: risk  179.5  P(collapse) 0.00  P(force>14 N) 0.54  P(not out) 1.00  disturbance  23.5  peak  13.2 N
+[13:35:47]    marker  89 block 44 layer 14 slot 0: risk 1054.5  P(collapse) 1.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance 854.5  peak  11.7 N
+[13:35:47]    marker  97 block 48 layer 16 slot 2: risk 1223.8  P(collapse) 1.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance 1023.8  peak   5.5 N
+[13:35:47]    marker  99 block 49 layer 16 slot 1: risk 1272.5  P(collapse) 1.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance 1072.5  peak   7.0 N
+[13:35:47] chosen: marker 83 (block 41, layer 13, slot 2)
+[13:35:58] operator: stopped before the marker 83 probe (rescan after a no-go probe; stuck blocks get a harder snap instead of a rejection)
+[14:04:16] start: REAL ROBOT, state state_165.json, 44 blocks, session real8, reachable markers None
+[14:05:06] tool check: marker 200 is [-4.8, 1.9, -1.0] mm from the saved placement: TOOL IN SOCKET
+[14:08:32] tower status: 9 blocks already out: markers 22/23, markers 32/33, markers 44/45, markers 54/55, markers 58/59, markers 62/63, markers 70/71, markers 84/85, markers 94/95
+[14:08:46] reach computed on the first scan: 20 faces admit the full stroke
+[14:10:54]   snap level 1 (60 mm overshoot, 550 mm/s, 4.5 m/s^2) for blocks the standard stroke leaves in the tower, 20 s: marker 67 P(not out) 1.00, marker 73 P(not out) 0.00
+[14:11:13]   snap level 2 (80 mm overshoot, 700 mm/s, 6.0 m/s^2) for blocks the standard stroke leaves in the tower, 19 s: marker 67 P(not out) 1.00
+[14:11:13]   marker 67 stays in the tower even at the hardest snap level in the twin
+[14:11:13] outside the calibrated domain: block 38 (layer 12) turned 38 deg / 86 mm along its axis; block 45 (layer 15) turned 15 deg / 41 mm along its axis; block 46 (layer 15) turned 15 deg / 3 mm along its axis; block 50 (layer 16) turned 27 deg / 35 mm along its axis; 8 candidates touching them get the collapse cost (blocks [33, 34, 40, 43, 44, 46, 48, 49])
+[14:11:13] round 10: 20 candidates imagined in 147 s; best five:
+[14:11:13]    marker  73 block 36 layer 12 slot 2: risk   28.6  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  28.6  peak  10.7 N
+[14:11:13]    marker  67 block 33 layer 11 slot 0: risk  161.6  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  21.6  peak   9.3 N
+[14:11:13]    marker  47 block 23 layer  7 slot 1: risk  226.2  P(collapse) 1.00  P(force>14 N) 1.00  P(not out) 0.00  disturbance  96.2  peak  24.6 N
+[14:11:13]    marker  89 block 44 layer 14 slot 0: risk 1076.6  P(collapse) 1.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance 876.6  peak  11.2 N
+[14:11:13]    marker  97 block 48 layer 16 slot 2: risk 1184.1  P(collapse) 1.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance 984.1  peak   5.3 N
+[14:11:13] chosen: marker 73 (block 36, layer 12, slot 2), snap level 1
+[14:15:11]   snap level 1 (60 mm overshoot, 550 mm/s, 4.5 m/s^2) for blocks the standard stroke leaves in the tower, 19 s: marker 67 P(not out) 1.00
+[14:15:29]   snap level 2 (80 mm overshoot, 700 mm/s, 6.0 m/s^2) for blocks the standard stroke leaves in the tower, 19 s: marker 67 P(not out) 1.00
+[14:15:29]   marker 67 stays in the tower even at the hardest snap level in the twin
+[14:15:29] outside the calibrated domain: block 38 (layer 12) turned 38 deg / 86 mm along its axis; block 45 (layer 15) turned 15 deg / 41 mm along its axis; block 46 (layer 15) turned 15 deg / 3 mm along its axis; block 50 (layer 16) turned 27 deg / 35 mm along its axis; 8 candidates touching them get the collapse cost (blocks [33, 34, 40, 43, 44, 46, 48, 49])
+[14:15:29] round 10: 19 candidates imagined in 141 s; best five:
+[14:15:29]    marker  67 block 33 layer 11 slot 0: risk  160.9  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  20.9  peak  10.7 N
+[14:15:29]    marker  47 block 23 layer  7 slot 1: risk  226.0  P(collapse) 1.00  P(force>14 N) 1.00  P(not out) 0.00  disturbance  96.0  peak  25.2 N
+[14:15:29]    marker  89 block 44 layer 14 slot 0: risk 1052.9  P(collapse) 1.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance 852.9  peak  11.4 N
+[14:15:29]    marker  97 block 48 layer 16 slot 2: risk 1238.4  P(collapse) 1.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance 1038.4  peak   5.4 N
+[14:15:29]    marker  99 block 49 layer 16 slot 1: risk 1475.4  P(collapse) 1.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance 1275.4  peak   6.0 N
+[14:15:29] chosen: marker 67 (block 33, layer 11, slot 0)
+[14:18:08] probe 10 mm: observed force 0.99 N, forecast 0.77 +- 0.27 N; best particle residual 20.2, median 31.3
+[14:18:08]   belief updated: effective sample size 16.0 of 16
+[14:18:48]   stuck after the update: snap level 1: P(not out) 1.00
+[14:19:08]   stuck after the update: snap level 2: P(not out) 1.00
+[14:19:08]   after the update: marker  67 block 33 layer 11 slot 0: risk   61.3  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  21.3  peak   8.9 N
+[14:19:08]   decision: do not extract this block
+[14:19:57]   rescanning the tower after the probe (the probe moved it)
+[14:23:58]   scan: blocks gone []; problems []
+[14:24:12]   reach recomputed: 19 faces admit the full stroke
+[14:24:12] stop requested by the operator: stopping after the rescan
+[14:24:12] finished: 9 blocks extracted, outcome 'stopped by the operator'
+[14:24:21] start: REAL ROBOT, state state_168.json, 44 blocks, session real8, reachable markers None
+[14:24:21] tower status: 9 blocks already out: markers 22/23, markers 32/33, markers 44/45, markers 54/55, markers 58/59, markers 62/63, markers 70/71, markers 84/85, markers 94/95
+[14:24:35] reach computed on the first scan: 19 faces admit the full stroke
+[14:26:20] outside the calibrated domain: block 38 (layer 12) turned 39 deg / 85 mm along its axis; block 45 (layer 15) turned 15 deg / 42 mm along its axis; block 46 (layer 15) turned 15 deg / 3 mm along its axis; block 50 (layer 16) turned 27 deg / 35 mm along its axis; 7 candidates touching them get the collapse cost (blocks [34, 40, 43, 44, 46, 48, 49])
+[14:26:20] round 10: 19 candidates imagined in 105 s; best five:
+[14:26:20]    marker  47 block 23 layer  7 slot 1: risk  230.6  P(collapse) 1.00  P(force>14 N) 1.00  P(not out) 0.00  disturbance 100.6  peak  23.9 N
+[14:26:20]    marker  73 block 36 layer 12 slot 2: risk  490.1  P(collapse) 0.25  P(force>14 N) 0.00  P(not out) 0.75  disturbance 435.1  peak   8.0 N
+[14:26:20]    marker  89 block 44 layer 14 slot 0: risk 1073.8  P(collapse) 1.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance 873.8  peak  12.3 N
+[14:26:20]    marker  97 block 48 layer 16 slot 2: risk 1328.3  P(collapse) 1.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance 1128.3  peak   4.3 N
+[14:26:20]    marker  99 block 49 layer 16 slot 1: risk 1400.5  P(collapse) 1.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance 1200.5  peak   5.1 N
+[14:26:20]   no block passes the go rule in the twin: the lowest-risk one is extracted after its probe (never-stop)
+[14:26:20] chosen: marker 47 (block 23, layer 7, slot 1)
+[14:29:15] probe 10 mm: observed force 7.46 N, forecast 6.58 +- 0.83 N; best particle residual 13.3, median 15.9
+[14:29:15]   belief updated: effective sample size 14.3 of 16
+[14:29:51]   after the update: marker  47 block 23 layer  7 slot 1: risk  613.9  P(collapse) 1.00  P(force>14 N) 1.00  P(not out) 0.00  disturbance 483.9  peak  20.9 N
+[14:29:51] extracting marker 47 (slow, then a snap after half way)

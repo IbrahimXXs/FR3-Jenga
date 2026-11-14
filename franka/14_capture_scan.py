@@ -58,9 +58,13 @@ def main() -> None:
     parser.add_argument("--return-start", action="store_true")
     parser.add_argument("-y", "--yes", action="store_true")
     parser.add_argument("--output")
-    parser.add_argument("--tower-pad", type=float, default=0.10, help="extra distance (m) the arm, hand and cable keep from the tower: the planner sees an oversized box around it (blocks protrude after pushes, the camera cable has slack)")
+    parser.add_argument("--tower-pad", type=float, default=0.05, help="extra distance (m) the arm, hand and cable keep from the tower: the planner sees an oversized box around it (blocks protrude after pushes, the camera cable has slack)")
     parser.add_argument("--assume-ready", action="store_true", help="with --plan-only: plan as if the arm were above the tool socket (where the calibration cycles end)")
     parser.add_argument("--plan-only", action="store_true", help="plan the tour, print it and exit without moving")
+    parser.add_argument("--from-state", action="store_true",
+                        help="(2026-11-13) plan the viewpoints for the tower as the newest scan state has it, blocks stacked on top included: the "
+                             "nominal 18-level tower of the config has no markers above level 18, so stacked blocks were seen only by chance "
+                             "(marker 59's block on layer 19 was missed twice)")
     args = parser.parse_args()
 
     config = SurveyConfig.from_dict(json.loads(Path(args.config).read_text()))
@@ -70,11 +74,48 @@ def main() -> None:
 
         sc = config.scene
         cx, cy = sc.tower_xy[0] - sc.robot_base_position[0], sc.tower_xy[1] - sc.robot_base_position[1]  # tower centre in the robot base frame
-        boxes = padded_tower_boxes(cx, cy, sc.tower_yaw, sc.block_dimensions[0] / 2, args.tower_pad, 18 * sc.block_dimensions[2] + 0.06 + args.tower_pad / 2)
+        # 5 cm padding (2026-11-12: with the tower 38-40 cm from the base, 10 cm left no scan tour); the plate under the tower counts in the height
+        # as tall as the tower is now: the newest scan's top level (blocks stacked on top add levels; 2026-11-13: fixed at 18 before)
+        n_layers = sc.num_layers
+        states = sorted((ROOT / "results" / "calibration" / "states").glob("state_*.json"), key=lambda p: p.stat().st_mtime)
+        if states:
+            try:
+                n_layers = max(n_layers, 1 + max(b["layer"] for b in json.loads(states[-1].read_text())["blocks"].values()))
+            except (ValueError, KeyError):
+                pass
+        print(f"tower keep-out: {n_layers} levels high", flush=True)
+        boxes = padded_tower_boxes(cx, cy, sc.tower_yaw, sc.block_dimensions[0] / 2, args.tower_pad,
+                                   sc.tower_base + n_layers * sc.block_dimensions[2] + 0.06 + args.tower_pad / 2)
         config = replace(config, planning=replace(config.planning, keep_out=(*config.planning.keep_out, *boxes)))
+    # the tool, its socket and what stands round it are obstacles for the whole tour (2026-11-12: a tour touched the tool)
+    from fr_jenga.toolgrasp import tool_area_boxes
+
+    D = np.array(json.loads((ROOT / "camera" / "calibration" / "reconstruction_globals.json").read_text())["globals"]["hand_eye_matrix"])
+    config = replace(config, planning=replace(config.planning, keep_out=(*config.planning.keep_out, *tool_area_boxes(ROOT, D))))
     out = Path(args.output or ROOT / "results" / f"scan-data-{time.strftime('%Y%m%d-%H%M%S')}")
     (out / "images").mkdir(parents=True, exist_ok=True)
-    world = SurveyWorld(config, Path(tempfile.mkdtemp()))
+    world = None
+    if args.from_state and not args.no_tower:
+        states = sorted((ROOT / "results" / "calibration" / "states").glob("state_*.json"), key=lambda p: p.stat().st_mtime)
+        if states:
+            import math
+            import runpy
+
+            from fr_jenga.reconstruct import wrap_pi
+
+            state = json.loads(states[-1].read_text())
+            yaw0 = math.radians(state["tower"]["yaw_deg"])
+            ids = {}  # sticker numbers by block identity (block n owns 2n and 2n+1; a block turned end for end swaps them)
+            for n, b in state["blocks"].items():
+                flipped = abs(wrap_pi(math.radians(b["yaw_deg"]) - (yaw0 + (b["layer"] % 2) * math.pi / 2))) > math.pi / 2
+                ids[(b["scene_block"], "A")], ids[(b["scene_block"], "B")] = (2 * int(n) + 1, 2 * int(n)) if flipped else (2 * int(n), 2 * int(n) + 1)
+            build_world = runpy.run_path(str(ROOT / "scripts" / "plan_tool_pick.py"), run_name="plan_tool_pick")["build_world"]
+            world, _ = build_world(config, state, config.planning.keep_out, config.planning.clearance, hand=config.hand, marker_ids=ids)
+            config = world.config
+            print(f"viewpoints planned for the tower of {states[-1].name}: {len(state['blocks'])} blocks, top layer "
+                  f"{max(b['layer'] for b in state['blocks'].values())}", flush=True)
+    if world is None:
+        world = SurveyWorld(config, Path(tempfile.mkdtemp()))
     arm = DualArm(world, ip=args.ip, viewer=False, speed=args.speed)
     q_start = arm.q
     if args.plan_only and args.assume_ready:
@@ -97,7 +138,25 @@ def main() -> None:
     intrinsics = dict(K=camera.K.tolist(), dist=camera.dist.tolist(), width=camera.width, height=camera.height, serial=camera.serial)
     try:
         for leg in tour.legs:
-            arm.run(leg.path, leg.label, tower=leg.tower_checked)
+            try:
+                arm.run(leg.path, leg.label, tower=leg.tower_checked)
+            except RuntimeError as exc:
+                # the leg's smoothed trajectory grazes an obstacle (2026-11-12: view 14 -> 15 against the tower padding): nothing moved;
+                # plan this leg again from where the arm stands, with other seeds, and go on
+                if "trajectory rejected" not in str(exc):
+                    raise
+                from fr_jenga.dual import validate_trajectory
+                from fr_jenga.planner import plan_path_ompl
+
+                print(f"{leg.label}: {str(exc)[-90:]}; planning this leg again", flush=True)
+                world.set_tower_collidable(leg.tower_checked)
+                for seed in range(101, 113):
+                    path = plan_path_ompl(world, arm.q, np.asarray(leg.path[-1]), timeout=10, seed=seed, check_resolution=0.005)
+                    if path is not None and not validate_trajectory(world, build_trajectory(path, args.speed)):
+                        break
+                else:
+                    raise
+                arm.run(path, leg.label + " (re-planned)", tower=leg.tower_checked)
             if leg.view is None:
                 continue
             n = leg.view + 1

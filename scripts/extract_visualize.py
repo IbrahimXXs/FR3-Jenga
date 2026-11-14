@@ -1,6 +1,7 @@
 """Pictures of one extraction decision: the reconstructed tower as the twin sees it, and the imagined extractions behind the choice.
 
     python scripts/extract_visualize.py --session real8 --state results/calibration/states/state_148.json --chosen 95 --compare 75
+    python scripts/extract_visualize.py --session real8 --top 3      # the best three candidates of the latest round, side by side
 
 Writes to results/extraction/<session>/vis/: ``tower_<state>.png`` (the twin of the reconstruction from four sides; the chosen block green, blocks
 outside the calibrated domain red, candidates excluded because they touch them orange, the real scan image next to it) and
@@ -11,6 +12,7 @@ import argparse
 import json
 import math
 import sys
+import time
 from pathlib import Path
 
 import cv2
@@ -32,15 +34,16 @@ def label(img, text, org, scale=0.7, color=(255, 255, 255)):
     cv2.putText(img, text, org, cv2.FONT_HERSHEY_SIMPLEX, scale, color, 1 if scale < 0.6 else 2, cv2.LINE_AA)
 
 
-def push_sim(state, marker, particle, extract=True):
+def push_sim(state, marker, particle, extract=True, level=0):
     """The PushSim of an imagined extraction exactly as ``extraction.imagine`` builds it, plus the rod path."""
     face, n, blk = X.face_geometry(state, marker)
     d = -n
     scene, names = X.build_scene(state, particle, BASE)
     cx, cy = state["tower"]["center_base_xy_m"]
     shift = np.array([-cx, -cy, BASE.robot_base_position[2]])
-    length = X.STANDOFF + X.BLOCK_LENGTH + X.OVERSHOOT
-    s = X.two_speed_profile(length, switch=X.STANDOFF + X.BLOCK_LENGTH / 2)
+    lv = X.SNAP_LEVELS[level]  # as extraction.imagine
+    length = X.STANDOFF + X.BLOCK_LENGTH + lv["overshoot"]
+    s = X.two_speed_profile(length, switch=X.STANDOFF + X.BLOCK_LENGTH / 2, v2=lv["v_fast"], a2=lv["a_fast"], a_brake=lv["a_brake"])
     t = np.arange(len(s)) * 0.001
     spec = PushSpec(target=names[marker // 2], direction=d, tip_start=face + n * X.STANDOFF + shift, s=s, t=t)
     freeze, keep = max(0, blk["layer"] - 2), X.sticking_out_layers(state)  # as extraction.imagine
@@ -112,10 +115,10 @@ def tower_image(state, particle, chosen, out, scan_dir=None):
     return out
 
 
-def frames_of(state, marker, particle, size=(480, 640), highlight=None):
+def frames_of(state, marker, particle, size=(480, 640), highlight=None, level=0):
     """Rendered frames of the imagined extraction: every 0.25 s of the slow part (4x when played at 15 fps... see main), every 1/45 s of the fast
     part, and 2 s of settling at the end."""
-    sim, names, d = push_sim(state, marker, particle)
+    sim, names, d = push_sim(state, marker, particle, level=level)
     abnormal = X.abnormal_blocks(state)
     colour(sim, names, state, marker // 2, abnormal)
     m, dt, sp = sim.model, sim.data, sim.spec
@@ -150,15 +153,104 @@ def frames_of(state, marker, particle, size=(480, 640), highlight=None):
     return out
 
 
+def latest_forecast(session):
+    """(state path, forecast table) of the latest round in <session>/log.jsonl."""
+    last = None
+    for line in (session / "log.jsonl").read_text().splitlines():
+        r = json.loads(line)
+        if r.get("event") == "forecast" and r.get("state"):
+            last = r
+    if last is None:
+        raise SystemExit("no forecast in the session log yet")
+    return ROOT / "results/calibration/states" / last["state"], last["table"]
+
+
+def _clip(a):
+    state, m, particle, level, head, rank = a
+    f = frames_of(state, m, particle, level=level)
+    colour_head = (120, 255, 140) if rank == 0 else (120, 200, 255)
+    for img in f:
+        label(img, head[0], (10, 25), 0.6, colour_head)
+        label(img, head[1], (10, 50), 0.45)
+        label(img, head[2], (10, 72), 0.45)
+    return f
+
+
+def top_videos(session, n=3):
+    """The ``n`` lowest-risk candidates of the latest round, imagined with the most likely twin of the belief, side by side in one video."""
+    state_path, table = latest_forecast(session)
+    state = json.loads(state_path.read_text())
+    belief = X.Belief.load(session / "belief.json")
+    particle = belief.particles[int(np.argmax(belief.weights))]
+    order = sorted((m for m, v in table.items() if v.get("valid")), key=lambda m: table[m]["risk"])[:n]
+    jobs = []
+    for rank, m in enumerate(order):
+        v, b = table[m], state["blocks"][str(int(m) // 2)]
+        lvl = int(v.get("level", 0))
+        head = (f"#{rank + 1}: marker {m} (layer {b['layer']}, slot {b['slot']})" + (f", snap level {lvl}" if lvl else ""),
+                f"risk {v['risk']:.0f}  P(collapse) {v['p_collapse']:.2f}  P(not out) {v['p_not_removed']:.2f}  peak {v['peak_force_N']:.1f} N",
+                ("touches a misplaced block" if v.get("hazard") else "no misplaced block touched"))
+        jobs.append((state, int(m), particle, lvl, head, rank))
+    import multiprocessing as mp
+
+    with mp.get_context("spawn").Pool(len(jobs)) as pool:  # spawn: forked workers hang on the OpenGL context of the parent
+        clips = pool.map(_clip, jobs)
+    k = max(len(c) for c in clips)
+    clips = [c + [c[-1]] * (k - len(c)) for c in clips]
+    vis = session / "vis"
+    vis.mkdir(exist_ok=True)
+    path = vis / f"top{n}_{state_path.stem}_{time.strftime('%H%M%S')}.mp4"
+    h, w = clips[0][0].shape[:2]
+    vw = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 15, (w * len(clips), h))
+    for i in range(k):
+        vw.write(np.hstack([c[i] for c in clips]))
+    vw.release()
+    path = to_h264(path)
+    print(path, k, "frames", flush=True)
+    return path
+
+
+def to_h264(path):
+    """Re-encode to H.264 (browsers do not play OpenCV's mp4v); returns the playable file, or the original if ffmpeg is missing."""
+    import shutil
+    import subprocess
+
+    ff = shutil.which("ffmpeg")
+    if not ff:
+        return path
+    out = path.with_name(path.stem + "_web.mp4")
+    r = subprocess.run([ff, "-y", "-loglevel", "error", "-i", str(path), "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+                        "-movflags", "+faststart", str(out)], capture_output=True, text=True)
+    if r.returncode != 0 or not out.exists():
+        print("ffmpeg failed:", r.stderr[-300:], flush=True)
+        return path
+    path.unlink()  # the mp4v intermediate (this one file)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--session", required=True)
-    ap.add_argument("--state", required=True)
-    ap.add_argument("--chosen", type=int, required=True)
+    ap.add_argument("--state")
+    ap.add_argument("--chosen", type=int)
+    ap.add_argument("--top", type=int, help="render the best N candidates of the latest round side by side (no --state/--chosen needed)")
+    ap.add_argument("--tower", action="store_true", help="with --top: also the tower picture of the latest round (the best candidate in green)")
     ap.add_argument("--compare", type=int, help="a marker the round did not choose, shown next to the chosen one")
     ap.add_argument("--scan-dir")
     args = ap.parse_args()
     session = ROOT / "results/extraction" / args.session
+    if args.top or args.tower:
+        state_path, table = latest_forecast(session)
+        if args.tower:
+            state = json.loads(state_path.read_text())
+            belief = X.Belief.load(session / "belief.json")
+            particle = belief.particles[int(np.argmax(belief.weights))]
+            best = sorted((m for m, v in table.items() if v.get("valid")), key=lambda m: table[m]["risk"])[0]
+            (session / "vis").mkdir(exist_ok=True)
+            print(tower_image(state, particle, int(best), session / "vis" / f"tower_{state_path.stem}.png", args.scan_dir), flush=True)
+        if args.top:
+            top_videos(session, args.top)
+        return
     vis = session / "vis"
     vis.mkdir(exist_ok=True)
     state_path = Path(args.state)

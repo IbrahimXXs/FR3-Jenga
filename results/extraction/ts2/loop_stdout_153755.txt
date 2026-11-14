@@ -1,0 +1,17 @@
+[15:37:55] start: TWO-STEP on the REAL ROBOT, session ts2
+[15:37:55] blocks with a no go earlier in this session (left out): markers [97]
+[15:37:55] tower: 54 blocks seen, top layer 19
+[15:39:14] round 1: 37 of 42 candidate blocks are within the robot's reach for both steps (79 s)
+[15:39:14] round 1: the same tower state and belief were imagined already in this session: using that forecast
+[15:39:14] round 1: imagined in 0 s; best five:
+[15:39:14]    marker  51 layer  8: risk    9.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 9.2  push 3.5 N  pull 1.0 N
+[15:39:14]    marker  85 layer 14: risk    9.5  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 9.5  push 1.1 N  pull 0.9 N
+[15:39:14]    marker  23 layer  3: risk    9.9  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 9.9  push 1.9 N  pull 0.9 N
+[15:39:14]    marker  73 layer 12: risk   10.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 10.0  push 2.3 N  pull 0.8 N
+[15:39:14]    marker  19 layer  3: risk   16.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 10.9  push 5.8 N  pull 0.8 N
+[15:39:14] chosen: marker 51 (layer 8, slot 1)
+[15:40:55] probe 10 mm: 1.01 N; best particle residual 0.5; belief effective size 11.3
+[15:41:48]   after the update: risk 7.6, P(collapse) 0.00, P(not placed) 0.00, tower moves 7.6 (limit 15) -> GO
+[15:42:16]   the robot process stopped: RuntimeError: marker 51: no collision-free straight stroke
+[15:42:16]   STOPPING: check the robot and the tower (the hand may hold the tool or a block); the log says where it stopped
+[15:42:16] finished: 0 blocks pulled and stacked, outcome 'robot stopped'

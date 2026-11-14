@@ -1,10 +1,10 @@
 {
- "note": "Top-down capture of the upright tool, 2026-10-20: stereo plane centre of the marker (raw hand-eye), black square measured near-frontally from depth (28.59 mm; the print came out at about 95 %).",
+ "note": "Top-down capture of the upright tool at its new place, 2026-11-13 11:22:44: stereo plane centre of the marker (raw hand-eye)",
  "marker_mm": 28.59,
  "top_center_base_m": [
-  0.294,
-  0.3757,
-  0.2394
+  0.1892,
+  0.353,
+  0.2398
  ],
  "hand_eye": "raw (table reads z = 0.5 mm; the tower-derived correction reads 6.5 mm)",
  "cube_mm": 40,

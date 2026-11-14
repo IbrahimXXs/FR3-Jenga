@@ -1,0 +1,9 @@
+{
+ "comment": "Where marker 200 reads (raw hand-eye, base frame, centre of the marker plane) with the tool standing in its socket, seen from tool_view_pose.json. The socket position is fixed; the handle's turn is read live.",
+ "time": "2026-11-12 16:38:53",
+ "marker_center_m": [
+  0.1885,
+  0.3537,
+  0.2402
+ ]
+}

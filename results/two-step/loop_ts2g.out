@@ -1,0 +1,38 @@
+[13:05:25] start: TWO-STEP on the REAL ROBOT, session ts2
+[13:05:25] blocks with a no go earlier in this session (left out): markers [97]
+[13:05:25] tower: 54 blocks seen, top layer 18
+[13:06:40] round 1: 41 of 44 candidate blocks are within the robot's reach for both steps (75 s)
+  imagination failed for marker 103: FatalError: treeIterInit: contact 0 is between two static bodies
+  imagination failed for marker 105: FatalError: treeIterInit: contact 0 is between two static bodies
+  imagination failed for marker 107: FatalError: treeIterInit: contact 0 is between two static bodies
+[13:09:49] round 1: imagined in 189 s; best five:
+[13:09:49]    marker  83 layer 13: risk    5.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 5.0  push 2.8 N  pull 1.0 N
+[13:09:49]    marker  73 layer 12: risk    6.4  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 6.4  push 2.1 N  pull 0.8 N
+[13:09:49]    marker  71 layer 11: risk    7.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 7.0  push 2.3 N  pull 0.7 N
+[13:09:49]    marker  85 layer 14: risk    9.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 9.3  push 1.2 N  pull 0.8 N
+[13:09:49]    marker  29 layer  4: risk   38.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 24.9  push 11.4 N  pull 1.1 N
+[13:09:49] chosen: marker 83 (layer 13, slot 0)
+  replay failed: TypeError: calib_slot() takes 2 positional arguments but 3 were given
+  replay failed: TypeError: calib_slot() takes 2 positional arguments but 3 were given
+  replay failed: TypeError: calib_slot() takes 2 positional arguments but 3 were given
+  replay failed: TypeError: calib_slot() takes 2 positional arguments but 3 were given
+  replay failed: TypeError: calib_slot() takes 2 positional arguments but 3 were given
+  replay failed: TypeError: calib_slot() takes 2 positional arguments but 3 were given
+  replay failed: TypeError: calib_slot() takes 2 positional arguments but 3 were given
+  replay failed: TypeError: calib_slot() takes 2 positional arguments but 3 were given
+  replay failed: TypeError: calib_slot() takes 2 positional arguments but 3 were given
+  replay failed: TypeError: calib_slot() takes 2 positional arguments but 3 were given
+  replay failed: TypeError: calib_slot() takes 2 positional arguments but 3 were given
+  replay failed: TypeError: calib_slot() takes 2 positional arguments but 3 were given
+  replay failed: TypeError: calib_slot() takes 2 positional arguments but 3 were given
+  replay failed: TypeError: calib_slot() takes 2 positional arguments but 3 were given
+  replay failed: TypeError: calib_slot() takes 2 positional arguments but 3 were given
+  replay failed: TypeError: calib_slot() takes 2 positional arguments but 3 were given
+[13:11:56] probe 10 mm: 1.45 N; best particle residual 800.0; belief effective size 14.4
+[13:12:17]   after the update: risk 9.0, P(collapse) 0.00, P(not placed) 0.00, tower moves 9.0 (limit 15) -> no go
+[13:13:14] re-scan -> scan-data-1009 (about 5-25 minutes)
+[13:16:29] tower check: twist +5.5 deg, yaw -42.8 deg, worst tilt 2.2 deg, worst unpushed move 1.3 mm, blocks 54
+[13:16:29]   scan: blocks missing []; marker 83's block is in layer 13; problems []
+[13:17:41] round 1: 40 of 43 candidate blocks are within the robot's reach for both steps (71 s)
+/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

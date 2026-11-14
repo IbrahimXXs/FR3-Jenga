@@ -1,0 +1,24 @@
+[16:53:09] start: TWO-STEP on the REAL ROBOT, session ts1
+[16:53:09] tower: 54 blocks seen, top layer 17
+[16:53:27] round 1: 21 of 42 candidate blocks are within the robot's reach for both steps (18 s)
+[16:56:28] round 1: imagined in 181 s; best five:
+[16:56:28]    marker  83 layer 13: risk   12.6  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 2.2 N  pull 0.7 N
+[16:56:28]    marker  95 layer 15: risk   12.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 0.9 N  pull 0.7 N
+[16:56:28]    marker  85 layer 14: risk   15.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 1.2 N  pull 0.7 N
+[16:56:28]    marker  45 layer  7: risk   18.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 2.9 N  pull 0.8 N
+[16:56:28]    marker  97 layer 16: risk   19.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 1.7 N  pull 0.9 N
+[16:56:28] chosen: marker 83 (layer 13, slot 2)
+[16:58:33] probe 10 mm: 1.08 N; best particle residual 0.7; belief effective size 14.7
+[16:58:49]   after the update: risk 10.2, P(collapse) 0.00, P(not placed) 0.00 -> GO
+[17:01:05]   the robot process stopped: RuntimeError: the protruding block is not seen from above (0 depth points on its top face)
+[17:01:05]   STOPPING: check the robot and the tower (the hand may hold the tool or a block); the log says where it stopped
+[17:01:05] finished: 0 blocks pulled and stacked, outcome 'robot stopped'
+[17:05:33] marker 83 pulled and stacked by hand-started pull-only (far-end marker read from 10 cm higher): layer 18 slot 1, confirmed
+[17:05:33] start: TWO-STEP on the REAL ROBOT, session ts1
+[17:09:12] first scan failed: ['no usable scan']
+[17:12:02] reconstruction of scan-data-921 redone after the fixes (layers above 18; partial layers by position): results/calibration/states/state_171.json
+[17:12:02] start: TWO-STEP on the REAL ROBOT, session ts1
+[17:12:02] tower: 54 blocks seen, top layer 18
+[17:12:09] round 1: 0 of 41 candidate blocks are within the robot's reach for both steps (7 s)
+[17:12:09] no block the robot can push and pull: stopping
+[17:12:09] finished: 0 blocks pulled and stacked, outcome 'nothing reachable'

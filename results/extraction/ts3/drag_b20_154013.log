@@ -1,0 +1,9 @@
+usage: 23_two_step.py [-h] [--ip IP] [--dry-run] --state STATE
+                      [--marker MARKER] [--reach REACH]
+                      [--decision-dir DECISION_DIR] [--go]
+                      [--probe-mm PROBE_MM] [--pull-only] [--recover-home]
+                      [--drag DRAG] [--drag-dirs DRAG_DIRS]
+                      [--no-neighbour-check] [--neighbour-look]
+                      [--tool-grip {axial,side}] [--replace-held REPLACE_HELD]
+                      [--reach-side]
+23_two_step.py: error: argument --drag-dirs: expected one argument

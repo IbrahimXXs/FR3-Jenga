@@ -1,0 +1,19 @@
+[16:32:16] start: TWO-STEP on the REAL ROBOT, session ts2
+[16:32:16] blocks with a no go earlier in this session (left out): markers [97]
+[16:32:16] tower: 54 blocks seen, top layer 19
+[16:33:39] round 1: 38 of 44 candidate blocks are within the robot's reach for both steps (82 s)
+[16:37:20] round 1: imagined in 222 s; best five:
+[16:37:20]    marker  91 layer 18: risk    6.5  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 6.5  push 1.1 N  pull 0.7 N
+[16:37:20]    marker  51 layer  8: risk    6.7  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 6.7  push 2.0 N  pull 1.0 N
+[16:37:20]    marker  23 layer  3: risk    7.9  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 7.9  push 1.4 N  pull 1.1 N
+[16:37:20]    marker  19 layer  3: risk    8.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 8.8  push 2.3 N  pull 0.8 N
+[16:37:20]    marker  73 layer 12: risk  374.3  P(collapse) 0.35  P(not placed) 0.16  P(slip) 0.00  tower moves 333.0  push 2.3 N  pull 0.8 N
+[16:37:20] chosen: marker 91 (layer 18, slot 1)
+[16:39:01] probe 10 mm: 0.39 N; best particle residual 0.3; belief effective size 16.0
+[16:39:11]   after the update: risk 9.1, P(collapse) 0.00, P(not placed) 0.00, tower moves 9.1 (limit 15) -> GO
+[16:41:23]   the robot stopped after the push, before the grasp (RuntimeError: no straight descent/pull to the block as seen): grasp, pull and stack again (attempt 1)
+[16:42:16]   the robot stopped after the push, before the grasp (RuntimeError: no straight descent/pull to the block as seen): grasp, pull and stack again (attempt 2)
+[16:43:11]   the robot stopped after the push, before the grasp (RuntimeError: no straight descent/pull to the block as seen): grasp, pull and stack again (attempt 3)
+[16:44:06]   the robot process stopped: RuntimeError: no straight descent/pull to the block as seen
+[16:44:06]   STOPPING: check the robot and the tower (the hand may hold the tool or a block); the log says where it stopped
+[16:44:06] finished: 0 blocks pulled and stacked, outcome 'robot stopped'

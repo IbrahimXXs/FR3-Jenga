@@ -1,0 +1,14 @@
+moving to the checkerboard view (the arm moves slowly)
+at the checkerboard view
+moving to the tower + board view (the arm moves slowly)
+at the tower + board view
+moving to the above the tool view (the arm moves slowly)
+at the above the tool view
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/24_place_guide.py", line 255, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/24_place_guide.py", line 224, in main
+    text(frame, f"tower: centre {100 * tx:.0f} cm ahead, {100 * ty:+.0f} cm left, {tyaw:.0f} deg;  socket: {100 * ox:.0f} cm ahead, {100 * oy:.0f} cm left",
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/24_place_guide.py", line 46, in text
+    cv2.putText(img, s, org, cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0), thick + 3, cv2.LINE_AA)
+KeyboardInterrupt

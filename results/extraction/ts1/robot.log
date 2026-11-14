@@ -1,0 +1,18 @@
+[17:05:33] re-scan -> scan-data-921 (about 5-25 minutes)
+[17:09:12] reconstruction failed:
+21 views, markers per view: [39, 48, 42, 28, 27, 27, 25, 25, 26, 16, 16, 48, 30, 34, 17, 19, 27, 15, 24, 13, 15]
+108 markers fitted, 54 blocks, 0 moved during the scan
+108 markers fitted, 54 blocks, 0 moved during the scan
+108 markers fitted, 54 blocks, 0 moved during the scan
+reconstructed 54/54 blocks in 16.5 s; missing blocks []
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/scripts/reconstruct_tower.py", line 282, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/scripts/reconstruct_tower.py", line 172, in main
+    twin_config, marker_ids, block_names = to_survey_config(rec, config)
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/reconstruct_export.py", line 112, in to_survey_config
+    nom = nominal[name]
+          ~~~~~~~^^^^^^
+KeyError: 'block_18_1'
+

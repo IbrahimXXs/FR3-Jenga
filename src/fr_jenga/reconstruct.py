@@ -326,8 +326,18 @@ def infer_structure(blocks: dict[int, BlockEstimate], cal: Calibration, fixed_h:
         members = [b for b in blocks.values() if b.layer == layer]
         local = [R.T @ np.array([b.x - cx, b.y - cy, 0]) for b in members]
         transverse = [p[1] if layer % 2 == 0 else p[0] for p in local]
-        for slot, k in enumerate(np.argsort(transverse)):
-            members[k].slot = slot
+        if len(members) == 3:
+            for slot, k in enumerate(np.argsort(transverse)):
+                members[k].slot = slot
+        else:  # a layer with blocks missing (one pulled out, or a stacked layer filling up): the nearest slot, not the sort order
+            W = (cal.block[1] if getattr(cal, "block", None) is not None else 0.050) + 0.001
+            free = [0, 1, 2]
+            for k in np.argsort([min(abs(t - (s - 1) * W) for s in free) for t in transverse]):
+                # more than 3 blocks in a layer (a thin reconstruction, e.g. one half of a short scan, 2026-11-13): the nearest slot, shared
+                slot = min(free or [0, 1, 2], key=lambda s_: abs(transverse[k] - (s_ - 1) * W))
+                members[k].slot = slot
+                if slot in free:
+                    free.remove(slot)
     return dict(tower_yaw=tower_yaw, center=(cx, cy), z0=z0, z0_table=cal.table_z, h=h, parity_agreement=agree, layers=sorted(set(layers.tolist())))
 
 

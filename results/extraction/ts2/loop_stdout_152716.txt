@@ -1,0 +1,19 @@
+[15:27:16] start: TWO-STEP on the REAL ROBOT, session ts2
+[15:27:16] blocks with a no go earlier in this session (left out): markers [97]
+[15:27:16] tower: 54 blocks seen, top layer 19
+[15:28:35] round 1: 37 of 42 candidate blocks are within the robot's reach for both steps (78 s)
+[15:32:19] round 1: imagined in 224 s; best five:
+[15:32:19]    marker  51 layer  8: risk    9.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 9.2  push 3.5 N  pull 1.0 N
+[15:32:19]    marker  85 layer 14: risk    9.5  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 9.5  push 1.1 N  pull 0.9 N
+[15:32:19]    marker  23 layer  3: risk    9.9  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 9.9  push 1.9 N  pull 0.9 N
+[15:32:19]    marker  73 layer 12: risk   10.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 10.0  push 2.3 N  pull 0.8 N
+[15:32:19]    marker  19 layer  3: risk   16.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 10.9  push 5.8 N  pull 0.8 N
+[15:32:19] chosen: marker 51 (layer 8, slot 1)
+[15:33:33]   the robot process ended before the probe: RuntimeError: the tool has turned in the hand: rod tip at pixel [663.0, 563.0], expected [663.0, 503.0] +- 45; not pushing
+[15:33:48]   retreat: RuntimeError: to above the socket: no collision-free path (start in collision with ['keep_out_4 / fh_tool_rod'], goal in collision with []); start q [0.2854, -1.4749, 1.7277, -2.5012, 0.0803, 1.5026, -2.1853]
+[15:33:53]   RuntimeError: to above the socket: no collision-free path (start in collision with ['keep_out_4 / fh_tool_rod'], goal in collision with []); start q [0.2854, -1.4742, 1.7277, -2.5015, 0.0806, 1.5032, -2.1855]
+the tool could not be put back: stopping
+ine 233, in _plan_ompl
+    raise RuntimeError(f"{title}: no collision-free path (start in collision with {start[:4]}, goal in collision with {goal[:4]}); start q {np.round(q0, 4).tolist()}")
+RuntimeError: to above the socket: no collision-free path (start in collision with ['keep_out_4 / fh_tool_rod'], goal in collision with []); start q [0.2854, -1.4742, 1.7277, -2.5015, 0.0806, 1.5032, -2.1855]
+

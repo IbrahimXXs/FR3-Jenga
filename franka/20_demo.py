@@ -66,37 +66,83 @@ class LiveCamera:
     """The D405 read continuously in its own thread: planning, rendering and encoding in the main thread can pause for seconds,
     and a camera nobody is reading goes stale, times out and gets restarted (which can drop the USB link to USB 2)."""
 
-    def __init__(self):
-        from hardware import D405
+    # 2026-11-11 (operator): a camera that drops out must not end the run or send the tool back; wait for the operator to re-plug it and go on
+    # from the same step. The stream is only reopened after the camera has gone off the bus and come back (a re-plug or a hub re-enumeration),
+    # or after REOPEN_AFTER_S without frames: restarting a stream that merely stalls once crashed the USB controller (see camera/hardware.py).
+    REOPEN_AFTER_S = 120.0
 
-        self.cam = D405(depth=True, fps=15)  # half the USB load of 30 fps; the views are static
+    def __init__(self):
+        self.cam = self._open("at start-up")
         self.K, self.dist = self.cam.K, self.cam.dist
         self.lock = threading.Lock()
         self.color = self.depth = None
         self.seq = 0
         self.stamp = time.perf_counter()
         self.errors = 0
+        self.reopens = 0
         self.stop = False
         self.thread = threading.Thread(target=self._loop, daemon=True)
         self.thread.start()
-        t0 = time.perf_counter()
-        while self.color is None:
-            if time.perf_counter() - t0 > 15:
-                raise RuntimeError("the camera delivered no frame")
+        while self.color is None:  # the loop reopens the camera itself when it delivers nothing
             time.sleep(0.02)
 
+    @staticmethod
+    def _open(when):
+        """A D405 stream, waiting as long as it takes (the operator re-plugs the camera); prints what to do every 30 s."""
+        from hardware import D405
+
+        t0, last = time.perf_counter(), -1e9
+        while True:
+            try:
+                return D405(depth=True, fps=15)  # half the USB load of 30 fps; the views are static
+            except BaseException as exc:  # D405 sys.exit()s when the camera is missing or offers no 1280x720 colour (USB 2)
+                if isinstance(exc, KeyboardInterrupt):
+                    raise
+                if time.perf_counter() - last > 30:
+                    print(f"CAMERA LOST ({when}): {str(exc).splitlines()[0] if str(exc) else type(exc).__name__}; waiting for it "
+                          f"({time.perf_counter() - t0:.0f} s so far): re-plug it, lsusb -t must show 5000M", flush=True)
+                    last = time.perf_counter()
+                time.sleep(3.0)
+
+    @staticmethod
+    def _on_bus():
+        try:
+            import pyrealsense2 as rs
+
+            return len(rs.context().query_devices()) > 0
+        except Exception:
+            return False
+
     def _loop(self):
-        failures = 0
+        lost_at, gone, told = None, False, False
         while not self.stop:
             try:
                 color, depth = self.cam.read_rgbd()
                 with self.lock:
                     self.color, self.depth, self.seq, self.stamp = color, depth, self.seq + 1, time.perf_counter()
-                failures = 0
+                if lost_at is not None:
+                    print(f"camera back after {time.perf_counter() - lost_at:.0f} s: carrying on", flush=True)
+                lost_at, gone, told = None, False, False
             except Exception:
                 self.errors += 1
-                failures += 1
-                time.sleep(0.5)  # no stream restart or hardware reset: that crashed the USB controller (see camera/hardware.py)
+                now = time.perf_counter()
+                lost_at = lost_at or now
+                if now - lost_at > 6 and not told:
+                    print("CAMERA LOST: no frame for 6 s; holding still and waiting for it: re-plug it (lsusb -t must show 5000M)", flush=True)
+                    told = True
+                if now - lost_at > 6:
+                    gone = gone or not self._on_bus()
+                    if (gone and self._on_bus()) or now - lost_at > self.REOPEN_AFTER_S:  # re-plugged (or long dead): open it again
+                        try:
+                            self.cam.close()
+                        except Exception:
+                            pass
+                        self.cam = self._open("reopening")
+                        self.K, self.dist = self.cam.K, self.cam.dist
+                        self.reopens += 1
+                        lost_at, gone = time.perf_counter(), False
+                        continue
+                time.sleep(0.5)  # no stream restart or hardware reset on a stall: that crashed the USB controller (see camera/hardware.py)
 
     def age(self):
         return time.perf_counter() - self.stamp
@@ -109,13 +155,11 @@ class LiveCamera:
         return color
 
     def read_rgbd(self):
-        """The next new colour+depth pair (up to 3 s), so repeated calls are independent frames."""
+        """The next new colour+depth pair, so repeated calls are independent frames. Never hands back an old frame as a new one (positions are
+        computed with the robot's current joints): when the camera drops out, waits until it is back (the arm holds still meanwhile)."""
         seq = self.seq
-        t0 = time.perf_counter()
-        while self.seq == seq and time.perf_counter() - t0 < 3.0:
+        while self.seq == seq:
             time.sleep(0.005)
-        if self.seq == seq:  # never hand back an old frame as a new one: positions are computed with the robot's current joints
-            raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
         with self.lock:
             return self.color.copy(), self.depth.copy()
 
@@ -176,6 +220,10 @@ class Demo:
         scene.top_center = np.array(meta["top_center_base_m"])
         boxes, _ = obstacle_boxes(scene, tower_xy=self.state["tower"]["center_base_xy_m"])
         hand = replace(base.hand, tool=True, gripper_width=0.080)  # the demo opens the fingers fully first; the executor needs the model at least as wide as the real hand
+        # (2026-11-14) the tool gripped from its side (rod along the hand's x axis): every planning world carries the tool that way
+        self.tool_grip = getattr(args, "tool_grip", None) or "axial"
+        if self.tool_grip == "side":
+            hand = replace(hand, tool_axis=(1.0, 0.0, 0.0))
         # the nominal tower with the stickers arranged so that ID 91 is on the block where the real one is
         self.marker_ids = self.marker_assignment(base)
         self.world, _ = build_world(base, self.state, [*boxes, *self.extra_keepout()], 0.025, hand=hand, marker_ids=self.marker_ids)
@@ -183,6 +231,9 @@ class Demo:
         model.vis.global_.offwidth, model.vis.global_.offheight = 1920, 1080
         self.pick = json.loads((ROOT / "results" / "tool-view" / "pickup_pose_socket.json").read_text())
         self.q_top = np.array([0.232, -0.52, 0.522, -2.155, 0.254, 1.674, 0.676])  # camera 50 cm above the tool, looking down
+        view = ROOT / "results" / "tool-view" / "tool_view_pose.json"
+        if view.exists():  # the viewpoint the operator guided the camera to over the tool's current place (franka/22_tool_placement.py)
+            self.q_top = np.array(json.loads(view.read_text())["q"])
         self.face, self.n, self.block = push19.face_geometry(self.state, 91)
         self.d = -self.n
         self.base_pos = np.asarray(self.world.config.scene.robot_base_position)
@@ -274,8 +325,10 @@ class Demo:
         link7 = w.model.body("fr3_link7").id
         rot = d.xmat[link7].reshape(3, 3)
         pos = d.xpos[link7] + rot @ np.array([0, 0, 0.107])
-        z_h = (rot @ push19.R_FH)[:, 2]
-        return pos + z_h * (push19.TIP if self.holding else 0.1034)
+        R_h = rot @ push19.R_FH
+        if self.holding:  # the rod tip where the grasp in use holds it (2026-11-14: the side grasp holds the rod along the hand's x axis)
+            return pos + R_h @ np.asarray(getattr(self.world, "tool_tip_in_hand", (0.0, 0.0, push19.TIP)), float)
+        return pos + R_h[:, 2] * 0.1034
 
     def set_block(self):
         """Block 45 follows the rod; once its pushed end clears the far face it falls to the table."""
@@ -509,19 +562,28 @@ class Demo:
     def run(self, path, label_text, tower=True, speed=None, **kw):
         if speed:
             self.arm.speed = speed
-        for attempt in range(3):
-            try:
-                return self.arm.run(path, label_text, tower=tower, on_tick=self.on_tick, **kw)
-            except RuntimeError as exc:
-                # A free-space move stopped by libfranka for late control packets (communication_constraints_violation, velocity/acceleration
-                # discontinuity; the machine is shared and loaded): nothing touched anything, so plan again from where the arm stopped
-                transient = "reflex" in str(exc) and any(k in str(exc) for k in ("communication_constraints", "discontinuity"))
-                if not (self.live and transient and attempt < 2 and "traj" not in kw and len(path) >= 2):
-                    raise
-                print(f"{label_text}: stopped by a timing reflex ({str(exc)[-120:]}); planning again from here (attempt {attempt + 2})", flush=True)
-                time.sleep(2.0)
-                self.arm.q = np.array(self.arm.real_state()["q"])
-                path = self.plan(self.arm.q, np.asarray(path[-1]), label_text + " (resumed)", seed=21 + attempt)
+        nominal = self.arm.speed
+        try:
+            for attempt in range(6):
+                try:
+                    return self.arm.run(path, label_text, tower=tower, on_tick=self.on_tick, **kw)
+                except RuntimeError as exc:
+                    # A free-space move stopped by libfranka for late control packets (communication_constraints_violation, velocity/acceleration
+                    # discontinuity; the machine is shared and loaded) or rejected for its speed: nothing touched anything, so plan again from
+                    # where the arm stopped, a step slower each time (operator, 2026-11-11: lower the settings step by step, never give up and
+                    # carry the tool back for it)
+                    transient = ("reflex" in str(exc) and any(k in str(exc) for k in ("communication_constraints", "discontinuity"))) or \
+                                "trajectory rejected: speed" in str(exc)
+                    if not (self.live and transient and attempt < 5 and "traj" not in kw and len(path) >= 2):
+                        raise
+                    self.arm.speed = max(0.03, round(self.arm.speed * 0.7, 3))
+                    print(f"{label_text}: stopped ({str(exc)[-120:]}); planning again from here at {self.arm.speed:.3f} of the joint speed "
+                          f"(attempt {attempt + 2})", flush=True)
+                    time.sleep(2.0)
+                    self.arm.q = np.array(self.arm.real_state()["q"])
+                    path = self.plan(self.arm.q, np.asarray(path[-1]), label_text + " (resumed)", seed=21 + attempt)
+        finally:
+            self.arm.speed = nominal
 
     def plan(self, q0, q1, title, seed=1, timeout=30):
         """OMPL RRT-Connect with the search tree drawn (it 'grows' on screen), then the path."""

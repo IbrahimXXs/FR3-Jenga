@@ -23,6 +23,14 @@ BLOCK_LENGTH = 0.152  # m
 OVERSHOOT = 0.040  # m, rod travel beyond the tower's far face (6 mm left a loose block tipping on the edge in the twin; 40 mm clears it: 2026-11-10)
 V_SLOW, V_FAST = 0.004, 0.400  # m/s: the first half of the block's travel at V_SLOW, then a hard acceleration up to V_FAST
 ACCEL_SLOW, ACCEL_FAST, ACCEL_BRAKE = 0.010, 3.00, 4.00  # m/s^2: ramp to V_SLOW; the snap after half way; the stop at the end
+# Harder extractions for a block that would stay in the tower (operator, 2026-11-12: "if there is a chance of getting stuck, always increase the
+# acceleration and velocity"): level 0 is the standard stroke; each level adds overshoot, top speed and acceleration, and the robot's joint
+# caps for the snap (fraction of the joint speed limit, rad/s^2; FR3 hardware: 10 rad/s^2) rise with it.
+SNAP_LEVELS = (
+    dict(overshoot=0.040, v_fast=0.400, a_fast=3.00, a_brake=4.00, qd_ratio=0.40, qdd=6.0),
+    dict(overshoot=0.060, v_fast=0.550, a_fast=4.50, a_brake=6.00, qd_ratio=0.50, qdd=7.5),
+    dict(overshoot=0.080, v_fast=0.700, a_fast=6.00, a_brake=8.00, qd_ratio=0.60, qdd=9.0),
+)
 SETTLE_AFTER = 2.0  # s the tower is simulated after the extraction
 FORCE_WARN = 14.0  # N, peak predicted force above which an extraction is refused (the real stop is 17 N)
 # collapse = in the imagined end state any block other than the target ...
@@ -165,19 +173,63 @@ class Belief:
 
 
 # ------------------------------------------------------------------ twin
+CALIB_TOWER_YAW_DEG = 130.0  # the tower frame of every calibration build (states 001-172 reconstructed at 127-132 deg)
+
+
+CALIB_REFERENCE_STATE = "results/calibration/states/state_170.json"  # a full calibration-order build (blocks in their calibrated places)
+_CALIB_REF: dict | None = None
+
+
+def calib_slot(state: dict, slot: int, block: int | None = None) -> int:
+    """The calibration's slot index for a block in ``slot`` of this reconstruction. The deficits belong to the PHYSICAL blocks: the operator
+    rebuilds the tower in the same block order every time (operator, 2026-11-13), so a block's calibrated slot is the one it had in the
+    calibration build, looked up by its block number; the reconstruction's slot numbering may differ (2026-11-13: the tower frame came out
+    turned 180 deg, -43 deg, which numbered the outer slots the other way round: block 48 was slot 2, became slot 0). Without the block
+    number, or for a block not in its calibration layer (stacked on top), the tower frame's turn decides."""
+    global _CALIB_REF
+    if block is not None:
+        if _CALIB_REF is None:
+            from pathlib import Path
+            import json as _json
+            p = Path(__file__).resolve().parents[2] / CALIB_REFERENCE_STATE
+            _CALIB_REF = _json.loads(p.read_text())["blocks"] if p.exists() else {}
+        ref, cur = _CALIB_REF.get(str(block)), state["blocks"].get(str(block))
+        if ref is not None and cur is not None and ref["layer"] == cur["layer"]:
+            return int(ref["slot"])
+    d = (state["tower"]["yaw_deg"] - CALIB_TOWER_YAW_DEG + 180.0) % 360.0 - 180.0
+    return 2 - slot if abs(d) > 90.0 else slot
+
+
+def block_deficits(state: dict, deficits: dict, key=lambda layer: str(layer)) -> dict:
+    """Each physical block's thickness deficit (mm) from its HOME place in the calibration order (state_170), wherever it is now: a block
+    stacked on top keeps its own value (operator, 2026-11-13: the model belongs to the blocks, regardless of what is stacked where). Blocks
+    without a calibrated home get none. ``key`` maps a home layer to the deficits' key (the fit's build keys)."""
+    calib_slot(state, 0, -1)  # loads the reference
+    out = {}
+    for n in state["blocks"]:
+        home = (_CALIB_REF or {}).get(str(n))
+        if home is not None:
+            u = deficits.get(key(home["layer"]))
+            if u is not None:
+                out[int(n)] = float(u[int(home["slot"])])
+    return out
+
+
+def thickness_from_deficits(state: dict, d: dict) -> dict:
+    """Thickness change (m) of every block with a deficit, relative to the thickest block in its CURRENT layer."""
+    by_layer: dict[int, list[float]] = {}
+    for n, b in state["blocks"].items():
+        if int(n) in d:
+            by_layer.setdefault(b["layer"], []).append(d[int(n)])
+    return {int(n): -(d[int(n)] - min(by_layer[b["layer"]])) / 1000.0 for n, b in state["blocks"].items() if int(n) in d}
+
+
 def build_scene(state: dict, particle: Particle, base):
     """Twin scene of the reconstructed tower under one particle. Blocks absent from the state leave their slot empty; the deficits are relative to
     the thickest block that is present in the layer."""
     from fr_jenga.calibration import scene_from_state
 
-    present: dict[int, list[int]] = {}
-    for b in state["blocks"].values():
-        present.setdefault(b["layer"], []).append(b["slot"])
-    thickness = {}
-    for n, b in state["blocks"].items():
-        u = particle.deficits.get(str(b["layer"]))
-        if u is not None:
-            thickness[int(n)] = -(u[b["slot"]] - min(u[s] for s in present[b["layer"]])) / 1000.0
+    thickness = thickness_from_deficits(state, block_deficits(state, particle.deficits))  # by block identity (calibration order)
     scene, names, _ = scene_from_state(state, base, default_mass=0.155, thickness=thickness)
     g = particle.globals
     scene = replace(scene, block_block_friction=(g["mu_block"], 0.005, 0.0001), pusher_friction=(g["mu_tool"], 0.001, 0.0001),
@@ -195,7 +247,7 @@ def _tilt_deg(R: np.ndarray) -> float:
 
 
 def imagine(state: dict, marker: int, particle: Particle, base, *, mode: str = "extract", probe_mm: float = 10.0, v_slow: float = V_SLOW,
-            v_fast: float = V_FAST, settle_after: float = SETTLE_AFTER, want_poses: bool = False) -> dict:
+            v_fast: float = V_FAST, settle_after: float = SETTLE_AFTER, want_poses: bool = False, level: int = 0) -> dict:
     """One imagined push of the block owning sticker ``marker``: ``mode='extract'`` (the whole way out, slow then fast) or ``'probe'``
     (``probe_mm`` past the face at ``v_slow``). Returns the outcome metrics."""
     from fr_jenga.calibration import PushSim, PushSpec
@@ -210,8 +262,10 @@ def imagine(state: dict, marker: int, particle: Particle, base, *, mode: str = "
         length = STANDOFF + probe_mm / 1000
         s = _ramp_profile(length, v_slow)
     else:
-        length = STANDOFF + BLOCK_LENGTH + OVERSHOOT
-        s = two_speed_profile(length, switch=STANDOFF + BLOCK_LENGTH / 2, v1=v_slow, v2=v_fast)
+        lv = SNAP_LEVELS[level]
+        length = STANDOFF + BLOCK_LENGTH + lv["overshoot"]
+        s = two_speed_profile(length, switch=STANDOFF + BLOCK_LENGTH / 2, v1=v_slow, v2=v_fast if level == 0 else lv["v_fast"],
+                              a2=lv["a_fast"], a_brake=lv["a_brake"])
     t = np.arange(len(s)) * 0.001
     target = names[marker // 2]
     spec = PushSpec(target=target, direction=d, tip_start=tip0, s=s, t=t)

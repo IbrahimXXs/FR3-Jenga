@@ -1,0 +1,17 @@
+[11:53:28] start: TWO-STEP on the REAL ROBOT, session ts2
+[11:53:28] re-scan -> scan-data-1004 (about 5-25 minutes)
+[11:56:26] tower check: twist -0.7 deg, yaw -43.4 deg, worst tilt 1.8 deg, worst unpushed move 0.0 mm, blocks 54
+[11:56:26] tower: 54 blocks seen, top layer 18
+[11:56:53] round 1: 42 of 44 candidate blocks are within the robot's reach for both steps (27 s)
+[12:03:27] round 1: imagined in 394 s; best five:
+[12:03:27]    marker  95 layer 15: risk    9.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 1.6 N  pull 0.9 N
+[12:03:27]    marker  89 layer 14: risk    9.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 1.0 N  pull 0.6 N
+[12:03:27]    marker  63 layer 10: risk   12.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 3.7 N  pull 0.8 N
+[12:03:27]    marker  55 layer  9: risk   12.5  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 1.1 N  pull 0.7 N
+[12:03:27]    marker  51 layer  8: risk   12.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 4.9 N  pull 0.8 N
+[12:03:27] chosen: marker 95 (layer 15, slot 0)
+[12:05:36] probe 10 mm: 0.46 N; best particle residual 0.1; belief effective size 12.0
+[12:05:47]   after the update: risk 12.1, P(collapse) 0.00, P(not placed) 0.00 -> GO
+[12:08:44]   the robot process stopped: RuntimeError: lower onto the tower: aborted, force estimate deviated by 8.2 N (limit 6.0 N)
+[12:08:44]   STOPPING: check the robot and the tower (the hand may hold the tool or a block); the log says where it stopped
+[12:08:44] finished: 0 blocks pulled and stacked, outcome 'robot stopped'

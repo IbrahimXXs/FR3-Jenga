@@ -1,0 +1,6 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+live grasp: cube [-219.4, 387.5, 224.1] mm; stored plan differs by 0.001 rad
+handle turned 0.1 deg from the first pick-up (the hand follows it)
+PICKED UP
+rod tip not found in the image: planning with the nominal tip
+RETURNED

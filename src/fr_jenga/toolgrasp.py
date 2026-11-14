@@ -144,3 +144,25 @@ def camera_target_for_tcp(tcp_position: np.ndarray, R_WH: np.ndarray, mount_posi
     R_WF = R_WH @ R_FH.T
     p_F = tcp_position - HAND_TCP * R_WH[:, 2]
     return p_F + R_WF @ np.asarray(mount_position), R_WF @ np.asarray(mount_rotation)
+
+
+def tool_area_boxes(root, correction: np.ndarray, margin: float = 0.05, top_above: float = 0.03, with_scene: bool = True):
+    """Keep-out boxes (base frame, x y z hx hy hz) for every planner: the whole tool + socket as one box with ``margin`` on each side, up to
+    ``top_above`` over the handle (2026-11-12: a scan tour touched the tool; its model is nominal and the camera cable swings), plus the
+    obstacle height map around it (results/tool-view/scene_top.npz). A pick-up still works: the hand comes in above the box and only the
+    final straight descent (checked separately) enters it."""
+    import json
+    from pathlib import Path
+
+    tv = Path(root) / "results" / "tool-view"
+    meta = json.loads((tv / "tool_scene.json").read_text())
+    top = np.array(meta["top_center_base_m"])
+    half = 0.020 + margin
+    z_top = top[2] + top_above
+    boxes = [(float(top[0]), float(top[1]), z_top / 2, half, half, z_top / 2)]
+    if with_scene:
+        scene = load_scene(tv / "scene_top.npz", correction, float(meta["marker_mm"]))
+        scene.top_center = top
+        extra, _ = obstacle_boxes(scene)
+        boxes += [tuple(map(float, b)) for b in extra]
+    return boxes

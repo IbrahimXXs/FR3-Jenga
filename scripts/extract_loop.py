@@ -20,12 +20,15 @@ Everything goes to results/extraction/<session>/ (log.jsonl, belief.json, summar
 """
 import argparse
 import copy
+import itertools
 import json
 import math
+import os
 import re
 import subprocess
 import sys
 import time
+import types
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -49,6 +52,23 @@ def log(msg):
     print(line, flush=True)
     with open(SESSION / "run.log", "a") as f:
         f.write(line + "\n")
+
+
+STATUS = {}
+
+
+def status(phase, detail="", **kw):
+    """What the run is doing now, for the dashboard (scripts/jenga_live.py): <session>/status.json."""
+    STATUS.update(phase=phase, detail=detail, time=time.strftime("%H:%M:%S"), pid=os.getpid(), **kw)
+    try:
+        (SESSION / "status.json").write_text(json.dumps(STATUS, indent=1))
+    except OSError:
+        pass
+
+
+def stop_requested():
+    """The operator asked the run to stop at the next safe point (dashboard button, or: touch <session>/stop_request)."""
+    return (SESSION / "stop_request").exists()
 
 
 def record(event, **kw):
@@ -92,6 +112,30 @@ def forecast(pool, state, markers, belief, k, rng, **kw):
         stats = X.summarize(rs, belief.weights[idx])
         stats["runs"] = [None if r is None else {k_: r[k_] for k_ in ("peak_force_N", "removed", "collapsed", "max_shift_mm", "max_tilt_deg", "max_drop_mm", "disturbance")} for r in rs]
         table[m] = stats
+    return table
+
+
+def escalate(pool, state, table, belief, k, rng, args, top=4):
+    """Blocks the twin leaves in the tower with the standard stroke are imagined again at harder snap levels (more overshoot, speed and
+    acceleration: X.SNAP_LEVELS) instead of being rejected (operator, 2026-11-12). The lowest level that gets a block out (P(not out) within the
+    go rule) replaces its forecast, with ``level`` set; the robot then runs that level. Only the ``top`` lowest-risk stuck blocks that do not
+    collapse the tower are tried, to bound the time."""
+    stuck = [m for m in ranked(table) if table[m]["p_not_removed"] > args.go_not_removed and table[m]["p_collapse"] <= args.go_collapse][:top]
+    for lvl in range(1, len(X.SNAP_LEVELS)):
+        if not stuck:
+            break
+        t0 = time.time()
+        t = forecast(pool, state, stuck, belief, k, rng, level=lvl)
+        lv = X.SNAP_LEVELS[lvl]
+        for m in stuck:
+            if t[m].get("valid") and t[m]["p_not_removed"] < table[m]["p_not_removed"]:
+                table[m] = dict(t[m], level=lvl)
+        log(f"  snap level {lvl} ({1000 * lv['overshoot']:.0f} mm overshoot, {1000 * lv['v_fast']:.0f} mm/s, {lv['a_fast']:.1f} m/s^2) for blocks the "
+            f"standard stroke leaves in the tower, {time.time() - t0:.0f} s: " +
+            ", ".join(f"marker {m} P(not out) {t[m].get('p_not_removed', float('nan')):.2f}" for m in stuck))
+        stuck = [m for m in stuck if table[m]["p_not_removed"] > args.go_not_removed]
+    for m in stuck:
+        log(f"  marker {m} stays in the tower even at the hardest snap level in the twin")
     return table
 
 
@@ -179,8 +223,47 @@ def real_modules():
     return auto
 
 
+_ROBOT_CALLS = itertools.count(1)
+
+
+def robot_sh(cmd, timeout=None):
+    """A robot process (21_calibrate.py) to the end, with NO time limit: when the camera drops out it holds the arm still and waits for the
+    operator to re-plug it (operator, 2026-11-11), and killing it on a timeout would leave the tool in the hand. Camera messages are copied
+    to the run log so the operator sees them. Returns an object with stdout, stderr and returncode, like subprocess.run."""
+    logf = SESSION / f"robot_{time.strftime('%H%M%S')}_{next(_ROBOT_CALLS)}.log"
+    with open(logf, "w") as f:
+        proc = subprocess.Popen([str(c) for c in cmd], cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, text=True)
+        watch_camera(proc, logf)
+    text = logf.read_text()
+    return types.SimpleNamespace(stdout=text, stderr="", returncode=proc.returncode)
+
+
+_CAMERA_SEEN = {}
+
+
+def watch_camera(proc, logf, until=None):
+    """Wait for the process to end (or ``until()`` to become true), copying CAMERA LOST / camera back lines of its log to the run log
+    (each line once, also across calls on the same log)."""
+    def copy_new():
+        lines = logf.read_text().splitlines() if logf.exists() else []
+        for line in lines[_CAMERA_SEEN.get(str(logf), 0):]:
+            if "CAMERA LOST" in line or "camera back" in line:
+                log("  robot: " + line.strip())
+                status("camera lost: re-plug the camera (the robot holds still)" if "CAMERA LOST" in line else STATUS.get("last_phase", "running"),
+                       line.strip())
+        _CAMERA_SEEN[str(logf)] = len(lines)
+
+    while proc.poll() is None and not (until and until()):
+        copy_new()
+        time.sleep(1.0)
+    copy_new()
+
+
 def real_scan(auto, state_path, tag, min_twist, pushed=()):
     """Scan, reconstruct and check; returns (new state path, problems)."""
+    while (ROOT / f"results/scan-data-{tag}").exists():  # never reuse a scan folder: rescan() empties it first
+        tag += 1
+    status("scanning", f"full scan and reconstruction -> scan-data-{tag} (5-25 min)")
     scan_state = auto.rescan(tag, state_path)
     if scan_state is None:
         return None, ["no usable scan"]
@@ -202,55 +285,63 @@ def real_probe(auto, state_path, marker, mm):
         text = r.stdout + r.stderr
         auto.log("probe failed:\n" + text[-700:])
         heavy = "aborted: push" in text
-        back = auto.sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--state", state_path] +
-                       (["--retreat", f"{marker}:{mm}"] if heavy else ["--return-tool"]), timeout=900)
+        back = robot_sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--state", state_path] +
+                        (["--retreat", f"{marker}:{mm}"] if heavy else ["--return-tool"]))
         auto.log("  " + (back.stdout.strip().splitlines() or ["(no output)"])[-1])
         if back.returncode != 0:
             raise SystemExit("the tool could not be put back: stopping\n" + back.stdout[-400:] + back.stderr[-300:])
         return None
     if "TOOL-RETURN-FAILED" in r.stdout:
-        back = auto.sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--return-tool", "--state", new], timeout=900)
+        back = robot_sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--return-tool", "--state", new])
         if back.returncode != 0:
             raise SystemExit("the tool could not be put back: stopping")
     run = sorted(auto.RUNS.glob("*"))[-1]
     return run, new
 
 
-def recover(auto, text, state_path, marker, mm, run_dir=None):
+def recover(auto, text, state_path, marker, mm, run_dir=None, tower_pad=None, tool_grip="axial"):
     """After a robot process ended with the tool possibly in the hand: back the rod out (along the logged push if there is one, else along the
-    re-planned line with the tip offset the run used), then put the tool back. Stops the driver if the tool cannot be put back."""
+    re-planned line with the tip offset the run used), then put the tool back. Stops the driver if the tool cannot be put back. ``tower_pad``:
+    the tower keep-out padding the failed run planned with (two-step runs: 0.05 m; 21_calibrate's default is 0.10 m)."""
     tip = re.findall(r"([+-]\d+\.\d) mm / ([+-]\d+\.\d) mm off", text)
+    pad = [f"--tower-pad={tower_pad:g}"] if tower_pad is not None else []
+    if tool_grip != "axial":  # (2026-11-14) the recovery plans with the tool held the way the run held it
+        pad = pad + [f"--tool-grip={tool_grip}"]
     if run_dir is not None and (run_dir / "push.csv").exists() and "aborted" in text:  # first out of the tower along the push that was executed
-        back = auto.sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--state", state_path, "--retreat-log", run_dir / "push.csv"], timeout=900)
+        back = robot_sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--state", state_path, "--retreat-log", run_dir / "push.csv"] + pad)
         auto.log("  retreat along the log: " + (back.stdout.strip().splitlines() or ["(no output)"])[-1])
     # where the robot process stopped: in experiment() the hand is at the tower (back out first), in step2_tool()/step4_return() at the tool stand
     at_tower = "in experiment" in text and not any(k in text for k in ("in step4_return", "in insert_straight"))
     if at_tower:
         # then along the approach line out of the padded tower zone (the tool return cannot plan from inside it), and the tool back
-        back = auto.sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--state", state_path, "--retreat", f"{marker}:{max(mm, 10.0):g}"] +
-                       (["--tip-cam-mm", f"{tip[-1][0]},{tip[-1][1]}"] if tip else []), timeout=900)
+        back = robot_sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--state", state_path, "--retreat", f"{marker}:{max(mm, 10.0):g}"] +
+                        ([f"--tip-cam-mm={tip[-1][0]},{tip[-1][1]}"] if tip else []) + pad)
         auto.log("  retreat: " + (back.stdout.strip().splitlines() or ["(no output)"])[-1])
         if back.returncode == 0:
             return
-    back = auto.sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--state", state_path, "--return-tool"], timeout=900)
+    back = robot_sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--state", state_path, "--return-tool"] + pad)
     auto.log("  " + (back.stdout.strip().splitlines() or ["(no output)"])[-1])
     if back.returncode != 0:
         raise SystemExit("the tool could not be put back: stopping\n" + back.stdout[-400:] + back.stderr[-300:])
 
 
-def real_probe_hold(auto, state_path, marker, mm):
+def real_probe_hold(auto, state_path, marker, mm, level=0):
     """Probe in a robot process that keeps the tool (``21_calibrate.py --probe-extract``): returns (run, new state path, handle) once the probe is
     analysed, or None after a failure (the tool put back). The handle is answered with ``release``."""
     ddir = SESSION / f"decision_m{marker}_{time.strftime('%H%M%S')}"
     logf = SESSION / f"probe_extract_m{marker}_{time.strftime('%H%M%S')}.log"
     before = set(auto.RUNS.glob("*"))
     proc = subprocess.Popen([sys.executable, "-u", "franka/21_calibrate.py", "--ip", "172.16.0.2", "--state", str(state_path), "--probe-extract",
-                             f"{marker}:{mm}:4.0", "--decision-dir", str(ddir)], cwd=ROOT, stdout=open(logf, "w"), stderr=subprocess.STDOUT, text=True)
+                             f"{marker}:{mm}:4.0", "--decision-dir", str(ddir), f"--snap-level={level}"], cwd=ROOT, stdout=open(logf, "w"), stderr=subprocess.STDOUT, text=True)
     while not (ddir / "probe_done.json").exists():
+        watch_camera(proc, logf, until=lambda: True)  # one pass: copy new camera lines
         if proc.poll() is not None:
             text = logf.read_text()
             global LAST_FAILURE_WAS_CAMERA
-            LAST_FAILURE_WAS_CAMERA = any(k in text for k in ("camera delivered no new frame", "Frame didn't arrive", "No RealSense camera"))
+            LAST_FAILURE_WAS_CAMERA = any(k in text for k in ("camera delivered no new frame", "Frame didn't arrive", "No RealSense camera")) or (
+                "reflex" in text and ("discontinuity" in text or "communication_constraints" in text))  # setup, not the block: try it again
+            reason = next((ln.strip() for ln in reversed(text.splitlines()) if "Error" in ln or "Exception" in ln), "see " + logf.name)
+            log(f"  probe stopped: {reason[-220:]}")
             auto.log("probe failed:\n" + text[-700:])
             new = sorted(set(auto.RUNS.glob("*")) - before)
             recover(auto, text, state_path, marker, mm, new[-1] if new else None)
@@ -273,11 +364,10 @@ def release(auto, held, go, state_path, marker, mm):
     """Answer the robot process that holds the tool: extract (go) or put the tool back. Waits until it is done; returns True if the extraction
     ran to the end. On a failure the rod is backed out and the tool put back."""
     proc, ddir, logf, robot_state = held
+    status("extracting" if go else "returning the tool", f"marker {marker}" + ("" if go else ": no go, the tool goes back to its socket"), marker=marker,
+           last_phase="extracting" if go else "returning the tool")
     (ddir / "decision.json").write_text(json.dumps(dict(go=bool(go))))
-    try:
-        proc.wait(timeout=1800)
-    except subprocess.TimeoutExpired:
-        raise SystemExit("the robot process did not finish within 30 minutes: stopping (check the robot)")
+    watch_camera(proc, logf)  # no time limit: a camera drop-out waits for the operator with the tool in the hand
     text = logf.read_text()
     ok = proc.returncode == 0 and (not go or "EXTRACTION DONE" in text)
     if not ok:
@@ -287,23 +377,24 @@ def release(auto, held, go, state_path, marker, mm):
     return ok and go
 
 
-def real_extract(auto, state_path, marker):
+def real_extract(auto, state_path, marker, extra=()):
     """Push the block out. Returns True if the push ran to the end; on a stop the rod is backed out along the logged path and the tool put back."""
     before = set(auto.RUNS.glob("*"))
-    r = auto.sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--state", state_path, "--extract", marker], timeout=1800)
+    r = robot_sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--state", state_path, "--extract", marker, *extra])
     (SESSION / f"extract_m{marker}.log").write_text(r.stdout + "\n--- stderr ---\n" + r.stderr)
     if r.returncode == 0:
         return True
     auto.log("extraction stopped:\n" + (r.stdout + r.stderr)[-800:])
     new = sorted(set(auto.RUNS.glob("*")) - before)
     if new and (new[-1] / "push.csv").exists() and "aborted" in (r.stdout + r.stderr):
-        back = auto.sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--state", state_path, "--retreat-log", new[-1] / "push.csv"], timeout=900)
+        back = robot_sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--state", state_path, "--retreat-log", new[-1] / "push.csv"])
         auto.log("  retreat: " + (back.stdout.strip().splitlines() or ["(no output)"])[-1])
-    back = auto.sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--state", state_path, "--return-tool"], timeout=900)
+    back = robot_sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--state", state_path, "--return-tool"])
     auto.log("  " + (back.stdout.strip().splitlines() or ["(no output)"])[-1])
     if back.returncode != 0:
         raise SystemExit("the tool could not be put back: stopping\n" + back.stdout[-400:] + back.stderr[-300:])
-    return False
+    started = any((d / "push.csv").exists() for d in new)
+    return False if started else None  # None: the push never started (no stroke planned, ...): the tower is untouched
 
 
 def approval(stage, rounds_done, args):
@@ -345,9 +436,12 @@ def main():
     ap.add_argument("--no-probe", action="store_true", help="skip the probe (ablation: extract on the prior forecast)")
     ap.add_argument("--no-update", action="store_true", help="probe, but do not update the belief (ablation)")
     ap.add_argument("--rescan-first", action="store_true")
+    ap.add_argument("--extracted-from-scan", action="store_true", help="with --rescan-first: the blocks already extracted are the ones of the full tower (layers 0-16) the first scan does not see")
     ap.add_argument("--hold-tool", action=argparse.BooleanOptionalAction, default=True, help="real: keep the tool in the hand between the probe and the extraction")
     ap.add_argument("--extracted", type=int, nargs="*", default=[], help="blocks already extracted in this tower (when a run is continued)")
     ap.add_argument("--forecast-cache", help="log.jsonl of an earlier session on the same scan: reuse its first-round forecast")
+    ap.add_argument("--tool-in-hand", action="store_true", help="real, with --extract-now: the tool is already held (a stopped run): no pick-up, back out of the tower padding first")
+    ap.add_argument("--tip-cam-mm", help="with --tool-in-hand: the rod-tip offset the stopped run planned with ('x,y' mm), for the straight back-out")
     ap.add_argument("--extract-now", type=int, help="real: extract this marker in the first round without imagining the others or probing it (it was probed before)")
     ap.add_argument("--never-stop", action="store_true", help="never end the run on a forecast: when every block was rejected, extract the lowest-risk one; only a collapse (or no candidate at all) ends it")
     ap.add_argument("--approve-rounds", type=int, default=1, help="real: in the first N rounds wait for the operator before the probe and before the extraction (touch <session>/approve_probe or approve_extract)")
@@ -368,18 +462,22 @@ def main():
         (SESSION / "truth.json").write_text(json.dumps(dict(globals=t.globals, deficits=t.deficits), indent=1))
     else:
         auto = real_modules()
+    status("starting", f"state {state_path.name}", round=None, extracted=list(args.extracted), session=args.session)
     log(f"start: {'SIMULATION' if args.simulate else 'REAL ROBOT'}, state {state_path.name}, {len(state['blocks'])} blocks, session {args.session}, reachable markers {None if reach is None else len(reach)}")
     pool = Pool(args.workers)
     rejected, extracted, tag = set(), list(args.extracted), args.scan_tag
     probe_failures = 0
     retry_table = None
+    not_started = {}
+    retries_same = 0
     outcome = "stopped"
     if not args.simulate and args.rescan_first:
-        r = auto.sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--go-pre", "--state", state_path], timeout=900)
+        status("checking the tool", "moving above the socket and looking at marker 200")
+        r = robot_sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--go-pre", "--state", state_path])
         if r.returncode != 0:  # first: the arm may be parked inside the padded zone of the tower; this move is planned without the padding
             log("could not move above the tool socket:\n" + r.stdout[-600:] + r.stderr[-600:])
             return
-        r = auto.sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--check-tool", "--state", state_path], timeout=600)
+        r = robot_sh([sys.executable, "franka/21_calibrate.py", "--ip", "172.16.0.2", "--check-tool", "--state", state_path])
         log("tool check: " + (r.stdout.strip().splitlines() or ["(no output)"])[-1])
         if r.returncode != 0:
             log(("the tool is not in its socket" if r.returncode == 3 else "the tool check failed") + ": stopping\n" + r.stdout[-300:] + r.stderr[-400:])
@@ -390,14 +488,62 @@ def main():
             log(f"first scan: {problems}")
             return
         state = json.loads(state_path.read_text())
-        if args.reach:
+    if not args.simulate and (args.rescan_first or args.extracted_from_scan):
+        present = {int(k) for k in state["blocks"]}
+        missing = sorted(set(range(51)) - present)  # layers 0-16 (the top layer 17 is ignored and often missed by the scan)
+        if args.extracted_from_scan:
+            extracted = missing
+        if not missing:
+            log(f"tower status: FULL ({len(present)} blocks seen)")
+        else:
+            log(f"tower status: {len(missing)} blocks already out: " + ", ".join(f"markers {2 * b}/{2 * b + 1}" for b in missing))
+        status("planning", "computing which faces the rod can reach", extracted=extracted, blocks=len(present), full=not missing)
+        if args.reach or args.extracted_from_scan:
             r = auto.sh([sys.executable, "franka/21_calibrate.py", "--state", state_path, "--plan-only", "--front-only", "--stroke-mm", f"{1000 * (X.BLOCK_LENGTH + X.OVERSHOOT):.0f}"], timeout=900)
             new_reach = reachable_from_log_text(r.stdout)
             if new_reach:
                 reach = new_reach
                 (SESSION / f"reach_{state_path.stem}.log").write_text(r.stdout)
                 log(f"reach computed on the first scan: {len(reach)} faces admit the full stroke")
+                args.reach = args.reach or str(SESSION / f"reach_{state_path.stem}.log")  # recompute it after every scan from now on
+    def rescan_after_probe(marker):
+        """After a probe that ends without an extraction (the tool back in its socket): the probe moved the tower, so scan and reconstruct it
+        again before the next imagination (operator, 2026-11-12). Returns True if the run must stop."""
+        nonlocal state_path, state, reach, tag, outcome
+        tag += 1
+        log("  rescanning the tower after the probe (the probe moved it)")
+        status("scanning", "full rescan after the probe (5-25 min)", last_phase="scanning")
+        new_path, problems = real_scan(auto, state_path, tag, args.min_twist, pushed={marker // 2})
+        if new_path is None:
+            log("no usable scan after the probe: stopping (please check the tower)")
+            outcome = "no scan after probe"
+            return True
+        new_state = json.loads(new_path.read_text())
+        gone = {int(k) for k in state["blocks"]} - {int(k) for k in new_state["blocks"]}
+        log(f"  scan: blocks gone {sorted(gone)}; problems {problems}")
+        state_path, state = new_path, new_state
+        if args.reach:
+            r = auto.sh([sys.executable, "franka/21_calibrate.py", "--state", state_path, "--plan-only", "--front-only", "--stroke-mm", f"{1000 * (X.BLOCK_LENGTH + X.OVERSHOOT):.0f}"], timeout=900)
+            new_reach = reachable_from_log_text(r.stdout)
+            if new_reach:
+                reach = new_reach
+                (SESSION / f"reach_{state_path.stem}.log").write_text(r.stdout)
+                log(f"  reach recomputed: {len(reach)} faces admit the full stroke")
+        if stop_requested():
+            log("stop requested by the operator: stopping after the rescan")
+            outcome = "stopped by the operator"
+            return True
+        if gone:
+            log(f"blocks missing after a probe ({sorted(gone)}): the tower collapsed or was disturbed; stopping")
+            outcome = "collapse"
+            return True
+        return False
+
     while len(extracted) < args.max_extractions:
+        if stop_requested():
+            log("stop requested by the operator: stopping here (the tool is in its socket)")
+            outcome = "stopped by the operator"
+            break
         cand = candidates(state, rejected, reach, args.layer_min, args.layer_max)
         forced = False
         if not cand and rejected and args.never_stop:
@@ -426,7 +572,11 @@ def main():
         if table and not retried and now is None:
             log(f"reusing the forecast of {len(table)} candidates from {args.forecast_cache} (same scan, same belief); imagining {len(missing)} more")
         if missing and not retried:
+            status("imagining", f"round {len(extracted) + 1}: simulating the extraction of {len(missing)} candidate blocks", round=len(extracted) + 1)
             table.update(forecast(pool, state, missing, belief, args.forecast_particles, rng))
+        if not retried:
+            status("imagining", f"round {len(extracted) + 1}: harder snap levels for blocks that would stay in the tower")
+            table = escalate(pool, state, table, belief, args.forecast_particles, rng, args)
         args.forecast_cache = None  # only before the first probe of this run: the belief changes after it
         abnormal = X.abnormal_blocks(state)  # blocks outside the calibrated domain (turned or dragged): their neighbours are not pulled
         flagged = {}
@@ -442,17 +592,29 @@ def main():
         log(f"round {len(extracted) + 1}: {len(cand)} candidates imagined in {time.time() - t0:.0f} s; best five:")
         for m in order[:5]:
             log("   " + describe(state, m, table[m]))
+        status("planning", f"round {len(extracted) + 1}: candidates ranked", round=len(extracted) + 1, state=state_path.name)
         record("forecast", round=len(extracted) + 1, extracted=extracted, table={str(m): {k: v for k, v in s.items() if k != "runs"} for m, s in table.items()}, state=state_path.name)
         if not order or (table[order[0]]["p_collapse"] > args.stop_collapse and not args.never_stop):
             log(f"no safe extraction left: the best candidate collapses the tower with forecast probability {table[order[0]]['p_collapse']:.2f}" if order else "no forecast")
             outcome = "no safe candidate"
             break
-        marker = order[0]
+        feasible = [m for m in order if not table[m].get("hazard") and table[m]["p_collapse"] <= args.go_collapse
+                    and table[m]["p_not_removed"] <= args.go_not_removed]
+        if feasible:
+            marker = feasible[0]
+        else:  # no block passes the go rule in the twin: probing them one by one only costs a rescan each; take the lowest risk and extract it
+            marker = order[0]
+            if args.never_stop and now is None:
+                forced = True
+                log("  no block passes the go rule in the twin: the lowest-risk one is extracted after its probe (never-stop)")
         b = state["blocks"][str(marker // 2)]
-        log(f"chosen: marker {marker} (block {marker // 2}, layer {b['layer']}, slot {b['slot']})")
+        level = int(table[marker].get("level", 0))
+        log(f"chosen: marker {marker} (block {marker // 2}, layer {b['layer']}, slot {b['slot']})" + (f", snap level {level}" if level else ""))
         go = True
         held = None
         approval("probe", len(extracted), args)
+        status("probing" if (not args.no_probe and now is None) else "extracting", f"marker {marker} (layer {b['layer']}, slot {b['slot']})" + (f", snap level {level}" if level else ""),
+               marker=marker, last_phase="probing")
         if not args.no_probe and now is None:
             if args.simulate:
                 pre = pool.map(_imagine_task, [(state, marker, belief.particles[i], dict(mode="probe", probe_mm=args.probe_mm)) for i in belief.pick(args.forecast_particles, rng)])
@@ -464,11 +626,12 @@ def main():
             else:
                 pre = pool.map(_imagine_task, [(state, marker, belief.particles[i], dict(mode="probe", probe_mm=args.probe_mm)) for i in belief.pick(args.forecast_particles, rng)])
                 pred_force = [r["force_N"] for r in pre if r]
-                got = real_probe_hold(auto, state_path, marker, args.probe_mm) if args.hold_tool else real_probe(auto, state_path, marker, args.probe_mm)
+                got = real_probe_hold(auto, state_path, marker, args.probe_mm, level) if args.hold_tool else real_probe(auto, state_path, marker, args.probe_mm)
                 if got is None:
                     record("probe-failed", marker=marker)
-                    if LAST_FAILURE_WAS_CAMERA:  # the camera dropped off the USB bus: not the block's fault, try it again
-                        log("  the probe stopped because of the camera: retrying the same block without imagining again")
+                    if LAST_FAILURE_WAS_CAMERA and retries_same < 2:  # camera or timing reflex: not the block's fault, try it again
+                        retries_same += 1
+                        log("  not the block's fault (camera / timing reflex): the same block again, without imagining again")
                         retry_table = table
                         continue
                     probe_failures += 1
@@ -479,6 +642,7 @@ def main():
                     rejected.add(marker // 2)
                     continue
                 probe_failures = 0
+                retries_same = 0
                 if args.hold_tool:
                     run, state_path, held = got
                 else:
@@ -501,8 +665,21 @@ def main():
                 if held:
                     release(auto, held, False, state_path, marker, args.probe_mm)
                     held = None
+                if not args.simulate and rescan_after_probe(marker):
+                    break
                 continue
-            after = forecast(pool, state, [marker], belief, args.forecast_particles, rng)[marker]
+            status("deciding", f"marker {marker}: probe {obs_force:.2f} N; imagining the extraction with the updated belief", marker=marker)
+            after = forecast(pool, state, [marker], belief, args.forecast_particles, rng, level=level)[marker]
+            if after.get("valid") and after["p_not_removed"] > args.go_not_removed and level < len(X.SNAP_LEVELS) - 1:  # stuck: harder, not rejected
+                for lvl in range(level + 1, len(X.SNAP_LEVELS)):
+                    harder = forecast(pool, state, [marker], belief, args.forecast_particles, rng, level=lvl)[marker]
+                    log(f"  stuck after the update: snap level {lvl}: P(not out) {harder.get('p_not_removed', float('nan')):.2f}")
+                    if harder.get("valid") and harder["p_not_removed"] < after["p_not_removed"]:
+                        after, level = harder, lvl
+                    if after["p_not_removed"] <= args.go_not_removed:
+                        break
+                if held:  # the robot process holding the tool runs the level it was started with; tell it the new one
+                    (held[1] / "level.json").write_text(json.dumps(dict(level=level)))
             log("  after the update: " + describe(state, marker, after))
             go = forced or (not X.hazards(state, marker) and after.get("valid") and after["p_collapse"] <= args.go_collapse and after["p_force_over"] <= args.go_force and after["p_not_removed"] <= args.go_not_removed)
             record("decision", marker=marker, go=bool(go), forecast={k: v for k, v in after.items() if k != "runs"})
@@ -512,10 +689,13 @@ def main():
                 if held:
                     release(auto, held, False, state_path, marker, args.probe_mm)
                     held = None
+                if not args.simulate and rescan_after_probe(marker):
+                    break
                 continue
         # ---- extract
         approval("extract", len(extracted), args)
-        log(f"extracting marker {marker} (slow, then three times faster after half way)")
+        log(f"extracting marker {marker} (slow, then a snap after half way" + (f", snap level {level})" if level else ")"))
+        status("extracting", f"marker {marker} (layer {b['layer']}, slot {b['slot']})" + (f", snap level {level}" if level else ""), marker=marker, last_phase="extracting")
         if args.simulate:
             r, new_state = truth.extract(state, marker)
             ok = r["removed"] and not r["collapsed"]
@@ -537,7 +717,19 @@ def main():
                 done = release(auto, held, True, state_path, marker, args.probe_mm)
                 held = None
             else:
-                done = real_extract(auto, state_path, marker)
+                extra = [f"--snap-level={level}"] + (["--tool-in-hand"] + ([f"--tip-cam-mm={args.tip_cam_mm}"] if args.tip_cam_mm else [])) if args.tool_in_hand else []
+                args.tool_in_hand = False  # only the first extraction starts with the tool in the hand
+                done = real_extract(auto, state_path, marker, extra)
+                if done is None:  # the push never started: the tower is as it was, no rescan, no new round (2026-11-11: a planning failure
+                    # on marker 33 led to a rescan, the block rejected and another one probed)
+                    if not_started.get(marker, 0) >= 1:
+                        log(f"  the extraction of marker {marker} could not start twice: stopping (see extract_m{marker}.log)")
+                        outcome = "extraction could not start"
+                        break
+                    not_started[marker] = not_started.get(marker, 0) + 1
+                    log(f"  the extraction of marker {marker} did not start (see extract_m{marker}.log): trying the same block again")
+                    args.extract_now = marker
+                    continue
             tag += 1
             new_path, problems = real_scan(auto, state_path, tag, args.min_twist, pushed={marker // 2})
             if new_path is None:
@@ -575,9 +767,11 @@ def main():
                 log("warning (not stopping): " + "; ".join(problems))
             rejected.clear()  # the tower has changed: blocks rejected before get another chance
         log(f"extracted so far: {len(extracted)} {extracted}")
+        status("round done", f"{len(extracted)} blocks extracted", extracted=extracted)
     summary = dict(session=args.session, mode="simulation" if args.simulate else "real", extracted=extracted, count=len(extracted), outcome=outcome, rejected=sorted(rejected))
     (SESSION / "summary.json").write_text(json.dumps(summary, indent=1))
     log(f"finished: {len(extracted)} blocks extracted, outcome '{outcome}'")
+    status("finished", f"{len(extracted)} blocks extracted, outcome '{outcome}'", extracted=extracted, outcome=outcome)
 
 
 def cached_forecast(path, state_name, cand):

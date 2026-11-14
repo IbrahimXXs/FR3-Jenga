@@ -83,10 +83,14 @@ class SceneConfig:
     measured_blocks: dict[str, dict[str, Any]] = field(default_factory=dict)
     # Blocks that are no longer in the tower (extracted): their slot stays empty, the other blocks keep their nominal layout positions.
     absent_blocks: tuple[str, ...] = ()
+    # layers of a "tower" scene: 18 for a fresh tower, more once extracted blocks are stacked on top
+    tower_layers: int = 18
+    # a plate under the tower (m thick, the tower's footprint plus 1 cm round it): raises every layer, e.g. so the rod can reach the low ones
+    tower_base: float = 0.0
 
     @property
     def num_layers(self) -> int:
-        return 18 if self.scene == "tower" else (1 if self.scene == "single" else self.layers)
+        return self.tower_layers if self.scene == "tower" else (1 if self.scene == "single" else self.layers)
 
     @property
     def effective_friction(self) -> dict[str, tuple[float, float, float]]:

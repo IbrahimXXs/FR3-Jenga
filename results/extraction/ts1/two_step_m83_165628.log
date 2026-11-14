@@ -1,0 +1,28 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+live grasp: cube [188.5, 353.7, 224.1] mm; stored plan differs by 0.001 rad
+handle turned 0.1 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261112-165713] marker 83: stroke 40 mm after a 100 mm approach line, hand roll 180 deg
+  done: peak force deviation 3.7 N, tracking 0.0009 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261112-165713-m83
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261112-165713-m83; holding the tool and waiting for the decision
+decision: PUSH, PULL AND STACK
+[20261112-165849] marker 83: stroke 91 mm after a 100 mm approach line, hand roll 180 deg
+  done: peak force deviation 5.8 N, tracking 0.0008 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261112-165849-m83
+pushed 40 % out
+  top look: layer 17 slot 0: surface at 554 mm (taken; a block's top is at 560 mm)
+  top look: layer 17 slot 1: surface at 555 mm (taken; a block's top is at 560 mm)
+  top look: layer 17 slot 2: surface at 556 mm (taken; a block's top is at 560 mm)
+place: layer 18 slot 1 (a new layer), centre [453.0, -7.0, 576.0] mm
+grasp: hand tilted 15 deg outward, pads 24 mm from the far end
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 635, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 627, in main
+    ok = ts.pull_and_stack(a.marker)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 416, in pull_and_stack
+    seen = self.measure_protrusion(face0, n, expected_out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 283, in measure_protrusion
+    raise RuntimeError(f"the protruding block is not seen from above ({int(m.sum())} depth points on its top face)")
+RuntimeError: the protruding block is not seen from above (0 depth points on its top face)

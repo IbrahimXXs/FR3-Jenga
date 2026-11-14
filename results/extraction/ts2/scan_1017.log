@@ -1,0 +1,37 @@
+tower keep-out: 20 levels high
+viewpoints planned for the tower of state_187.json: 54 blocks, top layer 19
+planning the tour...
+28 viewpoints, about 3.8 min
+view 1/28 captured (8 frames, q drift 0.00002 rad)
+view 2/28 captured (8 frames, q drift 0.00001 rad)
+view 3/28 captured (8 frames, q drift 0.00000 rad)
+view 4/28 captured (8 frames, q drift 0.00002 rad)
+view 5/28 captured (8 frames, q drift 0.00002 rad)
+view 6/28 captured (8 frames, q drift 0.00001 rad)
+view 7/28 captured (8 frames, q drift 0.00001 rad)
+view 7 -> view 8: view 7 -> view 8: trajectory rejected: collision at t=4.07 s: table / body:fh_hand; planning this leg again
+view 8/28 captured (8 frames, q drift 0.00001 rad)
+view 9/28 captured (8 frames, q drift 0.00002 rad)
+view 10/28 captured (8 frames, q drift 0.00002 rad)
+view 11/28 captured (8 frames, q drift 0.00002 rad)
+view 12/28 captured (8 frames, q drift 0.00001 rad)
+view 13/28 captured (8 frames, q drift 0.00000 rad)
+view 14/28 captured (8 frames, q drift 0.00002 rad)
+view 15/28 captured (8 frames, q drift 0.00002 rad)
+view 16/28 captured (8 frames, q drift 0.00002 rad)
+view 17/28 captured (8 frames, q drift 0.00002 rad)
+view 18/28 captured (8 frames, q drift 0.00001 rad)
+view 19/28 captured (8 frames, q drift 0.00001 rad)
+view 19 -> view 20: 9 -> view 20: trajectory rejected: collision at t=4.84 s: keep_out_16 / fr3_camera_housing; planning this leg again
+view 20/28 captured (8 frames, q drift 0.00000 rad)
+view 21/28 captured (8 frames, q drift 0.00001 rad)
+view 22/28 captured (8 frames, q drift 0.00003 rad)
+view 23/28 captured (8 frames, q drift 0.00001 rad)
+view 24/28 captured (8 frames, q drift 0.00002 rad)
+view 24 -> view 25: 4 -> view 25: trajectory rejected: collision at t=1.85 s: keep_out_16 / fr3_camera_housing; planning this leg again
+view 25/28 captured (8 frames, q drift 0.00002 rad)
+view 26/28 captured (8 frames, q drift 0.00002 rad)
+view 27/28 captured (8 frames, q drift 0.00002 rad)
+view 28/28 captured (8 frames, q drift 0.00001 rad)
+
+28/28 views saved to results/scan-data-1017

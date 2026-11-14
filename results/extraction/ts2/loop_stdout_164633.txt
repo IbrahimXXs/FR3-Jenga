@@ -1,0 +1,7 @@
+[16:46:33] start: TWO-STEP on the REAL ROBOT, session ts2
+[16:46:33] re-scan -> scan-data-1015 (about 5-25 minutes)
+[16:49:45] tower check: twist -1.1 deg, yaw -44.5 deg, worst tilt 2.5 deg, worst unpushed move 0.0 mm, blocks 53
+[16:49:45] blocks with a no go earlier in this session (left out): markers [97]
+[16:49:45] tower: 53 blocks seen, top layer 19
+/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

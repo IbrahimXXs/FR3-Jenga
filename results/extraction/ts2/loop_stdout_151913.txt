@@ -1,0 +1,8 @@
+[15:19:14] start: TWO-STEP on the REAL ROBOT, session ts2
+[15:19:14] re-scan -> scan-data-1011 (about 5-25 minutes)
+[15:22:24] tower check: twist -0.9 deg, yaw -44.4 deg, worst tilt 2.3 deg, worst unpushed move 0.0 mm, blocks 54
+[15:22:24] blocks with a no go earlier in this session (left out): markers [97]
+[15:22:24] tower: 54 blocks seen, top layer 19
+[15:22:55] round 1: 0 of 42 candidate blocks are within the robot's reach for both steps (31 s)
+[15:22:55] no block the robot can push and pull: stopping
+[15:22:55] finished: 0 blocks pulled and stacked, outcome 'nothing reachable'

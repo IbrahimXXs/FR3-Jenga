@@ -61,7 +61,7 @@ def _blocks(config: SceneConfig) -> list[dict[str, Any]]:
     """Sample properties once, then assemble layers without thickness overlaps."""
     rng = np.random.default_rng(config.seed)
     blocks: list[dict[str, Any]] = []
-    bottom = config.table_top
+    bottom = config.table_top + config.tower_base
     for layer in range(config.num_layers):
         slots = [1] if config.scene == "single" else [0, 1, 2]
         layer_blocks: list[dict[str, Any]] = []
@@ -147,6 +147,11 @@ def build_scene(config: SceneConfig, action: ActionConfig) -> Scene:
     friction = config.effective_friction
     ET.SubElement(world, "geom", name="floor", type="plane", size="2 2 0.1", rgba="0.17 0.19 0.22 1", friction=_fmt(friction["block_table"]))
     ET.SubElement(world, "geom", name="table", type="box", pos=_fmt([*config.tower_xy, config.table_top - config.table_half_size[2]]), size=_fmt(config.table_half_size), rgba="0.34 0.39 0.42 1", friction=_fmt(friction["block_table"]))
+    if config.tower_base > 0:  # the plate the tower stands on
+        half = config.block_dimensions[0] / 2 + 0.01
+        ET.SubElement(world, "geom", name="plate", type="box", pos=_fmt([*config.tower_xy, config.table_top + config.tower_base / 2]),
+                      size=_fmt([half, half, config.tower_base / 2]), quat=_fmt([math.cos(config.tower_yaw / 2), 0.0, 0.0, math.sin(config.tower_yaw / 2)]),
+                      rgba="0.5 0.45 0.4 1", friction=_fmt(friction["block_table"]))
     for block in blocks:
         body = ET.SubElement(world, "body", name=block["name"], pos=_fmt(block["position"]), quat=_fmt(block["quaternion"]))
         ET.SubElement(body, "freejoint", name=f"{block['name']}_joint")
@@ -166,7 +171,7 @@ def build_scene(config: SceneConfig, action: ActionConfig) -> Scene:
     for first, second in combinations(by_name, 2):
         _add_pair(contact, f"{first}_geom", f"{second}_geom", friction["block_block"], config)
     for name in by_name:
-        for surface in ("table", "floor"):
+        for surface in ("table", "floor", *(("plate",) if config.tower_base > 0 else ())):
             _add_pair(contact, f"{name}_geom", surface, friction["block_table"], config)
     add_block_tool_pairs(root, tuple(by_name), config)
     actuators = ET.SubElement(root, "actuator")

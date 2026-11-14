@@ -1,0 +1,11 @@
+marker-200 viewpoint: largest joint change from the pose above the socket 0.13 rad (stored viewpoint 0.80 rad); q [0.973, -0.351, -0.147, -2.34, -0.064, 1.977, 0.087]
+tool in the hand inside the padded zone: backing out 150 mm along a straight line from the real pose
+tool in the hand: no pick-up
+rod tip pixel [664.0, 501.0]: +0.4 mm / -0.8 mm off the nominal tip in the camera's x / y; the stroke compensates
+  no straight stroke with 40 mm of overshoot; trying a shorter one
+  no straight stroke with 35 mm of overshoot; trying a shorter one
+  no straight stroke with 30 mm of overshoot; trying a shorter one
+  the full overshoot (40 mm) does not plan: 25 mm past the far face
+[20261112-131917] marker 33: stroke 207 mm after a 150 mm approach line, hand roll 0 deg
+  extraction: 207 mm stroke, 4 mm/s until 106 mm, then a snap at 1.5 m/s^2 up to 400 mm/s, braking at 2.0 m/s^2; 27 s, peak joint speed 0.40 of the limit, peak joint acceleration 5.98 rad/s^2
+  done: peak force deviation 12.6 N, tracking 0.0048 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261112-131917-m33

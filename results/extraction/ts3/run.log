@@ -1,0 +1,186 @@
+[11:08:19] AUTO: unattended two-step extraction, session ts3 (at most 5 automatic restarts)
+[11:08:19] start: TWO-STEP on the REAL ROBOT, session ts3
+[11:08:19] tower: 54 blocks seen, top layer 20
+[11:10:02] round 1: 29 of 37 candidate blocks are within the robot's reach for both steps (102 s)
+[11:13:40] round 1: imagined in 218 s; best five:
+[11:13:40]    marker  97 layer 16: risk   14.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 14.8  push 4.1 N  pull 1.1 N
+[11:13:40]    marker  23 layer  3: risk   25.9  P(collapse) 0.00  P(not placed) 0.29  P(slip) 0.00  tower moves 14.5  push 2.5 N  pull 0.9 N
+[11:13:40]    marker  51 layer  8: risk   26.7  P(collapse) 0.00  P(not placed) 0.29  P(slip) 0.00  tower moves 15.2  push 2.0 N  pull 1.0 N
+[11:13:40]    marker  33 layer  5: risk   42.7  P(collapse) 0.00  P(not placed) 0.29  P(slip) 0.00  tower moves 17.0  push 10.0 N  pull 1.1 N
+[11:13:40]    marker  45 layer  7: risk   47.3  P(collapse) 0.00  P(not placed) 0.29  P(slip) 0.00  tower moves 22.6  push 12.9 N  pull 1.1 N
+[11:13:40] chosen: marker 97 (layer 16, slot 0)
+[11:15:10] probe 10 mm: 4.27 N; best particle residual 3.8; belief effective size 10.7
+[11:15:25]   after the update: risk 16.5, P(collapse) 0.00, P(not placed) 0.00, tower moves 16.5 (limit 15) -> no go
+[11:17:13] no usable scan: the tower may have collapsed; stopping
+[11:17:13] finished: 0 blocks pulled and stacked, outcome 'no scan'
+[11:17:14] AUTO: the loop ended: no scan ([11:17:13] no usable scan: the tower may have collapsed; stopping)
+[11:17:14] AUTO: 'no scan' is about the tower or the plan, not a robot hiccup: not restarting
+[11:18:31] AUTO: unattended two-step extraction, session ts3 (at most 5 automatic restarts)
+[11:18:31] start: TWO-STEP on the REAL ROBOT, session ts3
+[11:22:51] blocks with a no go earlier in this session (left out): markers [97]
+[11:22:51] tower: 54 blocks seen, top layer 20
+[11:24:14] round 1: 27 of 36 candidate blocks are within the robot's reach for both steps (82 s)
+[11:27:55] round 1: imagined in 221 s; best five:
+[11:27:55]    marker  23 layer  3: risk    9.7  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 9.7  push 1.4 N  pull 1.1 N
+[11:27:55]    marker  29 layer  4: risk   10.7  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 10.7  push 3.2 N  pull 1.2 N
+[11:27:55]    marker  73 layer 12: risk   11.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 11.1  push 1.0 N  pull 0.9 N
+[11:27:55]    marker  47 layer  7: risk   15.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 15.1  push 8.9 N  pull 1.3 N
+[11:27:55]    marker  33 layer  5: risk   28.7  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 14.4  push 13.1 N  pull 1.4 N
+[11:27:55] chosen: marker 23 (layer 3, slot 0)
+[11:29:28]   the robot process ended before the probe: RuntimeError: to the waypoint: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["cartesian_reflex"]
+[11:30:05]   reach: the same scan and planner were checked already: using that result
+[11:30:05] round 1: 26 of 35 candidate blocks are within the robot's reach for both steps (0 s)
+[11:30:05] round 1: the same tower state and belief were imagined already in this session: using that forecast
+[11:30:05] round 1: imagined in 0 s; best five:
+[11:30:05]    marker  29 layer  4: risk   10.7  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 10.7  push 3.2 N  pull 1.2 N
+[11:30:05]    marker  73 layer 12: risk   11.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 11.1  push 1.0 N  pull 0.9 N
+[11:30:05]    marker  47 layer  7: risk   15.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 15.1  push 8.9 N  pull 1.3 N
+[11:30:05]    marker  33 layer  5: risk   28.7  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 14.4  push 13.1 N  pull 1.4 N
+[11:30:05] chosen: marker 29 (layer 4, slot 2)
+[11:43:05] AUTO: unattended two-step extraction, session ts3 (at most 5 automatic restarts)
+[11:43:05] start: TWO-STEP on the REAL ROBOT, session ts3
+[11:47:34] blocks with a no go earlier in this session (left out): markers [97]
+[11:47:34] tower: 54 blocks seen, top layer 20
+[11:48:49] round 1: 22 of 36 candidate blocks are within the robot's reach for both steps (75 s)
+[11:52:33] round 1: imagined in 224 s; best five:
+[11:52:33]    marker  19 layer  3: risk   11.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 11.8  push 1.1 N  pull 0.8 N
+[11:52:33]    marker  47 layer  7: risk   15.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 15.1  push 8.9 N  pull 1.3 N
+[11:52:33]    marker  33 layer  5: risk   18.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 13.6  push 13.0 N  pull 1.3 N
+[11:52:33]    marker  29 layer  4: risk   27.3  P(collapse) 0.17  P(not placed) 0.00  P(slip) 0.00  tower moves 10.0  push 3.4 N  pull 1.2 N
+[11:52:33]    marker  23 layer  3: risk   27.6  P(collapse) 0.17  P(not placed) 0.00  P(slip) 0.00  tower moves 10.3  push 1.4 N  pull 1.0 N
+[11:52:33] chosen: marker 19 (layer 3, slot 2)
+[11:56:40] probe 10 mm: 5.72 N; best particle residual 2.7; belief effective size 16.0
+[11:58:21]   after the update: risk 67.3, P(collapse) 0.25, P(not placed) 0.50, tower moves 22.3 (limit 15) -> no go
+[12:01:21] no usable scan: the tower may have collapsed; stopping
+[12:01:21] finished: 0 blocks pulled and stacked, outcome 'no scan'
+[12:01:21] AUTO: the loop ended: no scan ([12:01:21] no usable scan: the tower may have collapsed; stopping)
+[12:01:21] AUTO: 'no scan' is about the tower or the plan, not a robot hiccup: not restarting
+[12:05:55] AUTO: unattended two-step extraction, session ts3 (at most 5 automatic restarts)
+[12:05:56] start: TWO-STEP on the REAL ROBOT, session ts3
+[12:09:35] first scan failed: ['no usable scan']
+[12:09:35] AUTO: the loop ended: robot stopped (timing reflex in the scan) (r: view 2 -> view 3: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"])
+[12:10:45] AUTO: unattended two-step extraction, session ts3 (at most 5 automatic restarts)
+[12:10:45] AUTO: machine load 17.9 (limit 10; other users' jobs): waiting before the robot starts (0 min so far)
+[12:14:15] start: TWO-STEP on the REAL ROBOT, session ts3
+[12:18:53] blocks with a no go earlier in this session (left out): markers [19, 97]
+[12:18:53] tower: 54 blocks seen, top layer 20
+[12:20:06] round 1: 21 of 35 candidate blocks are within the robot's reach for both steps (73 s)
+[12:23:49] round 1: imagined in 223 s; best five:
+[12:23:49]    marker  33 layer  5: risk   37.0  P(collapse) 0.00  P(not placed) 0.50  P(slip) 0.00  tower moves 17.0  push 2.8 N  pull 0.9 N
+[12:23:49]    marker  23 layer  3: risk   37.1  P(collapse) 0.00  P(not placed) 0.50  P(slip) 0.00  tower moves 17.1  push 1.0 N  pull 0.9 N
+[12:23:49]    marker  45 layer  7: risk   52.1  P(collapse) 0.00  P(not placed) 0.50  P(slip) 0.00  tower moves 24.6  push 7.0 N  pull 1.1 N
+[12:23:49]    marker  55 layer  9: risk   96.7  P(collapse) 0.25  P(not placed) 0.75  P(slip) 0.00  tower moves 34.2  push 9.3 N  pull 1.2 N
+[12:23:49]    marker  41 layer  6: risk  113.4  P(collapse) 0.25  P(not placed) 0.75  P(slip) 0.00  tower moves 43.4  push 13.9 N  pull 1.3 N
+[12:23:49] no block passes the go rule in the twin (collapse, placement, grip): stopping here rather than gamble
+[12:23:49] finished: 0 blocks pulled and stacked, outcome 'no safe candidate'
+[12:23:49] AUTO: the loop ended: no safe candidate ([12:23:49] no block passes the go rule in the twin (collapse, placement, grip): stopping here rather than gamble)
+[12:23:49] AUTO: 'no safe candidate' is about the tower or the plan, not a robot hiccup: not restarting
+[13:51:01] AUTO: unattended two-step extraction, session ts3 (at most 5 automatic restarts)
+[13:51:01] start: TWO-STEP on the REAL ROBOT, session ts3
+[13:51:01] blocks with a no go earlier in this session (left out): markers [19, 97]
+[13:51:01] tower: 54 blocks seen, top layer 20
+[13:53:59] round 1: 35 of 70 candidate blocks are within the robot's reach for both steps (178 s)
+[13:57:56] round 1: imagined in 236 s; best five:
+[13:57:56]    marker  51 layer  8: risk    7.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 7.2  push 1.9 N  pull 1.0 N
+[13:57:56]    marker  84 layer 14: risk    9.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 9.0  push 2.6 N  pull 1.4 N
+[13:57:56]    marker  23 layer  3: risk   13.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 13.0  push 1.1 N  pull 0.9 N
+[13:57:56]    marker  45 layer  7: risk   24.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 16.7  push 7.5 N  pull 1.1 N
+[13:57:56]    marker  55 layer  9: risk   60.2  P(collapse) 0.25  P(not placed) 0.00  P(slip) 0.00  tower moves 27.7  push 9.0 N  pull 1.2 N
+[13:57:56] chosen: marker 51 (layer 8, slot 1), the tool gripped from its side
+[13:59:45] probe 10 mm: 0.28 N; best particle residual 0.1; belief effective size 15.9
+[14:00:41]   after the update: risk 8.1, P(collapse) 0.00, P(not placed) 0.00, tower moves 8.1 (limit 15) -> GO
+[14:02:41]   after the push: neighbour(s) out of place [(24, [48, 49], 81.8), (27, [54, 55], 113.5), (32, [64, 65], 70.5)]: rescanning
+[14:07:28]   rescan: moved a lot []; pulling marker 51 as it is: P(collapse) 1.00 -> pull (no neighbour out a lot; 0 s)
+[14:09:10]   the robot stopped after the push, before the grasp (RuntimeError: no straight descent/pull to the block as seen): grasp, pull and stack again (attempt 1)
+[14:10:25]   the same failure again: not retrying it; rescan and plan this block afresh
+[14:10:25]   stopped before the grasp, tool in its socket, hand empty: back above the socket, rescan and plan this block once more
+[14:10:52]   the sequence ended without stacking (see the log)
+[14:15:50]   scan: blocks missing []; marker 51's block is in layer 8; problems []
+[14:18:50] round 1: 32 of 70 candidate blocks are within the robot's reach for both steps (180 s)
+[14:22:55] AUTO: unattended two-step extraction, session ts3 (at most 5 automatic restarts)
+[14:22:55] AUTO: machine load 22.5 (limit 10; other users' jobs): waiting before the robot starts (0 min so far)
+[14:24:25] start: TWO-STEP on the REAL ROBOT, session ts3
+[14:24:25] blocks with a no go earlier in this session (left out): markers [19, 97]
+[14:24:25] tower: 54 blocks seen, top layer 20
+[14:24:25] marker 51 (layer 8) already stands 65 mm out: finishing it first (grasp, pull, stack; no tool, no probe, no push)
+[14:24:25] AUTO: the loop ended: the loop crashed (exit 1) (NameError: name 'wait_for_quiet' is not defined)
+[14:25:10] AUTO: hand empty, marker 200 is [0.2, -2.0, -0.2] mm from the saved placement: TOOL IN SOCKET: restarting the loop with a fresh scan (automatic restart 1 of 5)
+[14:25:10] AUTO: machine load 12.3 (limit 10; other users' jobs): waiting before the robot starts (0 min so far)
+[14:26:04] AUTO: unattended two-step extraction, session ts3 (at most 5 automatic restarts)
+[14:26:04] start: TWO-STEP on the REAL ROBOT, session ts3
+[14:26:04] blocks with a no go earlier in this session (left out): markers [19, 97]
+[14:26:04] tower: 54 blocks seen, top layer 20
+[14:26:04] marker 51 (layer 8) already stands 65 mm out: finishing it first (grasp, pull, stack; no tool, no probe, no push)
+[14:28:47]   the robot stopped after the block was let go on top: lifting the open hand off and going home
+[14:28:52]   the robot process stopped: RuntimeError: the fingers are at 51 mm: they may hold the block or the tool; not moving
+[14:28:52]   STOPPING: check the robot and the tower (the hand may hold the tool or a block); the log says where it stopped
+[14:28:52] finished: 0 blocks pulled and stacked, outcome 'robot stopped'
+[14:28:52] AUTO: the loop ended: robot stopped ([14:28:52]   STOPPING: check the robot and the tower (the hand may hold the tool or a block); the log says where it stopped)
+[14:28:52] AUTO: the hand may hold the tool or a block (9004125595093, 1.1304069757461548, -0.7997661828994751], "mode": "RobotMode.Idle", "gripper_width": 0.051326774060726166, "is_grasped": true, "hand": "holding"}): stopping for the operator
+[14:37:27] AUTO: unattended two-step extraction, session ts3 (at most 5 automatic restarts)
+[14:37:28] start: TWO-STEP on the REAL ROBOT, session ts3
+[14:42:17] blocks with a no go earlier in this session (left out): markers [19, 97]
+[14:42:17] tower: 54 blocks seen, top layer 20
+[14:45:15] round 1: 34 of 68 candidate blocks are within the robot's reach for both steps (178 s)
+[14:49:16] round 1: imagined in 241 s; best five:
+[14:49:16]    marker  84 layer 14: risk   21.2  P(collapse) 0.00  P(not placed) 0.26  P(slip) 0.00  tower moves 10.9  push 2.5 N  pull 1.5 N
+[14:49:16]    marker  45 layer  7: risk   23.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 16.5  push 7.5 N  pull 1.0 N
+[14:49:16]    marker  23 layer  3: risk   55.9  P(collapse) 0.22  P(not placed) 0.52  P(slip) 0.00  tower moves 13.6  push 1.0 N  pull 0.9 N
+[14:49:16]    marker  55 layer  9: risk   78.6  P(collapse) 0.22  P(not placed) 0.47  P(slip) 0.00  tower moves 31.4  push 9.8 N  pull 1.3 N
+[14:49:16]    marker  17 layer  2: risk   88.3  P(collapse) 0.22  P(not placed) 0.73  P(slip) 0.00  tower moves 30.7  push 14.7 N  pull 1.2 N
+[14:49:16] chosen: marker 84 (layer 14, slot 0), the tool gripped from its side
+[14:49:16] machine load 18.6 (limit 10; other users' jobs): the robot waits so its control is not starved (timing reflexes); 0 min so far
+[14:53:30] probe 10 mm: 0.36 N; best particle residual 0.0; belief effective size 15.9
+[14:53:58]   after the update: risk 31.1, P(collapse) 0.00, P(not placed) 0.52, tower moves 10.4 (limit 15) -> no go
+[14:59:42]   scan: blocks missing []; marker 84's block is in layer 14; problems []
+[15:02:34] round 1: 33 of 66 candidate blocks are within the robot's reach for both steps (172 s)
+[15:02:48] AUTO: unattended two-step extraction, session ts3 (at most 5 automatic restarts)
+[15:02:48] AUTO: machine load 16.7 (limit 10; other users' jobs): waiting before the robot starts (0 min so far)
+[15:03:48] start: TWO-STEP on the REAL ROBOT, session ts3
+[15:03:48] blocks with a no go earlier in this session (left out): markers [19, 97]
+[15:03:48] tower: 54 blocks seen, top layer 20
+[15:05:25] round 1: 1 of 68 candidate blocks are within the robot's reach for both steps (97 s)
+[15:05:55] round 1: imagined in 30 s; best five:
+[15:05:55]    marker  84 layer 14: risk   10.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 10.3  push 3.2 N  pull 1.5 N
+[15:05:55] chosen: marker 84 (layer 14, slot 0), the tool gripped from its side
+[15:06:01]   the robot process ended before the probe: : to a viewpoint above the tool: no collision-free path (start in collision with ['keep_out_wall_0 / fr3_link4_collision'], goal in collision with []); start q [-0.5394, -1.4173, -1.0295, -2.773, 0.2582, 1.9284, -2.2023]
+[15:08:16] AUTO: unattended two-step extraction, session ts3 (at most 5 automatic restarts)
+[15:08:16] start: TWO-STEP on the REAL ROBOT, session ts3
+[15:08:16] blocks with a no go earlier in this session (left out): markers [19, 97]
+[15:08:16] tower: 54 blocks seen, top layer 20
+[15:11:07] round 1: 34 of 68 candidate blocks are within the robot's reach for both steps (171 s)
+[15:15:19] round 1: imagined in 252 s; best five:
+[15:15:19]    marker  33 layer  5: risk    9.7  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 9.7  push 2.3 N  pull 0.8 N
+[15:15:19]    marker  23 layer  3: risk   10.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 10.0  push 0.9 N  pull 0.8 N
+[15:15:19]    marker  84 layer 14: risk   10.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 10.3  push 3.2 N  pull 1.5 N
+[15:15:19]    marker  45 layer  7: risk   23.4  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 16.9  push 7.4 N  pull 1.1 N
+[15:15:19]    marker  17 layer  2: risk   55.5  P(collapse) 0.22  P(not placed) 0.00  P(slip) 0.00  tower moves 19.5  push 15.4 N  pull 1.2 N
+[15:15:19] chosen: marker 33 (layer 5, slot 1)
+[15:15:19] machine load 14.3 (limit 10; other users' jobs): the robot waits so its control is not starved (timing reflexes); 0 min so far
+[15:20:00] probe 10 mm: 0.14 N; best particle residual 0.6; belief effective size 12.9
+[15:21:18]   after the update: risk 10.0, P(collapse) 0.00, P(not placed) 0.00, tower moves 10.0 (limit 15) -> GO
+[15:24:50]   after the push: neighbour(s) out of place [(20, [40, 41], 128.2)]: rescanning
+[15:30:30]   rescan: moved a lot []; pulling marker 33 as it is: P(collapse) 0.00 -> pull (no neighbour out a lot; 24 s)
+[15:38:09]   scan: blocks missing []; marker 33's block is in layer 21; problems []
+[15:38:09] STACKED: marker 33 is now on top (layer 21); 1 so far
+[15:38:15] AUTO: unattended two-step extraction, session ts3 (at most 5 automatic restarts)
+[15:38:15] AUTO: machine load 12.3 (limit 10; other users' jobs): waiting before the robot starts (0 min so far)
+[15:39:15] start: TWO-STEP on the REAL ROBOT, session ts3
+[15:39:15] blocks with a no go earlier in this session (left out): markers [19, 97]
+[15:39:15] tower: 54 blocks seen, top layer 21
+[15:39:15] block 20 (markers 40/41, layer 6) is out of place: 30 mm out, turned 25 deg: taking it out first, no choosing
+[15:40:13] machine load 17.5 (limit 10; other users' jobs): the robot waits so its control is not starved (timing reflexes); 0 min so far
+[15:41:44]   the drag of block 20 failed: see drag_b20_154013.log
+[15:42:22] finished: 0 blocks pulled and stacked, outcome 'dragged neighbour: drag failed'
+[15:42:22] AUTO: the loop ended: dragged neighbour: drag failed (dragged neighbour: drag failed)
+[15:42:22] AUTO: 'dragged neighbour: drag failed' is about the tower or the plan, not a robot hiccup: not restarting
+[16:18:25] AUTO: unattended two-step extraction, session ts3 (at most 5 automatic restarts)
+[16:18:25] start: TWO-STEP on the REAL ROBOT, session ts3
+[16:18:25] blocks with a no go earlier in this session (left out): markers [19, 97]
+[16:18:25] tower: 54 blocks seen, top layer 21
+[16:18:26] block 20 (markers 40/41, layer 6) is out of place: 30 mm out, turned 25 deg: taking it out first, no choosing
+[16:19:25] machine load 20.3 (limit 10; other users' jobs): the robot waits so its control is not starved (timing reflexes); 0 min so far
+[16:23:53]   the drag of block 20 failed: RuntimeError: the block still rests on a neighbour after every shift: it is still in the hand
+[16:23:53] finished: 0 blocks pulled and stacked, outcome 'dragged neighbour: drag failed'
+[16:23:53] AUTO: the loop ended: dragged neighbour: drag failed ([16:23:53]   the drag of block 20 failed: RuntimeError: the block still rests on a neighbour after every shift: it is still in the hand)
+[16:23:53] AUTO: 'dragged neighbour: drag failed' is about the tower or the plan, not a robot hiccup: not restarting

@@ -1,0 +1,15 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+to a viewpoint above the tool: the arm stands inside the clearance margin (keep_out_wall_0 / fr3_link4_collision): planning the way out with 10 mm
+live grasp: cube [189.2, 353.0, 224.1] mm; stored plan differs by 0.289 rad
+handle turned 22.1 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261114-151728] marker 33: stroke 40 mm after a 100 mm approach line, hand roll 180 deg
+  done: peak force deviation 3.9 N, tracking 0.0010 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261114-151728-m33
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261114-151728-m33; holding the tool and waiting for the decision
+decision: PUSH, PULL AND STACK
+[20261114-152118] marker 33: stroke 93 mm after a 100 mm approach line, hand roll 180 deg
+  done: peak force deviation 4.9 N, tracking 0.0009 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261114-152118-m33
+pushed 40 % out
+tool returned: the tool is back in its socket, the hand is empty
+neighbour check: 21328 depth points near layers 4..7, 850 not explained by the scan; block 20 (markers 40/41, layer 6) 128 mm out of place (2.3 cm2)
+NEIGHBOUR OUT: [{"block": 20, "markers": [40, 41], "layer": 6, "slot": 2, "area_cm2": 2.3, "out_mm": 128.2}]

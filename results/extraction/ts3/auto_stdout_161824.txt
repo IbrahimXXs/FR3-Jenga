@@ -1,0 +1,3 @@
+[16:18:25] AUTO: unattended two-step extraction, session ts3 (at most 5 automatic restarts)
+[16:23:53] AUTO: the loop ended: dragged neighbour: drag failed ([16:23:53]   the drag of block 20 failed: RuntimeError: the block still rests on a neighbour after every shift: it is still in the hand)
+[16:23:53] AUTO: 'dragged neighbour: drag failed' is about the tower or the plan, not a robot hiccup: not restarting

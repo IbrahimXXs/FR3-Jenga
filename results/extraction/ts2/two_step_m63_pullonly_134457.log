@@ -1,0 +1,26 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+  top look: layer 19 slot 0: surface at 585 mm (free; a block's top is at 622 mm)
+  top look: layer 19 slot 1: surface at 615 mm (taken; a block's top is at 622 mm)
+  top look: layer 19 slot 2: surface at 584 mm (free; a block's top is at 622 mm)
+place height: 608 mm from the scan (depth gave 599 mm)
+place: layer 19 slot 0, centre [416.0, -47.0, 608.0] mm
+grasp: hand tilted 50 deg outward, pads 20 mm from the far end
+far end marker 62: the block is 56 mm out (expected 61), +2 mm sideways, end face centre at 326 mm (scan 327)
+grasped: width 49.7 mm
+pulled out
+lowered: reached the place height
+push the block in: 35 of 36 mm
+align: block ends at -77 / +84 mm along it (length seen 161 mm)
+align: push 4 mm in from the gripped end: 3 of 4 mm
+align: block ends at -85 / +77 mm along it (length seen 162 mm)
+align: push 4 mm in from the other end: 4 of 4 mm
+align: block ends at -71 / +88 mm along it (length seen 159 mm)
+align: push 9 mm in from the gripped end: 8 of 9 mm
+align: block ends at -85 / +76 mm along it (length seen 161 mm)
+confirm: block top at 614 mm (expected 624)
+side check: 2.0 mm between the block and its neighbour (block edge 29 mm from where it was set down)
+slid sideways: 3 mm
+confirm: block top at 614 mm (expected 624)
+side check: 2.5 mm between the block and its neighbour (block edge 27 mm from where it was set down)
+STACKED: layer 19 slot 0, NOT confirmed
+TWO-STEP DONE (stacking not confirmed)

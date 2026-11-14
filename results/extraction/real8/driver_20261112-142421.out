@@ -1,0 +1,35 @@
+[14:24:21] start: REAL ROBOT, state state_168.json, 44 blocks, session real8, reachable markers None
+[14:24:21] tower status: 9 blocks already out: markers 22/23, markers 32/33, markers 44/45, markers 54/55, markers 58/59, markers 62/63, markers 70/71, markers 84/85, markers 94/95
+[14:24:35] reach computed on the first scan: 19 faces admit the full stroke
+[14:26:20] outside the calibrated domain: block 38 (layer 12) turned 39 deg / 85 mm along its axis; block 45 (layer 15) turned 15 deg / 42 mm along its axis; block 46 (layer 15) turned 15 deg / 3 mm along its axis; block 50 (layer 16) turned 27 deg / 35 mm along its axis; 7 candidates touching them get the collapse cost (blocks [34, 40, 43, 44, 46, 48, 49])
+[14:26:20] round 10: 19 candidates imagined in 105 s; best five:
+[14:26:20]    marker  47 block 23 layer  7 slot 1: risk  230.6  P(collapse) 1.00  P(force>14 N) 1.00  P(not out) 0.00  disturbance 100.6  peak  23.9 N
+[14:26:20]    marker  73 block 36 layer 12 slot 2: risk  490.1  P(collapse) 0.25  P(force>14 N) 0.00  P(not out) 0.75  disturbance 435.1  peak   8.0 N
+[14:26:20]    marker  89 block 44 layer 14 slot 0: risk 1073.8  P(collapse) 1.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance 873.8  peak  12.3 N
+[14:26:20]    marker  97 block 48 layer 16 slot 2: risk 1328.3  P(collapse) 1.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance 1128.3  peak   4.3 N
+[14:26:20]    marker  99 block 49 layer 16 slot 1: risk 1400.5  P(collapse) 1.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance 1200.5  peak   5.1 N
+[14:26:20]   no block passes the go rule in the twin: the lowest-risk one is extracted after its probe (never-stop)
+[14:26:20] chosen: marker 47 (block 23, layer 7, slot 1)
+[14:29:15] probe 10 mm: observed force 7.46 N, forecast 6.58 +- 0.83 N; best particle residual 13.3, median 15.9
+[14:29:15]   belief updated: effective sample size 14.3 of 16
+[14:29:51]   after the update: marker  47 block 23 layer  7 slot 1: risk  613.9  P(collapse) 1.00  P(force>14 N) 1.00  P(not out) 0.00  disturbance 483.9  peak  20.9 N
+[14:29:51] extracting marker 47 (slow, then a snap after half way)
+[14:30:31] extraction failed:
+Documents/FR3-Jenga/franka/21_calibrate.py", line 745, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 737, in main
+    cal.probe_then_extract(int(marker), float(probe_mm), float(speed), Path(args.decision_dir))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 561, in probe_then_extract
+    self.experiment(marker, 0.0, speed, extract=True)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 483, in experiment
+    raise RuntimeError(status)
+RuntimeError: aborted: push: ControlException: Motion finished commanded, but the robot is still moving! ["cartesian_reflex", "joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+control_command_success_rate: 1
+
+[14:30:36]   retreat along the log: the robot is 0.0306 rad away from the last logged pose: not moving
+[14:30:43]   retreat: no straight retreat found from the real pose: not moving
+[14:30:48]   RuntimeError: to above the socket: no collision-free path (start in collision with ['block_07_2_geom / fh_tool_rod', 'block_08_0_geom / fh_tool_rod', 'block_08_1_geom / fh_tool_rod', 'block_08_2_geom / fh_tool_rod'], goal in collision with []); start q [0.8242, -1.4424, -1.74, -2.796, 0.4095, 2.8021, -1.3357]
+the tool could not be put back: stopping
+th {start[:4]}, goal in collision with {goal[:4]}); start q {np.round(q0, 4).tolist()}")
+RuntimeError: to above the socket: no collision-free path (start in collision with ['block_07_2_geom / fh_tool_rod', 'block_08_0_geom / fh_tool_rod', 'block_08_1_geom / fh_tool_rod', 'block_08_2_geom / fh_tool_rod'], goal in collision with []); start q [0.8242, -1.4424, -1.74, -2.796, 0.4095, 2.8021, -1.3357]
+

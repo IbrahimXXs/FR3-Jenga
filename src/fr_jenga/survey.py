@@ -114,6 +114,9 @@ class HandConfig:
     tool_cube: tuple[float, float, float] = (0.032, 0.032, 0.040)  # handle: across the fingers, other horizontal, along the tool
     tool_rod_radius: float = 0.0075
     tool_rod_length: float = 0.200
+    # direction of the rod in the hand frame: (0, 0, 1) = along the fingers (the grasp in use); (+-1, 0, 0) = the handle gripped from its
+    # side, the rod sticking out sideways (operator's idea, 2026-11-13: "the gripper can be 90 degrees rotated"; study only so far)
+    tool_axis: tuple[float, float, float] = (0.0, 0.0, 1.0)
 
     def validate(self) -> None:
         if not 0.0 <= self.gripper_width <= MAX_OPENING:
@@ -163,6 +166,10 @@ class PlanningConfig:
     # Extra static obstacles as (x, y, z, half_x, half_y, half_z) in the ROBOT BASE frame (x ahead, y left, z up,
     # z = 0 at the table). The real lab has things the model does not know; list them here.
     keep_out: tuple[tuple[float, float, float, float, float, float], ...] = ()
+    # Walls of the room, same box format and frame. Kept apart from keep_out because some planning worlds replace keep_out with their own
+    # boxes (plan_tool_pick); a wall must be in every world (2026-11-14: the move to marker 23's waypoint swung the wrist ~57 cm behind the
+    # base and hit the wall behind the robot: cartesian reflex).
+    walls: tuple[tuple[float, float, float, float, float, float], ...] = ()
 
     def validate(self) -> None:
         for name in ("distances", "azimuths_deg", "elevations_deg", "rolls_deg"):
@@ -199,7 +206,7 @@ class SurveyConfig:
         return cls(scene=build(SceneConfig, {**_scene_defaults(), **settings.get("scene", {})}),
                    camera=build(CameraConfig, settings.get("camera", {})),
                    marker=build(MarkerConfig, settings.get("marker", {})),
-                   planning=build(PlanningConfig, {k: (tuple(tuple(b) for b in v) if k == "keep_out" else v)
+                   planning=build(PlanningConfig, {k: (tuple(tuple(b) for b in v) if k in ("keep_out", "walls") else v)
                                                    for k, v in settings.get("planning", {}).items()}),
                    hand=build(HandConfig, settings.get("hand", {})),
                    tool_stand=build(ToolStandConfig, settings.get("tool_stand", {})))
@@ -211,7 +218,7 @@ class SurveyConfig:
         self.planning.validate()
         self.hand.validate()
         self.tool_stand.validate()
-        for box in self.planning.keep_out:
+        for box in (*self.planning.keep_out, *self.planning.walls):
             if len(box) != 6 or min(box[3:]) <= 0:
                 raise ValueError("keep_out boxes are (x, y, z, half_x, half_y, half_z) with positive half sizes")
         if self.scene.scene != "tower":
@@ -370,12 +377,20 @@ class SurveyWorld:
         assert body is not None
         z0 = 0.1034  # the TCP, at the centre of the cube
         cx, cy, cz = hand.tool_cube
-        z_rod0, z_rod1 = z0 + cz / 2, z0 + cz / 2 + hand.tool_rod_length
-        for name, kw in (("fh_tool_cube", dict(type="box", pos=_numbers([0, 0, z0]), size=_numbers([cx / 2, cy / 2, cz / 2]))),
-                         ("fh_tool_rod", dict(type="cylinder", fromto=_numbers([0, 0, z_rod0, 0, 0, z_rod1]), size=str(hand.tool_rod_radius)))):
+        ax = np.asarray(hand.tool_axis, float)
+        ax = ax / np.linalg.norm(ax)
+        tcp = np.array([0.0, 0.0, z0])
+        r0, r1 = tcp + ax * cz / 2, tcp + ax * (cz / 2 + hand.tool_rod_length)
+        for name, kw in (("fh_tool_cube", dict(type="box", pos=_numbers(tcp), size=_numbers([cx / 2, cy / 2, cz / 2]), zaxis=_numbers(ax))),
+                         ("fh_tool_rod", dict(type="cylinder", fromto=_numbers([*r0, *r1]), size=str(hand.tool_rod_radius)))):
             ET.SubElement(body, "geom", name=name, group="3", mass="0", rgba="0.9 0.9 0.9 1", **kw)
             ET.SubElement(body, "geom", name=name + "_visual", group="2", mass="0", contype="0", conaffinity="0", rgba="0.95 0.95 0.95 1", **kw)
-        self.tool_tip_in_hand = np.array([0.0, 0.0, z_rod1])
+        self.tool_tip_in_hand = r1
+        # a Jenga block held in the fingers (two-step extraction: carried from the far side to the top); off until set_held_block() places it.
+        # 1 mm narrower than the block so the pads touching it are not counted as a self-collision
+        L, W, H = self.config.scene.block_dimensions
+        ET.SubElement(body, "geom", name="fh_held_block", type="box", pos=_numbers([0, 0, z0]), size=_numbers([L / 2, W / 2 - 0.001, H / 2]),
+                      group="3", mass="0", rgba="0.85 0.65 0.4 1")
 
     def _camera_in_hand(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Camera rotation, optical centre and housing centre in the hand frame (flange turned -45 deg about z)."""
@@ -490,6 +505,9 @@ class SurveyWorld:
             ET.SubElement(worldbody, "geom", name=f"keep_out_{i}", type="box", contype="1", conaffinity="1", group="3",  # group 3: planning only, never occludes a marker's line of sight
                           pos=_numbers([base[0] + x, base[1] + y, base[2] + z]), size=_numbers([hx, hy, hz]),
                           rgba="1 0.3 0.3 0.4")
+        for i, (x, y, z, hx, hy, hz) in enumerate(self.config.planning.walls):
+            ET.SubElement(worldbody, "geom", name=f"keep_out_wall_{i}", type="box", contype="1", conaffinity="1", group="3",
+                          pos=_numbers([base[0] + x, base[1] + y, base[2] + z]), size=_numbers([hx, hy, hz]), rgba="0.6 0.6 0.6 0.3")
 
     def _index(self) -> None:
         model = self.model
@@ -536,6 +554,32 @@ class SurveyWorld:
         self._geomid = np.zeros(1, dtype=np.int32)
         self._jacp = np.zeros((3, model.nv))
         self._jacr = np.zeros((3, model.nv))
+        self.set_held_block(None)  # counted among the robot's geoms above, off until a block is held
+
+    def set_held_block(self, pos=None, rot=None, margin: float = 0.0) -> None:
+        """A block in the hand for collision checks: its centre ``pos`` and rotation ``rot`` (3x3) in the hand frame; None = no block.
+        ``margin`` grows the box on every side (a free-space planner then keeps the held block that far from everything)."""
+        try:
+            gid = self.model.geom("fh_held_block").id
+        except KeyError:
+            return
+        if not hasattr(self, "_held_size0"):
+            self._held_size0 = self.model.geom_size[gid].copy()
+        size = self._held_size0 + margin
+        self.model.geom_size[gid] = size
+        self.model.geom_rbound[gid] = float(np.linalg.norm(size))  # the broad phase uses these: they must grow with the box
+        if hasattr(self.model, "geom_aabb"):
+            self.model.geom_aabb[gid] = np.concatenate([np.zeros(3), size])
+        if pos is None:
+            self.model.geom_contype[gid], self.model.geom_conaffinity[gid] = 0, 0
+            return
+        from scipy.spatial.transform import Rotation
+
+        x, y, z, w = Rotation.from_matrix(np.asarray(rot, float)).as_quat()
+        self.model.geom_pos[gid], self.model.geom_quat[gid] = pos, (w, x, y, z)
+        if hasattr(self.model, "geom_sameframe"):  # compiled with the body's rotation, MuJoCo would ignore the new geom_quat
+            self.model.geom_sameframe[gid] = 0
+        self.model.geom_contype[gid], self.model.geom_conaffinity[gid] = 1, 3
 
     def set_tower_collidable(self, collidable: bool) -> None:
         """Include or ignore the 54 blocks in robot collision checks (the table etc. always count).
@@ -585,7 +629,57 @@ class SurveyWorld:
                 continue
             if bad:
                 found.add(" / ".join(self.model.geom(g).name or f"body:{self.model.body(self.model.geom_bodyid[g]).name}" for g in sorted(pair)))
+        found.update(self.self_clearance_violations())
         return sorted(found)
+
+    # (2026-11-13) The FR3 firmware stops any motion whose links come near each other ("self_collision_avoidance_violation"), with a margin
+    # of its own; this model only knew actual self-penetration. Marker 51's 40 % push (hand roll 0, shoulder raised) was stopped with the rod
+    # in the tower. Measured over all 47 logged pushes: the refused pose had link2-link5 33.6 mm (accepted >= 46.1), hand-link2 56.2 mm
+    # (accepted >= 78.6), link2-link7 73.8 mm (accepted >= 114.7). Every plan (OMPL, straight lines, reach, carry, scan tour) now keeps:
+    # 17:10: a scan leg (view 7 -> 8) was stopped the same way with the hand near the BASE: hand-link0 26.6 mm (all 2082 accepted poses,
+    # scan views and push ends, >= 60), fingers-link1 53 (>= 100), link7-link0 44.5 (>= 66.7)
+    _DISTAL = ("fr3_link7", "fh_hand", "wrist_camera", "fh_left_finger", "fh_right_finger")
+    SELF_CLEARANCE = (("fr3_link2", ("fr3_link5",), 0.040),
+                      ("fr3_link2", _DISTAL, 0.065),
+                      ("fr3_link0", _DISTAL, 0.045),
+                      ("fr3_link1", _DISTAL, 0.045))
+
+    def relax_self_clearance(self, q) -> list:
+        """For a path that STARTS in a pose below the self-clearance (the robot was stopped there): each pair's limit becomes at most its
+        distance at ``q`` minus 3 mm, so the way out never brings links closer than they are now. Returns the previous limits for
+        ``restore_self_clearance``."""
+        self.set_q(q)
+        self.self_clearance_violations()  # builds the pair list
+        saved = list(self._self_pairs)
+        self._self_pairs = [(a, b, min(limit, mujoco.mj_geomDistance(self.model, self.data, a, b, limit + 0.01, None) - 0.003), na, nb)
+                            for a, b, limit, na, nb in saved]
+        return saved
+
+    def restore_self_clearance(self, saved) -> None:
+        self._self_pairs = saved
+
+    def self_clearance_violations(self) -> list[str]:
+        """Robot link pairs nearer than SELF_CLEARANCE at the current pose (set_q first), as 'self-clearance A / B NN mm'."""
+        if not hasattr(self, "_self_pairs"):
+            self._self_pairs = []
+            by_body = {}
+            for g in self.robot_geoms:
+                by_body.setdefault(self.model.body(self.model.geom_bodyid[g]).name, []).append(g)
+            for near, others, limit in self.SELF_CLEARANCE:
+                for other in others:
+                    for a in by_body.get(near, []):
+                        for b in by_body.get(other, []):
+                            self._self_pairs.append((a, b, limit, near, other))
+        out = []
+        for a, b, limit, na, nb in self._self_pairs:
+            if self.model.geom_contype[b] == 0 and self.model.geom_conaffinity[b] == 0:
+                continue  # switched off (e.g. no block held)
+            if np.linalg.norm(self.data.geom_xpos[a] - self.data.geom_xpos[b]) - self.model.geom_rbound[a] - self.model.geom_rbound[b] > limit:
+                continue  # bounding spheres already far enough apart
+            dist = mujoco.mj_geomDistance(self.model, self.data, a, b, limit + 0.01, None)
+            if dist < limit:
+                out.append(f"self-clearance {na} / {nb} {1000 * dist:.0f} mm (min {1000 * limit:.0f})")
+        return out
 
     def solve_ik(self, position: np.ndarray, rotation: np.ndarray, starts: list[np.ndarray]) -> np.ndarray | None:
         """First collision-free joint solution for the camera frame, trying each start."""

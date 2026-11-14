@@ -1,0 +1,41 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+live grasp: cube [189.2, 353.0, 224.1] mm; stored plan differs by 0.036 rad
+handle turned 2.5 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261113-120422] marker 95: stroke 40 mm after a 100 mm approach line, hand roll 270 deg
+  done: peak force deviation 2.7 N, tracking 0.0007 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261113-120422-m95
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261113-120422-m95; holding the tool and waiting for the decision
+decision: PUSH, PULL AND STACK
+[20261113-120548] marker 95: stroke 91 mm after a 100 mm approach line, hand roll 270 deg
+  done: peak force deviation 3.0 N, tracking 0.0007 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261113-120548-m95
+pushed 40 % out
+  top look: layer 18 slot 0: surface at 554 mm (free; a block's top is at 591 mm)
+  top look: layer 18 slot 1: surface at 585 mm (taken; a block's top is at 591 mm)
+  top look: layer 18 slot 2: surface at 554 mm (free; a block's top is at 591 mm)
+place: layer 18 slot 0, centre [336.0, -47.0, 569.0] mm
+grasp: hand tilted 10 deg outward, pads 20 mm from the far end
+next to a block already in layer 18: let go 21 mm further out, then slid in
+far end marker 94: the block is 56 mm out (expected 61), -1 mm sideways, end face centre at 477 mm (scan 482)
+grasped: width 50.6 mm
+pulled out
+lowering stopped 67 mm above the end of the line (force estimate deviated by 6.1 N (limit 6.0 N)): not letting go; settling, then lowering on
+lowering stopped 33 mm above the end of the line (force estimate deviated by 6.4 N (limit 6.0 N)): not letting go; settling, then lowering on
+lowering stopped 32 mm above the end of the line (force estimate deviated by 7.0 N (limit 6.0 N)): not letting go; settling, then lowering on
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 784, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 776, in main
+    ok = ts.pull_and_stack(a.marker)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 516, in pull_and_stack
+    print(f"lowered: {self.guarded_lower(lower)}", flush=True)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 534, in guarded_lower
+    res = self.move_line(lower, 0.010, 0.03, "lower onto the tower", force_limit=PLACE_FORCE, stop_on_force=True)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 119, in move_line
+    return self.arm.run([], label, tower=True, force_limit=force_limit, traj=Trajectory(spl(s_t), [0, len(s_t) - 1]), validate=False,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 380, in run
+    raise RuntimeError(f"{label}: aborted, {abort_reason or 'tracking error ' + format(worst, '.3f') + ' rad'}")
+RuntimeError: lower onto the tower: aborted, force estimate deviated by 8.2 N (limit 6.0 N)

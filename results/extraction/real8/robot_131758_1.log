@@ -1,0 +1,9 @@
+usage: 21_calibrate.py [-h] [--ip IP] [--dry-run] [--state STATE]
+                       [--experiments EXPERIMENTS] [--look] [--return-tool]
+                       [--check-tool] [--retreat-log RETREAT_LOG]
+                       [--retreat RETREAT] [--probe-extract PROBE_EXTRACT]
+                       [--decision-dir DECISION_DIR] [--tip-cam-mm TIP_CAM_MM]
+                       [--go-pre] [--plan-only] [--stroke-mm STROKE_MM]
+                       [--front-only] [--extract EXTRACT] [--tool-in-hand]
+                       [--output OUTPUT]
+21_calibrate.py: error: argument --tip-cam-mm: expected one argument

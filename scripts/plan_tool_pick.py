@@ -31,10 +31,36 @@ PRE_HEIGHT = 0.12  # m above the grasp pose
 def build_world(base: SurveyConfig, state: dict, boxes, clearance: float, tool_boxes=(), hand=None, marker_ids=None):
     cx, cy = state["tower"]["center_base_xy_m"]
     b = base.scene.robot_base_position
+    n_layers = max(18, 1 + max((b["layer"] for b in state["blocks"].values()), default=17))  # blocks stacked on top add layers
     scene = replace(base.scene, robot_base_position=(-cx, -cy, b[2]), tower_xy=(0.0, 0.0), tower_yaw=math.radians(state["tower"]["yaw_deg"]),
-                    block_dimensions=(base.scene.block_dimensions[0], base.scene.block_dimensions[1], state["tower"]["layer_height_m"]),
+                    block_dimensions=(base.scene.block_dimensions[0], base.scene.block_dimensions[1], state["tower"]["layer_height_m"]), tower_layers=n_layers, tower_base=float(state["tower"].get("riser_m", 0.0)),
                     # blocks that are no longer in the tower (extracted) leave their slot empty in the planning world
-                    absent_blocks=tuple(sorted({f"block_{l:02d}_{k}" for l in range(18) for k in range(3)} - {b["scene_block"] for b in state["blocks"].values()})))
+                    absent_blocks=tuple(sorted({f"block_{l:02d}_{k}" for l in range(n_layers) for k in range(3)} - {b["scene_block"] for b in state["blocks"].values()})))
+    # (2026-11-13) blocks stacked on top by the robot (above the original 18 levels) can sit centimetres off their nominal slot (marker 63
+    # was set down 35 mm from marker 83 in layer 19): the planning worlds put them where the scan saw them (xy and yaw; the height stays
+    # the nominal stacking). The original tower keeps the nominal layout.
+    from fr_jenga.reconstruct import wrap_pi
+    from fr_jenga.scene import _blocks, _yaw_rotation
+
+    # (17:20) and so are blocks of the original tower that moved clearly (more than 8 mm or 4 deg from their slot): a block pushed out,
+    # a neighbour dragged with it (markers 76/77 turned 30 deg by marker 71's push). Smaller deviations stay nominal (scan noise, build tolerance).
+    nominal = {nb["name"]: nb for nb in _blocks(scene)}
+    R = _yaw_rotation(scene.tower_yaw)
+    measured = dict(scene.measured_blocks)
+    for s in state["blocks"].values():
+        nb = nominal.get(s["scene_block"])
+        if nb is None:
+            continue
+        world_xy = np.array([s["position_base_m"][0] - cx, s["position_base_m"][1] - cy, 0.0])
+        nominal_xy = np.array([nb["position"][0], nb["position"][1], 0.0])
+        off = R.T @ (world_xy - nominal_xy) + np.asarray(nb["position_offset"], float)
+        delta = wrap_pi(math.radians(s["yaw_deg"]) - (scene.tower_yaw + (s["layer"] % 2) * math.pi / 2))
+        if abs(delta) > math.pi / 2:
+            delta = wrap_pi(delta + math.pi)
+        moved = float(np.linalg.norm(world_xy - nominal_xy)) > 0.008 or abs(delta) > math.radians(4.0)
+        if s["layer"] >= 18 or moved:
+            measured[s["scene_block"]] = {**measured.get(s["scene_block"], {}), "position_offset": off.tolist(), "yaw_offset": float(delta)}
+    scene = replace(scene, measured_blocks=measured)
     # keep-out boxes are given in the robot base frame, so re-express them relative to the (moved) base position
     planning = replace(base.planning, clearance=clearance, keep_out=tuple(tuple(map(float, bx)) for bx in (*boxes, *tool_boxes)))
     world = SurveyWorld(replace(base, scene=scene, planning=planning, hand=hand if hand is not None else base.hand), Path(tempfile.mkdtemp()), marker_ids=marker_ids)

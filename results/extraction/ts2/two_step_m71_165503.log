@@ -1,0 +1,18 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+live grasp: cube [189.2, 353.0, 224.1] mm; stored plan differs by 0.026 rad
+handle turned 1.8 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261113-165558] marker 71: stroke 40 mm after a 100 mm approach line, hand roll 270 deg
+  rod tip at pixel [668.0, 502.0] (nominal [663.0, 503.0], limit +-45)
+  done: peak force deviation 3.5 N, tracking 0.0008 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261113-165558-m71
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261113-165558-m71; holding the tool and waiting for the decision
+decision: PUSH, PULL AND STACK
+[20261113-165759] marker 71: stroke 97 mm after a 100 mm approach line, hand roll 270 deg
+  rod tip at pixel [672.0, 503.0] (nominal [663.0, 503.0], limit +-45)
+  done: peak force deviation 4.8 N, tracking 0.0010 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261113-165759-m71
+pushed 40 % out
+  top look: layer 19 slot 0: surface at 614 mm (taken; a block's top is at 622 mm)
+  top look: layer 19 slot 1: surface at 615 mm (taken; a block's top is at 622 mm)
+  top look: layer 19 slot 2: surface at 615 mm (taken; a block's top is at 622 mm)
+place height: 638 mm from the scan (depth gave 631 mm)
+place: layer 20 slot 1 (a new layer), centre [377.0, -12.0, 638.0] mm

@@ -114,6 +114,13 @@ def _worker(ip: str, commands, results, shared, abort) -> None:
                     width = None
             results.put(("state", dict(q=list(state.q), mode=str(state.robot_mode), pose=list(state.O_T_EE), gripper_width=width, force=list(state.O_F_ext_hat_K))))
             continue
+        if kind == "recover":  # clear a reflex (e.g. self-collision avoidance) so the next process can move the arm
+            try:
+                robot.automatic_error_recovery()
+                results.put(("done", "ok"))
+            except Exception as exc:
+                results.put(("error", f"recover: {type(exc).__name__}: {exc}"))
+            continue
         if kind == "grasp":
             try:
                 if gripper is None:
@@ -198,6 +205,13 @@ class DualArm:
             if kind != "ready":
                 raise RuntimeError(f"robot connection failed: {payload}")
             state = self.real_state()
+            for _ in range(3):  # (2026-11-13) right after a reflex the mode can still read Reflex: recover again and re-read
+                if "Idle" in state["mode"] or "Move" in state["mode"] or "Reflex" not in state["mode"]:
+                    break
+                self.commands.put(("recover", None))
+                self._wait(10)
+                time.sleep(0.5)
+                state = self.real_state()
             if "Idle" not in state["mode"] and "Move" not in state["mode"]:
                 raise RuntimeError(f"robot is in mode {state['mode']}; release the stop / unlock the joints / activate FCI")
             self.q = np.array(state["q"])

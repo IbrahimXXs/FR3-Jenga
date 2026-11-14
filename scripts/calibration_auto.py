@@ -90,7 +90,7 @@ def rescan(tag, state):
     for attempt in range(3):
         shutil.rmtree(out, ignore_errors=True)
         log(f"re-scan -> {out.name} (about 5-25 minutes){'' if attempt == 0 else f', attempt {attempt + 1}'}")
-        r = sh([sys.executable, "franka/14_capture_scan.py", "--ip", "172.16.0.2", "-y", "--output", out], timeout=3600)
+        r = sh([sys.executable, "franka/14_capture_scan.py", "--ip", "172.16.0.2", "-y", "--from-state", "--output", out], timeout=3600)
         if r.returncode == 0 and (out / "dataset.json").exists():
             break
         log("scan failed:\n" + r.stdout[-300:] + r.stderr[-500:])

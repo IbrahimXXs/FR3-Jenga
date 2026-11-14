@@ -1,0 +1,13 @@
+{
+ "markers": [
+  97,
+  19
+ ],
+ "why": [
+  "2026-11-13 12:30 and 12:57 ts2: no go after the probe, twice",
+  "2026-11-14 11:58 ts3: no go after the probe (5.72 N, best residual 2.7)"
+ ],
+ "removed": [
+  "84 (2026-11-14 14:53 ts3: no go after the probe (0.36 N, best residual 0.0)): only P(not placed) failed, a twin placing artefact (fixed 2026-11-14 15:00)"
+ ]
+}

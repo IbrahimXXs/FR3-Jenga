@@ -434,3 +434,103 @@ RuntimeError: Frame didn't arrive within 5000
 RealSense D405 does not offer 1280x720 colour; see rs-enumerate-devices -c
 
 [16:32:11]   (no output)
+[12:47:14] re-scan -> scan-data-711 (about 5-25 minutes)
+[12:51:38] tower check: twist -12.7 deg, yaw 128.2 deg, worst tilt 2.6 deg, worst unpushed move 0.0 mm, blocks 45
+[12:55:14] probe failed:
+nts/FR3-Jenga/franka/21_calibrate.py", line 291, in measure_tip
+    px = [rod_tip_pixel(*self.cam.read_rgbd()) for _ in range(8)]
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 291, in <listcomp>
+    px = [rod_tip_pixel(*self.cam.read_rgbd()) for _ in range(8)]
+                         ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+[12:55:47]   no RealSense camera on the bus yet; waiting
+[15:52:43] extraction stopped:
+found in the image: planning with the nominal tip
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 661, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 655, in main
+    cal.sequence(parse_experiments(args.experiments) if args.experiments else [(args.extract, 0.0, 4.0)])
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 449, in sequence
+    self.experiment(marker, push_mm, speed, extract=getattr(self.args, "extract", None) == marker)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 335, in experiment
+    raise RuntimeError(f"marker {marker}: no collision-free straight stroke")
+RuntimeError: marker 33: no collision-free straight stroke
+
+[15:53:05]   marker-200 viewpoint: largest joint change from the pose above the socket 0.13 rad (stored viewpoint 0.80 rad); q [0.973, -0.351, -0.147, -2.34, -0.064, 1.977, 0.087]
+[15:53:05] re-scan -> scan-data-731 (about 5-25 minutes)
+[15:58:23] tower check: twist -12.4 deg, yaw 128.3 deg, worst tilt 2.4 deg, worst unpushed move 2.4 mm, blocks 45
+[13:13:50] extraction stopped:
+ate.py", line 671, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 665, in main
+    cal.sequence(parse_experiments(args.experiments) if args.experiments else [(args.extract, 0.0, 4.0)])
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 459, in sequence
+    self.experiment(marker, push_mm, speed, extract=getattr(self.args, "extract", None) == marker)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 364, in experiment
+    raise RuntimeError(f"the tool has turned in the hand: rod tip at pixel {tip_px.tolist()}, expected {np.round(ref, 0).tolist()} +- {tol:.0f}; not pushing")
+RuntimeError: the tool has turned in the hand: rod tip at pixel [664.0, 502.0], expected [637.0, 507.0] +- 10; not pushing
+
+[13:13:55]   RuntimeError: to above the socket: no collision-free path (start in collision with ['keep_out_154 / fh_tool_rod', 'keep_out_155 / fh_tool_rod', 'keep_out_156 / fh_tool_rod', 'keep_out_157 / fh_tool_rod'], goal in collision with []); start q [0.7643, -1.1816, -1.9184, -2.5151, 0.5159, 2.321, -1.5217]
+[13:17:59] extraction stopped:
+usage: 21_calibrate.py [-h] [--ip IP] [--dry-run] [--state STATE]
+                       [--experiments EXPERIMENTS] [--look] [--return-tool]
+                       [--check-tool] [--retreat-log RETREAT_LOG]
+                       [--retreat RETREAT] [--probe-extract PROBE_EXTRACT]
+                       [--decision-dir DECISION_DIR] [--tip-cam-mm TIP_CAM_MM]
+                       [--go-pre] [--plan-only] [--stroke-mm STROKE_MM]
+                       [--front-only] [--extract EXTRACT] [--tool-in-hand]
+                       [--output OUTPUT]
+21_calibrate.py: error: argument --tip-cam-mm: expected one argument
+
+[13:18:03]   RuntimeError: to above the socket: no collision-free path (start in collision with ['keep_out_154 / fh_tool_rod', 'keep_out_155 / fh_tool_rod', 'keep_out_156 / fh_tool_rod', 'keep_out_157 / fh_tool_rod'], goal in collision with []); start q [0.7643, -1.1816, -1.9184, -2.5151, 0.5159, 2.321, -1.5216]
+[13:20:52] re-scan -> scan-data-761 (about 5-25 minutes)
+[13:24:17] tower check: twist -11.7 deg, yaw 129.2 deg, worst tilt 2.5 deg, worst unpushed move 3.1 mm, blocks 44
+[14:05:06] re-scan -> scan-data-771 (about 5-25 minutes)
+[14:08:32] tower check: twist -11.3 deg, yaw 130.1 deg, worst tilt 2.5 deg, worst unpushed move 0.0 mm, blocks 44
+[14:12:40] probe failed:
+e 518, in probe_then_extract
+    run = self.experiment(marker, probe_mm, speed)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 359, in experiment
+    self.arm.run([], "approach line", tower=True, force_limit=None, traj=Trajectory(spl_b(s_in), [0, len(s_in) - 1]), validate=False)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: approach line: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+[14:12:41]   retreat: 21_calibrate.py: error: argument --tip-cam-mm: expected one argument
+[14:13:08]   marker-200 viewpoint: largest joint change from the pose above the socket 0.13 rad (stored viewpoint 0.80 rad); q [0.973, -0.351, -0.147, -2.34, -0.064, 1.977, 0.087]
+[14:19:57] re-scan -> scan-data-772 (about 5-25 minutes)
+[14:20:20] scan failed:
+planning the tour...
+24 viewpoints, about 2.5 min
+
+0/24 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-772
+ main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 100, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: start -> view 1: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+[14:20:28] re-scan -> scan-data-772 (about 5-25 minutes), attempt 2
+[14:23:58] tower check: twist -11.2 deg, yaw 130.2 deg, worst tilt 2.6 deg, worst unpushed move 0.8 mm, blocks 44
+[14:30:31] extraction failed:
+Documents/FR3-Jenga/franka/21_calibrate.py", line 745, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 737, in main
+    cal.probe_then_extract(int(marker), float(probe_mm), float(speed), Path(args.decision_dir))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 561, in probe_then_extract
+    self.experiment(marker, 0.0, speed, extract=True)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 483, in experiment
+    raise RuntimeError(status)
+RuntimeError: aborted: push: ControlException: Motion finished commanded, but the robot is still moving! ["cartesian_reflex", "joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+control_command_success_rate: 1
+
+[14:30:36]   retreat along the log: the robot is 0.0306 rad away from the last logged pose: not moving
+[14:30:43]   retreat: no straight retreat found from the real pose: not moving
+[14:30:48]   RuntimeError: to above the socket: no collision-free path (start in collision with ['block_07_2_geom / fh_tool_rod', 'block_08_0_geom / fh_tool_rod', 'block_08_1_geom / fh_tool_rod', 'block_08_2_geom / fh_tool_rod'], goal in collision with []); start q [0.8242, -1.4424, -1.74, -2.796, 0.4095, 2.8021, -1.3357]

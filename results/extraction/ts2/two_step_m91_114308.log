@@ -1,0 +1,28 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+to a viewpoint above the tool: the arm starts inside the tool's margin box: stepping out of it first
+live grasp: cube [189.2, 353.0, 224.1] mm; stored plan differs by 0.001 rad
+handle turned 0.1 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261113-114412] marker 91: stroke 40 mm after a 100 mm approach line, hand roll 270 deg
+  done: peak force deviation 2.8 N, tracking 0.0008 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261113-114412-m91
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261113-114412-m91; holding the tool and waiting for the decision
+decision: PUSH, PULL AND STACK
+[20261113-114538] marker 91: stroke 91 mm after a 100 mm approach line, hand roll 270 deg
+  done: peak force deviation 3.2 N, tracking 0.0006 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261113-114538-m91
+pushed 40 % out
+  top look: layer 17 slot 0: surface at 555 mm (taken; a block's top is at 560 mm)
+  top look: layer 17 slot 1: surface at 554 mm (taken; a block's top is at 560 mm)
+  top look: layer 17 slot 2: surface at 553 mm (taken; a block's top is at 560 mm)
+place: layer 18 slot 1 (a new layer), centre [374.0, -8.0, 569.0] mm
+grasp: hand tilted 0 deg outward, pads 24 mm from the far end
+far end marker 90 not read from here
+protruding block seen from above: 55 mm out (expected 61), -0 mm sideways, top at 493 mm (expected 497); 29524 points
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 732, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 724, in main
+    ok = ts.pull_and_stack(a.marker)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 480, in pull_and_stack
+    raise RuntimeError("no straight descent/pull to the block as seen")
+RuntimeError: no straight descent/pull to the block as seen

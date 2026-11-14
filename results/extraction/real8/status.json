@@ -1,0 +1,24 @@
+{
+ "phase": "extracting",
+ "detail": "marker 47",
+ "time": "14:29:51",
+ "pid": 1110853,
+ "round": 10,
+ "extracted": [
+  11,
+  16,
+  22,
+  27,
+  29,
+  31,
+  35,
+  42,
+  47
+ ],
+ "session": "real8",
+ "blocks": 44,
+ "full": false,
+ "state": "state_168.json",
+ "marker": 47,
+ "last_phase": "extracting"
+}
