@@ -64,6 +64,8 @@
     "x": 0.1892,
     "y": 0.353,
     "cube_top": 0.2398,
-    "marker_yaw_deg": -90.0
+    "marker_yaw_deg": -90.0,
+    "socket_height": 0.06,
+    "socket_radius": 0.025
   }
 }

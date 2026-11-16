@@ -489,7 +489,10 @@ def main():
         for line in (EL.SESSION / "log.jsonl").read_text().splitlines():
             r = json.loads(line)
             if r.get("event") == "probe" and r.get("marker") is not None:  # a probe whose replay failed for every particle says nothing
-                (failed_replay.add if min(r.get("residual") or [800.0]) >= 800.0 else failed_replay.discard)(int(r["marker"]))
+                # (2026-11-16, marker 17 at 17:13: the robot's force estimate was dead, 0.00 N exactly) a probe that read exactly zero says
+                # nothing either; a live reading is never exactly zero
+                silent = min(r.get("residual") or [800.0]) >= 800.0 or r.get("observed_force_N") == 0.0
+                (failed_replay.add if silent else failed_replay.discard)(int(r["marker"]))
             if r.get("event") == "decision" and not r.get("go") and r.get("marker") is not None and int(r["marker"]) not in failed_replay \
                     and r.get("block_no_go", True) and int(r["marker"]) not in PLACING_ONLY_NO_GO:
                 rejected.add(int(r["marker"]) // 2)
@@ -743,21 +746,40 @@ def main():
             obs = (json.loads((run / "analysis.json").read_text()).get("contact_force_N") or 0.0) if (run / "analysis.json").exists() else 0.0
             out = pool.map(EL._replay_task, [(str(run), p) for p in belief.particles], chunksize=1)
             res = np.array([o[0] for o in out])
-            belief.reweight(-0.25 * res, label=f"probe marker {marker}")
-            belief.resample(rng)
+            meta = json.loads((run / "meta.json").read_text()) if (run / "meta.json").exists() else {}
+            dead = bool(meta.get("force_dead"))
+            missed = dead or (obs < 0.05 and res.min() >= 100.0)
+            if dead:
+                # (2026-11-16) every wrench sample exactly zero: the robot's force estimate is dead, the probe says nothing. No model update, no
+                # no-go; the tool goes back (no go) and the loop stops at the next round (dual.py now computes the wrench from the joint torques
+                # when the robot's own estimate is zero, so this should not happen again)
+                log(f"probe 10 mm: the force estimate read exactly zero in every sample: a sensor fault, not the block; the model is left as "
+                    f"it was, marker {marker} is not a no-go; stopping after the tool is back")
+                (EL.SESSION / "stop_request").write_text("force estimate dead in the probe of marker %d\n" % marker)
+                res = np.full_like(res, 0.0)
+            elif missed:
+                # (2026-11-16, marker 17 with the side grip at layer 2: 0.00 N, residual 400) the rod touched nothing: no information about the
+                # block; the model is not updated and the block is not marked no-go, only this choice is dropped for the session
+                log(f"probe 10 mm: {obs:.2f} N, residual {res.min():.0f}: the rod did not touch the block; the model is left as it was, marker "
+                    f"{marker} is left out for this session (not a no-go)")
+                res = np.full_like(res, 0.0)
+            else:
+                belief.reweight(-0.25 * res, label=f"probe marker {marker}")
+            if not missed:
+                belief.resample(rng)
             belief.save(EL.BELIEF_FILE)  # the living model (or this session's original-model copy)
             belief.save(EL.SESSION / "belief.json")
             log(f"probe 10 mm: {obs:.2f} N; best particle residual {res.min():.1f}; belief effective size {belief.ess():.1f}")
             EL.record("probe", marker=marker, observed_force_N=obs, forecast_force_N=[], residual=res.tolist(), ess=belief.ess(), run=run.name)
             EL.status("deciding", f"marker {marker}: probe {obs:.2f} N; imagining push, pull and stack with the updated belief", marker=marker)
             after = imagine(pool, state, [marker], belief, args.forecast_particles, rng)[marker]
-            go = bool(go_ok(after, args) and res.min() <= args.surprise)
+            go = bool(go_ok(after, args) and res.min() <= args.surprise) and not missed
             log(f"  after the update: risk {after.get('risk', float('nan')):.1f}, P(collapse) {after.get('p_collapse', 1):.2f}, "
                 f"P(not placed) {after.get('p_place_fail', 1):.2f}, tower moves {after.get('disturbance_mm', float('nan')):.1f} "
                 f"(limit {args.go_move:.0f}) -> {'GO' if go else 'no go'}")
             # (2026-11-14, marker 84) only a no go for the BLOCK (collapse, tower movement, a surprising probe) keeps it out for good; a no go
             # for the placing on top (P(not placed)) depends on the top, which changes with every stacked block: it stays a candidate
-            block_no_go = bool(not go and (after.get("p_collapse", 1) > args.go_collapse or after.get("disturbance_mm", 0) > args.go_move
+            block_no_go = bool(not go and not missed and (after.get("p_collapse", 1) > args.go_collapse or after.get("disturbance_mm", 0) > args.go_move
                                            or after.get("p_slip", 1) > args.go_slip or res.min() > args.surprise or not after.get("valid")))
             EL.record("decision", marker=marker, go=go, forecast={k: v for k, v in after.items() if k != "runs"}, block_no_go=block_no_go)
             if block_no_go and args.model == "live" and res.min() < 800.0:  # (a probe whose replay failed for every particle says nothing)
@@ -924,7 +946,7 @@ def main():
             pass  # a setup failure before the push: the same block again after this rescan
         elif go:
             rejected.add(marker // 2)
-        elif block_no_go:
+        elif block_no_go or (not pending and locals().get("missed")):
             rejected.add(marker // 2)
         if not go and forced is not None:
             # an out-of-place block with a no go after its probe: it would be found out of place again every round

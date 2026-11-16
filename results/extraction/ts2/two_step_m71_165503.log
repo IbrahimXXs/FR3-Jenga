@@ -16,3 +16,5 @@ pushed 40 % out
   top look: layer 19 slot 2: surface at 615 mm (taken; a block's top is at 622 mm)
 place height: 638 mm from the scan (depth gave 631 mm)
 place: layer 20 slot 1 (a new layer), centre [377.0, -12.0, 638.0] mm
+/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 11 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

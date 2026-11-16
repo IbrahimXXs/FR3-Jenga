@@ -41,3 +41,6 @@ control_command_success_rate: 1
 [16:00:24] tower check: twist -1.9 deg, yaw 134.9 deg, worst tilt 2.1 deg, worst unpushed move 1.6 mm, blocks 54
 [16:03:53] re-scan -> scan-data-928 (about 5-25 minutes)
 [16:08:46] tower check: twist -1.8 deg, yaw 134.7 deg, worst tilt 1.8 deg, worst unpushed move 1.6 mm, blocks 54
+[16:51:51]   retreat: backing out 150 mm along a straight line from the real pose
+[17:15:42] re-scan -> scan-data-929 (about 5-25 minutes)
+[17:20:36] tower check: twist -1.8 deg, yaw 134.5 deg, worst tilt 1.8 deg, worst unpushed move 1.6 mm, blocks 54

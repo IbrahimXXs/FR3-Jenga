@@ -428,9 +428,10 @@ class Calibrator(demo20.Demo):
                 self.world.set_gripper(0.032)
                 self.tool_box(False)
                 try:
-                    # the first 40 mm the rod is still in the socket hole, which the table model does not have (the usual pick-up does not
-                    # check its lift at all)
-                    if any(self.world.collisions(lift[i]) for i in range(40, len(lift), 4)):
+                    # while the rod is still in the socket hole (the socket is 60 mm tall, 2026-11-16) the line is not checked (the usual
+                    # pick-up does not check its lift at all)
+                    skip = int(round(1000 * (self.world.config.tool_stand.socket_height + 0.010)))
+                    if any(self.world.collisions(lift[i]) for i in range(skip, len(lift), 4)):
                         continue
                 finally:
                     self.tool_box(True)
@@ -1017,7 +1018,7 @@ class Calibrator(demo20.Demo):
         def tick(q, err):
             if self.live:  # the worker publishes measured joints and the force estimate in shared memory (1 kHz); real_state() would block
                 sh = self.arm.shared
-                log.append([time.perf_counter() - t0, *[float(x) for x in sh[8:15]], err, *[float(x) for x in sh[15:21]]])
+                log.append([time.perf_counter() - t0, *[float(x) for x in sh[8:15]], err, *[float(x) for x in sh[15:21]], int(sh[21])])
 
         try:
             res = self.arm.run([], "push", tower=True, on_tick=tick, force_limit=FORCE_LIMIT, traj=traj, validate=False)
@@ -1027,10 +1028,15 @@ class Calibrator(demo20.Demo):
             print("  ", status)
         with open(out / "push.csv", "w", newline="") as f:
             w = csv.writer(f)
-            w.writerow(["t", *[f"q{i}" for i in range(1, 8)], "tracking_err", "Fx", "Fy", "Fz", "Mx", "My", "Mz"])
+            w.writerow(["t", *[f"q{i}" for i in range(1, 8)], "tracking_err", "Fx", "Fy", "Fz", "Mx", "My", "Mz", "F_src"])  # F_src 1: wrench from joint torques
             w.writerows(log)
+        # (2026-11-16, marker 17) a live wrench is never exactly zero: all zeros is a dead sensor reading, not a probe that missed the block. The
+        # rod still backs out as usual; the meta flag tells the loop to stop instead of updating the model from a zero reading.
+        force_dead = bool(self.live and log and not any(any(r[9:15]) for r in log))
+        if force_dead:
+            print("   FORCE ESTIMATE DEAD: every wrench sample is exactly zero", flush=True)
         meta = dict(tip_px=None if tip_px is None else tip_px.tolist(), tip_cam_mm=(1000 * self.tip_cam).tolist(), marker=marker, block=block["scene_block"], layer=block["layer"], slot=block["slot"], push_mm=push_mm, speed_mm_s=speed_mm_s, extract=extract,
-                    stroke_mm=1000 * stroke, face_now=face_now.tolist(), d=d.tolist(), hand_roll_deg=self.roll_of(quarter), status=status,
+                    stroke_mm=1000 * stroke, face_now=face_now.tolist(), d=d.tolist(), hand_roll_deg=self.roll_of(quarter), status=status, force_dead=force_dead, force_source=("computed from joint torques" if log and log[-1][-1] else "robot") if log else None,
                     max_tracking_error_rad=res.get("max_tracking_error_rad"), max_force_deviation_N=res.get("max_force_deviation_N"),
                     state_file=str(self.args.state), time=stamp)
         if self.side:  # the replay and the analysis put the rod tip where this grasp holds it (fr_jenga.calibration.read_push_log)

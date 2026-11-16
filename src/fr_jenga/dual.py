@@ -87,6 +87,21 @@ def validate_trajectory(world, traj: Trajectory, check_step: float = 0.01) -> li
 # ---------------------------------------------------------------------------------------------------
 # Real robot: a child process owns the FCI connection (the 1 kHz loop must never wait for the GUI).
 # ---------------------------------------------------------------------------------------------------
+def ext_wrench(state, model) -> tuple[list, float]:
+    """The external wrench at the hand in the base frame, and its source (0: the robot's O_F_ext_hat_K, 1: computed here).
+
+    (2026-11-16) After a cartesian reflex (the hand touched the tool socket at 16:49) the robot reported O_F_ext_hat_K and K_F_ext_hat_K as exactly
+    zero, while its joint estimate tau_ext_hat_filtered stayed alive: marker 17's probe at 17:12 then logged 0.00 N in every sample. A live estimate
+    is never exactly zero (noise and a bias of a few newtons), so when it is, the wrench is solved here from the joint estimate with the robot's own
+    zero Jacobian, tau_ext = J^T F (about 20 us, well inside the 1 ms cycle). The linear force does not depend on the Jacobian's reference point.
+    """
+    f = state.O_F_ext_hat_K
+    if any(f) or model is None:
+        return list(f), 0.0
+    J = np.array(model.zero_jacobian(state)).reshape(7, 6).T
+    return np.linalg.lstsq(J.T, np.array(state.tau_ext_hat_filtered), rcond=None)[0].tolist(), 1.0
+
+
 def _worker(ip: str, commands, results, shared, abort) -> None:
     import pylibfranka as pf
     import resource
@@ -114,6 +129,15 @@ def _worker(ip: str, commands, results, shared, abort) -> None:
     robot.set_joint_impedance([3000.0, 3000.0, 3000.0, 2500.0, 2500.0, 2000.0, 2000.0])
     robot.set_cartesian_impedance([2000.0] * 3 + [200.0] * 3)
     try:
+        model = robot.load_model()
+    except Exception as exc:  # noqa: BLE001
+        model = None
+        print(f"robot model not loaded ({exc}): no fallback for a zero force estimate", flush=True)
+    s0 = robot.read_once()
+    if not any(s0.O_F_ext_hat_K):
+        print("WARNING: the robot's force estimate O_F_ext_hat_K is exactly zero (a controller fault, seen after a reflex on 2026-11-16): "
+              "the force is computed from the joint torque estimate instead", flush=True)
+    try:
         gripper = pf.Gripper(ip)
     except Exception:  # no hand / gripper server not running
         gripper = None
@@ -130,7 +154,8 @@ def _worker(ip: str, commands, results, shared, abort) -> None:
                     width = float(gripper.read_once().width)
                 except Exception:
                     width = None
-            results.put(("state", dict(q=list(state.q), mode=str(state.robot_mode), pose=list(state.O_T_EE), gripper_width=width, force=list(state.O_F_ext_hat_K))))
+            results.put(("state", dict(q=list(state.q), mode=str(state.robot_mode), pose=list(state.O_T_EE), gripper_width=width, force=ext_wrench(state, model)[0],
+                                      force_source="computed from joint torques" if ext_wrench(state, model)[1] else "robot")))
             continue
         if kind == "recover":  # clear a reflex (e.g. self-collision avoidance) so the next process can move the arm
             try:
@@ -186,7 +211,7 @@ def _worker(ip: str, commands, results, shared, abort) -> None:
                 shared[0] = k
                 shared[1:8] = q_cmd
                 shared[8:15] = state.q
-                shared[15:21] = state.O_F_ext_hat_K
+                shared[15:21], shared[21] = ext_wrench(state, model)
                 command = pf.JointPositions(q_cmd.tolist())
                 command.motion_finished = finished
                 control.writeOnce(command)
@@ -214,7 +239,7 @@ class DualArm:
         if ip:
             ctx = mp.get_context("spawn")
             self.commands, self.results = ctx.Queue(), ctx.Queue()
-            self.shared = ctx.Array("d", 21, lock=False)
+            self.shared = ctx.Array("d", 22, lock=False)  # [k, q_cmd(7), q(7), wrench(6), wrench source]
             self.abort = ctx.Event()
             self.worker = ctx.Process(target=_worker, args=(ip, self.commands, self.results, self.shared, self.abort), daemon=True)
             self.worker.start()

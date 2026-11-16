@@ -1,14 +1,9 @@
 {
- "phase": "finished",
- "detail": "1 blocks pulled and stacked, outcome 'stopped by the operator'",
- "time": "16:08:46",
- "pid": 100482,
+ "phase": "planning",
+ "detail": "round 1: which of 60 blocks the robot can push and pull",
+ "time": "17:31:46",
+ "pid": 162384,
  "session": "ts4",
- "extracted": [
-  11
- ],
- "round": 1,
- "marker": 23,
- "last_phase": "extracting",
- "outcome": "stopped by the operator"
+ "extracted": [],
+ "round": 1
 }

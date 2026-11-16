@@ -484,8 +484,14 @@ class SurveyWorld:
         for name in self.tool_stand_geoms:
             gid = model.geom(name).id
             visible = state == "standing"
-            if name.endswith("_col"):
+            if name == "tool_socket_col":
+                # (2026-11-16, marker 17: the approach to a layer-2 face touched the socket) the socket stays where it is whether the tool is in it
+                # or in the hand: always an obstacle (the lift out of it and the insertion are lines checked from 40 mm up or not at all)
+                model.geom_contype[gid], model.geom_conaffinity[gid] = (2, 0)
+            elif name.endswith("_col"):
                 model.geom_contype[gid], model.geom_conaffinity[gid] = ((2, 0) if (visible and collide_standing) else (0, 0))
+            elif name == "tool_socket_vis":
+                model.geom_rgba[gid, 3] = 1.0
             else:
                 model.geom_rgba[gid, 3] = 1.0 if visible else 0.0
         for name in ("fh_tool_cube", "fh_tool_rod", "fh_tool_cube_visual", "fh_tool_rod_visual"):
