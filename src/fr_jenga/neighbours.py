@@ -116,6 +116,35 @@ def check(P: np.ndarray, state: dict, target: int, n_out, out_m: float, cam=None
     return dict(flagged=flagged, points=int(len(Q)), unexplained=int(bad.sum()))
 
 
+CLOSER = 0.015  # m: between the two looks a pixel's surface must come this much nearer the camera to count
+
+
+def check_diff(dep_before: np.ndarray, dep_after: np.ndarray, K: np.ndarray, T_bc: np.ndarray, state: dict, target: int, n_out, out_m: float,
+               cam=None, layers_around=(-1, 0, 1, 2), step=2) -> dict:
+    """(2026-11-16: 3 of 4 state-based checks were false alarms, each a 5-minute rescan) Two looks from the SAME joints, before the probe and
+    after the push: only surface that newly came at least CLOSER nearer the camera counts (the tower's own unevenness, the model error and
+    the background cancel); those points then go through check(), so the pushed target explains its own part. Same result format."""
+    import cv2
+
+    zb = np.nan_to_num(dep_before.astype(np.float32))
+    za = np.nan_to_num(dep_after.astype(np.float32))
+    valid = (za > 0.1) & (za < 1.0) & (zb > 0.1) & (zb < 1.0)
+    k = np.ones((5, 5), np.uint8)
+    for z in (za, zb):  # depth edges and flying pixels of either look out
+        hi = cv2.dilate(np.where(valid, z, 0).astype(np.float32), k)
+        lo = cv2.erode(np.where(valid, z, 10.0).astype(np.float32), k)
+        valid &= (hi - lo) < EDGE
+    closer = valid & ((zb - za) > CLOSER)
+    sub = np.zeros_like(closer)
+    sub[::step, ::step] = True
+    v, u = np.nonzero(closer & sub)
+    zz = za[v, u]
+    P = np.column_stack([(u - K[0, 2]) / K[0, 0] * zz, (v - K[1, 2]) / K[1, 1] * zz, zz]) @ T_bc[:3, :3].T + T_bc[:3, 3]
+    r = check(P, state, target, n_out, out_m, cam=cam, layers_around=layers_around, step=step)
+    r["closer_px"] = int(closer.sum())
+    return r
+
+
 def moved(before: dict, after: dict, layers, mm=MOVED_MM, deg=MOVED_DEG) -> list[dict]:
     """Blocks in ``layers`` that moved more than ``mm`` (xy) or turned more than ``deg`` between two scans."""
     out = []

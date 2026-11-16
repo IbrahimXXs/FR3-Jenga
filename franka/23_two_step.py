@@ -280,6 +280,31 @@ class TwoStep(Calibrator):
                     break  # the next elevation (a different view), not another distance of this one
         return out
 
+    def neighbour_look_before(self, marker):
+        """(2026-11-16) The first of the two same-pose looks at the far face: before the tool is picked up and the block probed. Kept in
+        self.nb_before = (joints, depth, camera pose); None when no look pose keeps the usual margin from the tower."""
+        self.nb_before = None
+        face0, n, _, _ = self.face_of(marker ^ 1)
+        h = self.state["tower"]["layer_height_m"]
+        target = face0 + n * 0.02 + np.array([0, 0, 0.5 * h])
+        for q, el, dist in self.camera_face_poses(target, n):
+            try:
+                self.goto_safe(q, f"look at the far face before the push ({dist * 100:.0f} cm, {el:.0f} deg down)")
+            except RuntimeError as exc:
+                if "reflex" in str(exc):
+                    raise
+                continue
+            if self.live:
+                time.sleep(0.5)
+                zs = [np.nan_to_num(self.cam.read_rgbd()[1]) for _ in range(6)]
+                T_bc = flange_T_base(self.world, self.arm.q) @ self.T_fc_cor
+                self.nb_before = (np.array(q, float), np.median(np.array(zs), axis=0), T_bc)
+            else:
+                self.nb_before = (np.array(q, float), None, None)
+            print(f"far face seen before the push ({dist * 100:.0f} cm, {el:.0f} deg down)", flush=True)
+            return
+        print("no look at the far face before the push: the check after it compares with the scan", flush=True)
+
     def neighbour_check(self, marker, expected_out):
         """(operator, 2026-11-13: marker 71's push dragged 76/77 out over the far face; "after pushing, check the push layer and the layers
         above and below") After the push, the tool back: the camera looks at the face the block sticks out of; depth that no scanned block
@@ -290,6 +315,31 @@ class TwoStep(Calibrator):
         face0, n, _, block = self.face_of(marker ^ 1)  # the far end face as scanned; n out of the tower
         h = self.state["tower"]["layer_height_m"]
         target = face0 + n * 0.02 + np.array([0, 0, 0.5 * h])  # just outside the face, between the target's layer and the one above
+        before = getattr(self, "nb_before", None)
+        if before is not None:
+            try:
+                self.goto_safe(before[0], "look at the far face again (the same joints as before the push)")
+                if not self.live:
+                    return []
+                time.sleep(0.5)
+                zs = [np.nan_to_num(self.cam.read_rgbd()[1]) for _ in range(6)]
+                dep = np.median(np.array(zs), axis=0)
+                T_bc = flange_T_base(self.world, self.arm.q) @ self.T_fc_cor
+                if before[1] is not None and np.max(np.abs(np.asarray(self.arm.q) - before[0])) < 0.01:
+                    r = NB.check_diff(before[1], dep, self.cam.K, T_bc, self.state, marker // 2, n, expected_out, cam=T_bc[:3, 3])
+                    keep = ROOT / "results" / "two-step" / "neighbour_looks"
+                    keep.mkdir(parents=True, exist_ok=True)
+                    np.savez_compressed(keep / f"{time.strftime('%Y%m%d-%H%M%S')}-m{marker}-diff.npz", before=before[1].astype(np.float32),
+                                        after=dep.astype(np.float32), K=self.cam.K, T_bc=T_bc, marker=marker, expected_out=expected_out,
+                                        state=str(self.args.state))
+                    print(f"neighbour check (before/after): {r['closer_px']} pixels came nearer; " + (", ".join(
+                        f"block {f['block']} (markers {'/'.join(map(str, f['markers']))}, layer {f['layer']}) {f['out_mm']:.0f} mm out of place "
+                        f"({f['area_cm2']:.1f} cm2)" for f in r["flagged"]) or "no neighbour out of place"), flush=True)
+                    return r["flagged"]
+            except RuntimeError as exc:
+                if "reflex" in str(exc):
+                    raise
+                print(f"  the before/after look failed ({str(exc)[:80]}): the check against the scan", flush=True)
         reached = None
         for q, el, dist in self.camera_face_poses(target, n):
             try:
@@ -542,11 +592,11 @@ class TwoStep(Calibrator):
                         tried += 1
                         pre = grasp - R[:, 2] * 0.06  # 6 cm back along the fingers
                         down_rev = self.tcp_line(grasp, pre, R, R, q_g)  # planned from the grasp outwards: this posture is kept
-                        if down_rev is None:
+                        if down_rev is None or not self.arm_clear(down_rev):
                             why["descent line"] = why.get("descent line", 0) + 1
                             continue
                         pull = self.tcp_line(grasp, grasp + n * pull_len, R, R, q_g)
-                        if pull is None:
+                        if pull is None or not self.arm_clear(pull):  # (2026-11-16) the arm's links 12 mm from the tower all along
                             why["pull line"] = why.get("pull line", 0) + 1
                             continue
                         found = (q_g, down_rev, pull, pre)
@@ -600,19 +650,55 @@ class TwoStep(Calibrator):
                 opts.append(((out0 + push) / L, push))
         return opts
 
+    def free_path_ok(self, q_way, timeout=4.0):
+        """(2026-11-16, marker 23: the push line planned but no free path to its start existed with the tool in the hand; the robot had picked
+        the tool up and searched 5 minutes) a free path from above the socket, the tool held, to the start of the approach line."""
+        w = self.world
+        w.set_tool_state(self.pushing_tool_state())
+        w.set_gripper(self.pushing_gripper())
+        self.tool_box(False)
+        try:
+            # the very planner and validation the run uses (2026-11-16: a bare OMPL path existed for marker 23, the validated plan did not)
+            from fr_jenga.dual import build_trajectory, validate_trajectory
+            from fr_jenga.planner import plan_path_ompl
+
+            for s0 in (6, 17):  # two tries with the run's planner and validation (the run itself tries 8 x 30 s)
+                path = plan_path_ompl(w, np.array(self.pick["q_pre"]), np.asarray(q_way, float), timeout=timeout, seed=s0, check_resolution=0.003)
+                if path is not None and not validate_trajectory(w, build_trajectory(path, self.arm.speed, self.arm.accel)):
+                    return True
+            return False
+        finally:
+            w.set_tool_state("standing")
+            self.tool_box(True)
+
     def push_choice(self, marker):
         """The first push option whose straight line plans from above the tool socket (as reachable() checks it), or None. Cached."""
         cache = self.__dict__.setdefault("_push_choice", {})
         if marker not in cache:
             face, n, d, blk = self.face_of(marker)
-            self.stroke_world.set_tool_state("held")
+            self.stroke_world.set_tool_state(self.pushing_tool_state())
+            self.stroke_world.set_gripper(self.pushing_gripper())
             self.stroke_world_for(blk["scene_block"])
             q_keep, self.arm.q = self.arm.q, np.array(self.pick["q_pre"])
             cache[marker] = None
+            # the deepest push whose straight line plans (the first approach length whose start is clear of the padded box), then ONE free-path
+            # test to that start; failing it, the next push depth's line, at most 3 tests (2026-11-16: testing every depth x approach length
+            # with the full planner took over 20 minutes for one block)
+            tests = 0
             for frac, push in self.push_options(marker):
-                if any((f := self.plan_stroke(face, n, d, STANDOFF + push + PUSH_SHORTFALL, back=back)) is not None and not self.world.collisions(f[1][0])
-                       for back in (0.10, 0.13, 0.16, 0.20, 0.25, 0.30)):
+                way = None
+                for back in (0.10, 0.13, 0.16, 0.20, 0.25, 0.30):
+                    f = self.plan_stroke(face, n, d, STANDOFF + push + PUSH_SHORTFALL, back=back)
+                    if f is not None and not self.world.collisions(f[1][0]):
+                        way = f[1][0]
+                        break
+                if way is None:
+                    continue
+                tests += 1
+                if self.free_path_ok(way):
                     cache[marker] = (frac, push)
+                    break
+                if tests >= 3:
                     break
             self.arm.q = q_keep
         return cache[marker]
@@ -623,7 +709,8 @@ class TwoStep(Calibrator):
         rng = np.random.default_rng(0)
         home = np.array([0, -0.3, 0, -2.0, 0, 1.8, 0.785])
         face, n, d, blk = self.face_of(marker)
-        self.stroke_world.set_tool_state("held")
+        self.stroke_world.set_tool_state(self.pushing_tool_state())
+        self.stroke_world.set_gripper(self.pushing_gripper())
         self.stroke_world_for(blk["scene_block"])
         self.arm.q = np.array(self.pick["q_pre"])
         choice = self.push_choice(marker)
@@ -640,12 +727,22 @@ class TwoStep(Calibrator):
             for sgn in (1.0, -1.0):
                 R = self.grasp_rotation(nf, tilt, sgn)
                 grasp = fface - nf * g_in + np.array([0, 0, Z_UP])
-                q = next((q for q in (self.tcp_ik(grasp, R, s0) for s0 in sd) if q is not None and not self.stroke_world.collisions(q)), None)
-                if q is None:
-                    continue
-                if self.tcp_line(grasp, grasp - R[:, 2] * 0.06, R, R, q) is None:
-                    continue
-                pull = self.tcp_line(grasp, grasp + nf * need, R, R, q)
+                # (2026-11-16, block 49) every distinct arm posture, as plan_grasp does (the first one found broke on the pull while another
+                # may not); descent and pull keep the arm's links 12 mm from the tower (operator, 2026-11-14)
+                pull, seen = None, []
+                for s0 in sd:
+                    q = self.tcp_ik(grasp, R, s0)
+                    if q is None or self.stroke_world.collisions(q) or any(np.max(np.abs(q - x)) < 0.05 for x in seen):
+                        continue
+                    seen.append(q)
+                    dn = self.tcp_line(grasp, grasp - R[:, 2] * 0.06, R, R, q)
+                    if dn is None or not self.arm_clear(dn):
+                        continue
+                    pl = self.tcp_line(grasp, grasp + nf * need, R, R, q)
+                    if pl is None or not self.arm_clear(pl):
+                        continue
+                    pull = pl
+                    break
                 if pull is None:
                     continue
                 layer, slot, centre = self.scan_place()
@@ -1586,7 +1683,7 @@ def main():
                     help="skip the look for dragged neighbours after the push (the driver rescanned and decided already)")
     ap.add_argument("--neighbour-look", action="store_true",
                     help="test: only the look for dragged neighbours at --marker's far face (nothing pushed), then home; the hand must be empty")
-    ap.add_argument("--tool-grip", choices=["axial", "side"], default="axial",
+    ap.add_argument("--tool-grip", choices=["axial", "side", "fingers"], default="axial",
                     help="how the tool is held for the probe and push: axial = rod along the fingers (the usual grasp), side = the handle gripped "
                          "from its side (2026-11-14; the loop picks it for blocks whose push line plans only that way)")
     ap.add_argument("--held-to-table", help="'pinch|side,yaw_off_deg,s_mm': the block held as the drag grasped it (top-bottom or side, its offset "
@@ -1594,6 +1691,8 @@ def main():
     ap.add_argument("--replace-held", help="'dx,dy': the held block rests on a neighbour: lift 4 cm, move it along this direction (towards the free "
                                            "slot) 20/30/40 mm, lower with the guard, let go (2026-11-14)")
     ap.add_argument("--reach-side", action="store_true", help="with --reach: also try the side grasp of the tool where the usual one has no push line")
+    ap.add_argument("--reach-fingers", action="store_true", help="with --reach: also try the push with the closed fingers (outer slots, no tool) "
+                                                                 "where neither grasp of the tool has a push line (2026-11-16)")
     a = ap.parse_args()
     if not a.ip and not a.dry_run:
         ap.error("give --ip or --dry-run")
@@ -1603,7 +1702,7 @@ def main():
     ts.snap_level = 0
     ts.skip_neighbour_check = a.no_neighbour_check
     if a.reach:
-        ts_side = None
+        ts_side = ts_fing = None
         for m in [int(x) for x in a.reach.split(",") if x]:
             ok, why = ts.reachable(m)
             ch = ts.__dict__.get("_push_choice", {}).get(m)
@@ -1617,10 +1716,20 @@ def main():
                 ok, why = ts_side.reachable(m)
                 ch = ts_side.__dict__.get("_push_choice", {}).get(m)
                 grip = "side"
+            if not ok and why.startswith("no push line") and a.reach_fingers:
+                # (operator, 2026-11-16) no tool: the closed fingers push an outer-slot block from its open side
+                if ts_fing is None:
+                    ts_fing = TwoStep(argparse.Namespace(**{**vars(args), "tool_grip": "fingers"}))
+                    ts_fing.snap_level = 0
+                ok, why = ts_fing.reachable(m)
+                ch = ts_fing.__dict__.get("_push_choice", {}).get(m)
+                grip = "fingers"
             if ok and ch is not None:
                 why += f", push to {100 * ch[0]:.0f} % out ({1000 * ch[1]:.0f} mm; {1000 * ts.already_out(m):.0f} mm out before)"
             if ok and grip == "side":
                 why += ", side grasp of the tool"
+            if ok and grip == "fingers":
+                why += ", finger push (no tool)"
             print(f"REACH {m} {'yes' if ok else 'no'} {why}", flush=True)
         return
     try:
@@ -1692,6 +1801,8 @@ def main():
             face, n, d, block = ts.face_of(a.marker)
             ts.faces[a.marker] = dict(face=face, n=n, d=d, block=block, delta=0.0)
             ts.arm_open()
+            if not a.no_neighbour_check:
+                ts.neighbour_look_before(a.marker)  # (2026-11-16) the first of the two same-pose looks, the hand still empty
             ts.step2_tool()
             ts.measure_tip()
             go = a.go

@@ -239,6 +239,14 @@ class Calibrator(demo20.Demo):
         return super().run(path, label_text, tower, speed, **kw)
 
     def step2_tool(self):
+        if self.fingers:  # no tool: close the empty fingers for the push
+            self.arm_open()
+            if self.live:
+                self.arm.set_gripper(0.0)
+            for w in (self.world, self.stroke_world):
+                w.set_gripper(0.0)
+            print("finger push: the fingers are closed (no tool)", flush=True)
+            return
         if self.side:
             self.side_pickup()
         else:
@@ -246,6 +254,14 @@ class Calibrator(demo20.Demo):
         self.tool_box(False)
 
     def step4_return(self):
+        if self.fingers:  # nothing to put back: open the fingers, above the socket as after a tool return
+            self.holding = False
+            if self.live:
+                self._open_gripper(0.08)
+            for w in (self.world, self.stroke_world):
+                w.set_gripper(0.08)
+            self.run(self.plan(self.arm.q, np.array(self.pick["q_pre"]), "above the socket (after the finger push)", seed=8), "above the socket")
+            return
         self.tool_box(False)
         if self.side:
             self.side_return()
@@ -267,9 +283,50 @@ class Calibrator(demo20.Demo):
     def side(self) -> bool:
         return getattr(self, "tool_grip", "axial") == "side"
 
+    # ---------------------------------------------------------------- the push with the closed fingers (operator, 2026-11-16)
+    # For a block in an outer slot (0 or 2) its outer long side is the tower's outside: the closed fingers can push its end face from that
+    # open side, pointing in across the end face (finger width 21 mm upright: fits the 30 mm slot), the hand sliding along the outside of
+    # the tower. No tool: no pick-up, no return. The pushing face is the outer face of one finger near its base (26.3 mm off the closing
+    # plane, 58-94 mm from the flange; measured on the model); the fingertip stays 3 mm short of the middle block.
+    FINGER_FACE = 0.0263  # m: the closed fingers' outer face from the closing plane (hand y)
+    FINGER_CONTACT_Z = 0.075  # m from the flange along the fingers: the middle of the pushing patch
+    FINGER_PLAN_Z = 0.105  # m: the point put on the block's centre line (larger = the hand further out): the hand body (its finger mounts reach
+    #                        66 mm from the flange) stays ~10 mm outside the tower's side, the fingertip ~18 mm inside the target block, the
+    #                        pushing patch on the outer ~14 mm of its end face (2026-11-16: at 0.090 the hand body was inside the side face)
+    FINGER_MIN_LAT = 0.035  # m: only blocks whose end face centre is this far off the tower's centre line (outer slots)
+
+    @property
+    def fingers(self) -> bool:
+        return getattr(self, "tool_grip", "axial") == "fingers"
+
+    def pushing_tool_state(self):
+        return "standing" if self.fingers else "held"
+
+    def pushing_gripper(self):
+        return 0.0 if self.fingers else 0.032
+
+    def finger_out_dir(self, d, face):
+        """(unit horizontal vector from the block's middle towards its open outer side, |lateral offset| of its end face) for a push along d."""
+        c = np.array(self.state["tower"]["center_base_xy_m"])
+        perp = np.array([-d[1], d[0], 0.0])
+        perp /= np.linalg.norm(perp)
+        lat = float((np.asarray(face, float)[:2] - c) @ perp[:2])
+        return perp * (1.0 if lat >= 0 else -1.0), abs(lat)
+
     def hand_options(self, d):
         """Hand rotations for a push along ``d``: [(key, R_WH, hand roll in degrees)]. Usual grasp: the four turns about the rod (= hand z);
         side grasp: the rod along hand x = d, the hand's approach axis turned about the rod in SIDE_ROLLS steps from pointing down."""
+        if self.fingers:
+            d = np.asarray(d, float) / np.linalg.norm(d)
+            out, lat = self.finger_out_dir(d, getattr(self, "_push_face", np.zeros(3)))
+            if lat < self.FINGER_MIN_LAT:
+                return []  # a middle block: no open side
+            zh = -out
+            opts = []
+            for k, sg in enumerate((1.0, -1.0)):  # which finger's outer face pushes
+                yh = -sg * d
+                opts.append((k, np.column_stack([np.cross(yh, zh), yh, zh]), 0 if sg > 0 else 180))
+            return opts
         if not self.side:
             return [(q, push19.hand_rotation(d, q), 90 * q) for q in range(4)]
         d = np.asarray(d, float) / np.linalg.norm(d)
@@ -284,15 +341,24 @@ class Calibrator(demo20.Demo):
         return out
 
     def roll_of(self, key) -> int:
+        if self.fingers:
+            return 0 if key == 0 else 180
         return self.SIDE_ROLLS[key] if self.side else 90 * key
+
+    def finger_point(self, R_WH, plan=True):
+        """The finger point in the hand frame: the planning point (on the block's centre line) or the contact point (replay, analysis)."""
+        d = getattr(self, "_push_dir", None)
+        sg = 1.0 if d is None or float(R_WH[:, 1] @ d) < 0 else -1.0
+        return np.array([0.0, -sg * self.FINGER_FACE, self.FINGER_PLAN_Z if plan else self.FINGER_CONTACT_Z])
 
     def cam_pose_for_tip(self, tip, R_WH):
         """Camera pose (for the IK) with the rod tip at ``tip`` and the hand at ``R_WH``; the grasp in use decides where the tip is in the hand."""
-        if not self.side:
+        if not self.side and not self.fingers:
             return push19.camera_pose_for_tip(self.world, tip, R_WH)
         cam = self.world.config.camera
         R_WF = R_WH @ push19.R_FH.T
-        p_F = np.asarray(tip, float) - R_WH @ self.world.tool_tip_in_hand
+        tip_h = self.finger_point(R_WH) if self.fingers else self.world.tool_tip_in_hand
+        p_F = np.asarray(tip, float) - R_WH @ tip_h
         return p_F + R_WF @ np.asarray(cam.mount_position) + self.base_pos, R_WF @ cam.mount_rotation()
 
     def _tcp_ik_line(self, points, R_WH, q_seed, label):
@@ -645,10 +711,11 @@ class Calibrator(demo20.Demo):
         s_values = np.arange(-back, stroke + 1e-9, push19.STEP)
         best = None
         rng = np.random.default_rng(1)
+        self._push_face, self._push_dir = np.asarray(face_now, float), np.asarray(d, float) / np.linalg.norm(d)
         for quarter, R, _roll in self.hand_options(d):
             if quarter in getattr(self, "avoid_quarters", set()):  # this hand roll hit the robot's self-collision reflex on this face
                 continue
-            if self.side:
+            if self.side or self.fingers:
                 qs = self._side_stroke(face_now, n, s_values, R, rng)
                 if qs is not None:
                     dist = float(np.max(np.abs(qs[0] - self.arm.q)))
@@ -744,6 +811,7 @@ class Calibrator(demo20.Demo):
             if not self.world.collisions(qs[-1]):
                 return qs
         best = None
+        self._push_face, self._push_dir = np.asarray(face_now, float), np.asarray(d, float) / np.linalg.norm(d)
         for quarter, R, _roll in self.hand_options(d):
             for back in back_values:
                 qs, q_prev, ok = [], q_now, True
@@ -816,7 +884,7 @@ class Calibrator(demo20.Demo):
         amounts each time. The stroke is planned with the tip where it really is."""
         self.tip_cam = np.zeros(3)
         self.tip_px0 = None
-        if not self.live or self.side:  # side grasp: the rod lies across the view, not where this reading looks
+        if not self.live or self.side or self.fingers:  # side grasp / fingers: no rod where this reading looks
             return
         px = [rod_tip_pixel(*self.cam.read_rgbd()) for _ in range(8)]
         px = [p for p in px if p is not None]
@@ -889,7 +957,7 @@ class Calibrator(demo20.Demo):
         time.sleep(1.0)
         self.capture(out / "before.npz")
         before = np.load(out / "before.npz") if self.live else None
-        tip_px = rod_tip_median(before["color"], before["depth_mm"] / 1000.0) if self.live and not self.side else None  # side grasp: not in view  # all frames (2026-11-13: frame 6 alone read 40 px off)
+        tip_px = rod_tip_median(before["color"], before["depth_mm"] / 1000.0) if self.live and not self.side and not self.fingers else None  # side grasp / fingers: no rod in view  # all frames (2026-11-13: frame 6 alone read 40 px off)
         # (operator, 2026-11-13: "eliminate it or leave it only for extreme scenarios") the rod-tip check only catches a tool that really slipped
         # in the hand: more than TIP_PX_LIMIT (45 px, ~18 mm) from the nominal tip, median of the 12 standoff frames. No comparison with the
         # pick-up reading, no re-planning: the readings vary by ~10 px with the hand roll and the light, a few mm do not matter to a 10 mm probe
@@ -967,6 +1035,9 @@ class Calibrator(demo20.Demo):
                     state_file=str(self.args.state), time=stamp)
         if self.side:  # the replay and the analysis put the rod tip where this grasp holds it (fr_jenga.calibration.read_push_log)
             meta.update(tool_grip="side", tool_tip_in_hand=[float(x) for x in self.world.tool_tip_in_hand])
+        elif self.fingers:  # the finger's pushing patch is the contact point
+            R_used = dict((k, Rk) for k, Rk, _ in self.hand_options(d))[quarter]
+            meta.update(tool_grip="fingers", tool_tip_in_hand=[float(x) for x in self.finger_point(R_used, plan=False)])
         (out / "meta.json").write_text(json.dumps(meta, indent=1))
         # back out along the same line
         if status == "ok":
@@ -1113,9 +1184,10 @@ def main():
                         "two-step run (franka/23_two_step.py, 0.05) must use the padding that run planned with, else its approach start lies "
                         "inside the box and nothing plans (2026-11-13, marker 51)" % Calibrator.TOWER_PAD)
     parser.add_argument("--grip-test", action="store_true", help="pick the tool up with --tool-grip and put it straight back (first test of a grasp)")
-    parser.add_argument("--tool-grip", choices=["axial", "side"], default="axial",
+    parser.add_argument("--tool-grip", choices=["axial", "side", "fingers"], default="axial",
                         help="how the tool is (to be) held: axial = rod along the fingers (the usual grasp); side = handle gripped from its side, "
-                             "rod along the hand's x axis (2026-11-14). Recovery after a side-grasp run must say side.")
+                             "rod along the hand's x axis (2026-11-14); fingers = no tool, the closed fingers push an outer-slot block from its open side "
+                             "(2026-11-16). Recovery after such a run must say the same.")
     parser.add_argument("--output")
     args = parser.parse_args()
     if args.tower_pad is not None:
@@ -1239,28 +1311,28 @@ def main():
                 print(f"backing out {1000 * length:.0f} mm along a straight line from the real pose", flush=True)
                 s_out = push19.speed_profile(length, 0.01, 0.05)
                 cal.arm.run([], "retreat", tower=True, force_limit=None, traj=Trajectory(spl_b(s_out), [0, len(s_out) - 1]), validate=False)
-                cal.holding = True
-                cal.world.set_gripper(0.032)
-                cal.world.set_tool_state("held")
+                cal.holding = not cal.fingers
+                cal.world.set_gripper(cal.pushing_gripper())
+                cal.world.set_tool_state(cal.pushing_tool_state())
                 cal.step4_return()
                 return
             err, s_here, spl, back = best
             print(f"on the stroke line at {1000 * s_here:.1f} mm from the approach start ({err:.4f} rad off): backing out")
             s_out = push19.speed_profile(s_here, 0.01, 0.05)
             cal.arm.run([], "retreat", tower=True, force_limit=None, traj=Trajectory(spl(s_here - s_out), [0, len(s_out) - 1]), validate=False)
-            cal.holding = True
-            cal.world.set_gripper(0.032)
-            cal.world.set_tool_state("held")
+            cal.holding = not cal.fingers
+            cal.world.set_gripper(cal.pushing_gripper())
+            cal.world.set_tool_state(cal.pushing_tool_state())
             cal.step4_return()
             return
         if args.return_tool:
             width = cal.arm.real_state()["gripper_width"] if cal.live else 0.032
-            if width is not None and width > 0.050:
+            if width is not None and width > 0.050 and not cal.fingers:
                 print(f"the fingers are open ({1000 * width:.0f} mm): the hand holds no tool, nothing to put back")
                 return
-            cal.holding = True
-            cal.world.set_gripper(0.032)
-            cal.world.set_tool_state("held")
+            cal.holding = not cal.fingers
+            cal.world.set_gripper(cal.pushing_gripper())
+            cal.world.set_tool_state(cal.pushing_tool_state())
             cal.step4_return()
             return
         if args.probe_extract:

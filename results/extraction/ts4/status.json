@@ -1,0 +1,14 @@
+{
+ "phase": "finished",
+ "detail": "1 blocks pulled and stacked, outcome 'stopped by the operator'",
+ "time": "16:08:46",
+ "pid": 100482,
+ "session": "ts4",
+ "extracted": [
+  11
+ ],
+ "round": 1,
+ "marker": 23,
+ "last_phase": "extracting",
+ "outcome": "stopped by the operator"
+}

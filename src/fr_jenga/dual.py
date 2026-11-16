@@ -89,8 +89,26 @@ def validate_trajectory(world, traj: Trajectory, check_step: float = 0.01) -> li
 # ---------------------------------------------------------------------------------------------------
 def _worker(ip: str, commands, results, shared, abort) -> None:
     import pylibfranka as pf
+    import resource
 
-    robot = pf.Robot(ip, pf.RealtimeConfig.kIgnore)
+    # (2026-11-16) real-time scheduling for the 1 kHz loop whenever the account may use it (group 'realtime', rtprio in
+    # /etc/security/limits.d): other users' jobs then cannot starve it (timing reflexes on 2026-11-14 and 16). Without the permission
+    # the loop runs as before (kIgnore).
+    rt_ok = resource.getrlimit(resource.RLIMIT_RTPRIO)[0] > 0
+    if rt_ok:
+        try:
+            os.sched_setscheduler(0, os.SCHED_FIFO, os.sched_param(min(80, resource.getrlimit(resource.RLIMIT_RTPRIO)[0])))
+        except (PermissionError, OSError):
+            rt_ok = False
+    robot = None
+    if rt_ok:
+        try:
+            robot = pf.Robot(ip, pf.RealtimeConfig.kEnforce)
+        except Exception as exc:  # noqa: BLE001  (libfranka refuses real-time for another reason: the old mode, with this process on SCHED_FIFO)
+            print(f"robot control: libfranka real-time mode refused ({exc}); using the normal mode", flush=True)
+    if robot is None:
+        robot = pf.Robot(ip, pf.RealtimeConfig.kIgnore)
+    print(f"robot control: {'real-time (SCHED_FIFO)' if rt_ok else 'normal priority (no real-time permission)'}", flush=True)
     robot.automatic_error_recovery()
     robot.set_collision_behavior(COLLISION_TORQUE, COLLISION_TORQUE, COLLISION_FORCE, COLLISION_FORCE)
     robot.set_joint_impedance([3000.0, 3000.0, 3000.0, 2500.0, 2500.0, 2000.0, 2000.0])

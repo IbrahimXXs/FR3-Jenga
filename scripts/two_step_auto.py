@@ -31,7 +31,9 @@ STOP_FOR_GOOD = ("stopped by the operator", "collapse", "no scan", "no safe cand
                  "dragged neighbour")  # a dragged neighbour that could not be taken out: the target stays half out, never restart past it
 
 
-LOAD_MAX = 10.0  # as two_step_loop.LOAD_MAX
+import resource as _resource
+
+LOAD_MAX = 40.0 if _resource.getrlimit(_resource.RLIMIT_RTPRIO)[0] > 0 else 10.0  # as two_step_loop.LOAD_MAX
 
 
 def wait_for_quiet(log, limit=LOAD_MAX):
@@ -69,6 +71,13 @@ def main() -> None:
 
     restarts, last_reason, first = 0, None, True
     log(f"unattended two-step extraction, session {args.session} (at most {args.max_restarts} automatic restarts)")
+    # (2026-11-16) after a power cycle the hand read 159 mm: home it (empty, in free space) before anything relies on its width
+    home = subprocess.run([PY, "franka/25_hand_status.py", "--ip", IP, "--home"], cwd=ROOT, capture_output=True, text=True, timeout=120)
+    if home.returncode != 0:
+        log(f"the hand state cannot be read or it may hold something ({home.stdout.strip()[-200:]}): stopping for the operator")
+        return
+    if '"homed": true' in home.stdout:
+        log(f"the gripper was homed (its width read impossibly wide): {home.stdout.strip()[-120:]}")
     while True:
         wait_for_quiet(log)
         t0 = time.time()

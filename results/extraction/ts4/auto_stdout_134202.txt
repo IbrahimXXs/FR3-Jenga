@@ -1,0 +1,4 @@
+[13:42:03] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+[13:42:03] AUTO: machine load 11.9 (limit 10; other users' jobs): waiting before the robot starts (0 min so far)
+[14:05:56] AUTO: the loop ended: robot stopped ([14:05:56]   STOPPING: check the robot and the tower (the hand may hold the tool or a block); the log says where it stopped)
+Terminated

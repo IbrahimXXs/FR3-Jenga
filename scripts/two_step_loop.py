@@ -72,7 +72,7 @@ def reach(state_path, markers, procs=16):
     code = max((ROOT / p).stat().st_mtime for p in ("franka/23_two_step.py", "franka/21_calibrate.py", "src/fr_jenga/survey.py",
                                                     "scripts/plan_tool_pick.py", "src/fr_jenga/toolgrasp.py",
                                                     "configs/survey-real.json"))  # (2026-11-14) the wall is in the config
-    key = f"{Path(state_path).name}|{code:.0f}|side{int(SIDE_GRIP)}"
+    key = f"{Path(state_path).name}|{code:.0f}|side{int(SIDE_GRIP)}|fingers{int(FINGER_PUSH)}"
     cache_file = EL.SESSION / "reach_cache.json"
     try:
         cache = json.loads(cache_file.read_text())
@@ -115,7 +115,7 @@ def reach(state_path, markers, procs=16):
 def _reach(state_path, markers, procs=16):
     chunks = [markers[i::procs] for i in range(procs) if markers[i::procs]]
     ps = [subprocess.Popen([PY, "franka/23_two_step.py", "--dry-run", "--state", str(state_path), "--reach", ",".join(map(str, c))] +
-                           (["--reach-side"] if SIDE_GRIP else []),
+                           (["--reach-side"] if SIDE_GRIP else []) + (["--reach-fingers"] if FINGER_PUSH else []),
                            cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for c in chunks]
     out = {}
     for p in ps:
@@ -150,7 +150,8 @@ def cached_forecast(state_path, doable):
 
 PUSH_FRACTION = T.PUSH_FRACTION
 BOTH_ENDS = True  # (2026-11-14) push from either end of a block (--front-only: the end facing the robot only, as before)
-SIDE_GRIP = False  # (2026-11-14) the side grasp of the tool for blocks whose push line plans only that way: --side-grip, after its first real test
+SIDE_GRIP = False
+FINGER_PUSH = False  # (2026-11-16) the push with the closed fingers for outer-slot blocks: --finger-push, after its first watched real probe  # (2026-11-14) the side grasp of the tool for blocks whose push line plans only that way: --side-grip, after its first real test
 ORIGINAL_LAYERS = 18  # the tower as built by the operator; layers above it were stacked by the robot
 
 # failures of the setup, not of the block: the same block is tried once more after the tool is back in its socket
@@ -278,7 +279,11 @@ def carry_missed(prev_path, new_path):
     return sorted(int(k) for k in kept), sorted(int(k) for k in missing if k not in kept)
 
 
-LOAD_MAX = 10.0  # 1-minute load average (24 cores) above which the robot does not start a motion phase
+import resource as _resource
+
+# 1-minute load average (24 cores) above which the robot does not start a motion phase; with real-time priority (2026-11-16, group
+# 'realtime') other users' jobs cannot starve the control loop, so only an extreme load waits
+LOAD_MAX = 40.0 if _resource.getrlimit(_resource.RLIMIT_RTPRIO)[0] > 0 else 10.0
 
 
 def wait_for_quiet(log=None, limit=LOAD_MAX):
@@ -408,17 +413,25 @@ def main():
     ap.add_argument("--go-collapse", type=float, default=0.2)
     ap.add_argument("--go-place", type=float, default=0.35)
     ap.add_argument("--go-slip", type=float, default=0.35)
-    ap.add_argument("--go-move", type=float, default=15.0, help="largest forecast movement of the rest of the tower (mm + 2 x deg) for a go")
+    ap.add_argument("--go-move", type=float, default=25.0,
+                    help="largest forecast movement of the rest of the tower (mm + 2 x deg) for a go (operator, 2026-11-16: 15 -> 25; the twin "
+                         "forecast 5-12 where the scans measured 0-8 mm, and every candidate of the taller tower read 17-20)")
     ap.add_argument("--model", choices=["live", "original"], default="live",
                     help="live: the living model, updated by every probe across sessions; original: the calibration fit (backup), living model untouched")
     ap.add_argument("--surprise", type=float, default=25.0)
     ap.add_argument("--min-twist", type=float, default=30.0)
     ap.add_argument("--max-blocks", type=int, default=54)
-    ap.add_argument("--side-grip", action="store_true", help="also do blocks whose push line plans only with the tool gripped from its side")
+    ap.add_argument("--side-grip", action="store_true", default=True,
+                    help="also do blocks whose push line plans only with the tool gripped from its side (default since 2026-11-16, tested on the "
+                         "robot on 2026-11-14)")
+    ap.add_argument("--no-side-grip", dest="side_grip", action="store_false", help="the usual grasp of the tool only")
+    ap.add_argument("--finger-push", action="store_true", help="also push outer-slot blocks with the closed fingers (no tool) where neither "
+                                                                "grasp of the tool has a push line (2026-11-16)")
     ap.add_argument("--front-only", action="store_true", help="only push from the end facing the robot (before 2026-11-14)")
     args = ap.parse_args()
-    global SIDE_GRIP, BOTH_ENDS
+    global SIDE_GRIP, BOTH_ENDS, FINGER_PUSH
     SIDE_GRIP = args.side_grip
+    FINGER_PUSH = args.finger_push
     BOTH_ENDS = not args.front_only
     EL.SESSION = ROOT / "results" / "extraction" / args.session
     EL.SESSION.mkdir(parents=True, exist_ok=True)
@@ -684,8 +697,10 @@ def main():
                 break
             marker = ok[0]
             b = state["blocks"][str(marker // 2)]
-            grip = "side" if "side grasp of the tool" in r.get(marker, (False, ""))[1] else "axial"
-            log(f"chosen: marker {marker} (layer {b['layer']}, slot {b['slot']})" + (", the tool gripped from its side" if grip == "side" else ""))
+            why_r = r.get(marker, (False, ""))[1]
+            grip = "fingers" if "finger push" in why_r else ("side" if "side grasp of the tool" in why_r else "axial")
+            log(f"chosen: marker {marker} (layer {b['layer']}, slot {b['slot']})" + {"side": ", the tool gripped from its side",
+                                                                                     "fingers": ", pushed with the closed fingers (no tool)"}.get(grip, ""))
         if pending:
             logf = EL.SESSION / f"two_step_m{marker}_finish_{time.strftime('%H%M%S')}.log"
             EL.status("extracting", f"marker {marker}: already out; grasp, pull and stack", marker=marker, last_phase="extracting")

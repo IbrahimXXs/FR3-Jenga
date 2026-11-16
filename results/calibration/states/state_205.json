@@ -1,0 +1,1590 @@
+{
+ "dataset": [
+  "/home/yuhaowang/Documents/FR3-Jenga/results/scan-data-927"
+ ],
+ "globals": {
+  "hand_eye_matrix": [
+   [
+    0.9999765962071825,
+    -0.002475504727472499,
+    -0.006378002370783684,
+    0.0007355424917757565
+   ],
+   [
+    0.0024823253246079873,
+    0.9999963554206772,
+    0.0010616997435167488,
+    -0.001905748269871899
+   ],
+   [
+    0.006375350882913889,
+    -0.0010775071725213409,
+    0.9999790967212329,
+    -0.007834345750534037
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "sticker_size_m": 0.018968474147902432,
+  "block_length_m": 0.1528521509978248,
+  "layer_height_m": 0.03106075981952718
+ },
+ "tower": {
+  "yaw_deg": 134.8798894354156,
+  "center_base_xy_m": [
+   0.37829373419963364,
+   -0.013835658388530136
+  ],
+  "table_z_m": 0.0009438364749527178,
+  "riser_m": 0.0,
+  "layer_height_m": 0.03106075981952718
+ },
+ "missing_blocks": [],
+ "metrics": {
+  "marker_pair_distance_error_mm": {
+   "n": 54,
+   "mean": 0.08269728439000115,
+   "std": 0.846569594146801,
+   "max_abs": 2.543464846478438
+  },
+  "reprojection_rms_px": {
+   "median": 1.177998150175767,
+   "max": 2.643217684743753
+  },
+  "height_residual_mm": 1.0702065728441639,
+  "tilt_deg": {
+   "max": 2.074669120556057
+  },
+  "block_confidence": {
+   "high": 54,
+   "medium": 0,
+   "low": 0
+  },
+  "layer_height_mm": 31.060759819527178,
+  "markers_per_block": {
+   "1": 0,
+   "2": 54
+  },
+  "views_per_marker_median": 5.0,
+  "sigma_xy_mm_median": 0.07096616215131671,
+  "layer_counts": {
+   "0": 3,
+   "1": 3,
+   "2": 3,
+   "3": 3,
+   "4": 3,
+   "5": 2,
+   "6": 2,
+   "7": 3,
+   "8": 2,
+   "9": 2,
+   "10": 2,
+   "11": 2,
+   "12": 2,
+   "13": 2,
+   "14": 2,
+   "15": 1,
+   "16": 2,
+   "17": 3,
+   "18": 3,
+   "19": 3,
+   "20": 3,
+   "21": 3
+  },
+  "neighbour_gap_mm": {
+   "mean": 7.409674645524399,
+   "std": 14.940498643470482,
+   "min": -1.5683820947156173
+  },
+  "parity_agreement": 1.0,
+  "lattice_offset_from_table_mm": 1.4473541565715695,
+  "moved_during_scan": {},
+  "hand_eye_correction": {
+   "translation_mm": [
+    0.7355424917757565,
+    -1.905748269871899,
+    -7.8343457505340375
+   ],
+   "rotation_deg": 0.39675762516219987,
+   "matrix": [
+    [
+     0.9999765962071825,
+     -0.002475504727472499,
+     -0.006378002370783684,
+     0.0007355424917757565
+    ],
+    [
+     0.0024823253246079873,
+     0.9999963554206772,
+     0.0010616997435167488,
+     -0.001905748269871899
+    ],
+    [
+     0.006375350882913889,
+     -0.0010775071725213409,
+     0.9999790967212329,
+     -0.007834345750534037
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  "sticker_size_mm": 18.968474147902434,
+  "sticker_size_scale": 0.9484237073951216,
+  "block_length_mm": 152.8521509978248,
+  "split_half_repeatability": {
+   "blocks": 54,
+   "xy_median_mm": 0.9666834644580912,
+   "xy_p90_mm": 1.3658208735562605,
+   "xy_max_mm": 2.0194155430154304,
+   "yaw_median_deg": 0.46660393884607876,
+   "over_5mm": [],
+   "hand_eye_correction_halves_mm": [
+    [
+     1.28,
+     -2.36,
+     -7.52
+    ],
+    [
+     0.66,
+     -1.67,
+     -9.13
+    ]
+   ]
+  },
+  "physical_projection": {
+   "z_shift_mm": {
+    "median": 1.3659150331537182,
+    "max": 3.5401983343701926
+   },
+   "xy_shift_mm": {
+    "median": 0.001886636050499531,
+    "max": 1.6458197190829136,
+    "blocks_moved": 24
+   }
+  },
+  "settle_test": {
+   "seconds": 1.5,
+   "max_drift_mm": 2.071975847573361,
+   "mean_drift_mm": 0.8420426596973826,
+   "max_rotation_deg": 0.2762746291954487,
+   "stable": true,
+   "worst_block": "block_20_2"
+  }
+ },
+ "blocks": {
+  "0": {
+   "sticker_ids": [
+    0,
+    1
+   ],
+   "scene_block": "block_00_2",
+   "layer": 0,
+   "slot": 2,
+   "position_base_m": [
+    0.3422701558860327,
+    -0.044319413177293626,
+    0.015151883963254297
+   ],
+   "yaw_deg": 136.6767657740564,
+   "roll_deg": 0.19227118386471365,
+   "pitch_deg": 0.10979878615413259,
+   "sigma_xy_mm": 0.1291714054578042,
+   "sigma_yaw_deg": 0.07077775012849497,
+   "rms_px": 0.7063230306356525,
+   "confidence": "high",
+   "observations": 7,
+   "markers_seen": [
+    0,
+    1
+   ]
+  },
+  "1": {
+   "sticker_ids": [
+    2,
+    3
+   ],
+   "scene_block": "block_00_1",
+   "layer": 0,
+   "slot": 1,
+   "position_base_m": [
+    0.3777084865956304,
+    -0.0072804048484490635,
+    0.015475675875221742
+   ],
+   "yaw_deg": 136.8231128269335,
+   "roll_deg": -0.5109456701047749,
+   "pitch_deg": 0.8619419632049922,
+   "sigma_xy_mm": 0.1120603934317013,
+   "sigma_yaw_deg": 0.06343615125284682,
+   "rms_px": 0.8026302590002269,
+   "confidence": "high",
+   "observations": 9,
+   "markers_seen": [
+    2,
+    3
+   ]
+  },
+  "2": {
+   "sticker_ids": [
+    4,
+    5
+   ],
+   "scene_block": "block_00_0",
+   "layer": 0,
+   "slot": 0,
+   "position_base_m": [
+    0.4135245438029593,
+    0.029626179421947382,
+    0.015893802441569526
+   ],
+   "yaw_deg": 136.1598446169271,
+   "roll_deg": 0.3592165678709294,
+   "pitch_deg": 0.5385850035746851,
+   "sigma_xy_mm": 0.12621263621863607,
+   "sigma_yaw_deg": 0.09156384938523535,
+   "rms_px": 0.8810177090688088,
+   "confidence": "high",
+   "observations": 9,
+   "markers_seen": [
+    4,
+    5
+   ]
+  },
+  "3": {
+   "sticker_ids": [
+    6,
+    7
+   ],
+   "scene_block": "block_01_0",
+   "layer": 1,
+   "slot": 0,
+   "position_base_m": [
+    0.41399475057506646,
+    -0.04386534996130002,
+    0.04675534627439527
+   ],
+   "yaw_deg": -132.79925773711264,
+   "roll_deg": 0.643624540282196,
+   "pitch_deg": 0.950461143102957,
+   "sigma_xy_mm": 0.08504919330596546,
+   "sigma_yaw_deg": 0.044370018104322805,
+   "rms_px": 1.089259847471711,
+   "confidence": "high",
+   "observations": 11,
+   "markers_seen": [
+    6,
+    7
+   ]
+  },
+  "4": {
+   "sticker_ids": [
+    8,
+    9
+   ],
+   "scene_block": "block_01_1",
+   "layer": 1,
+   "slot": 1,
+   "position_base_m": [
+    0.3768887320448288,
+    -0.007014752668254925,
+    0.04668178357582805
+   ],
+   "yaw_deg": -132.7715475994724,
+   "roll_deg": 0.6530766231366839,
+   "pitch_deg": 0.7353529100992698,
+   "sigma_xy_mm": 0.08584518740140391,
+   "sigma_yaw_deg": 0.04553618674269852,
+   "rms_px": 0.9094592151315702,
+   "confidence": "high",
+   "observations": 9,
+   "markers_seen": [
+    8,
+    9
+   ]
+  },
+  "5": {
+   "sticker_ids": [
+    10,
+    11
+   ],
+   "scene_block": "block_01_2",
+   "layer": 1,
+   "slot": 2,
+   "position_base_m": [
+    0.3399734227369121,
+    0.027564318260173883,
+    0.046957352217733124
+   ],
+   "yaw_deg": -133.0603289079476,
+   "roll_deg": 0.14581835347681418,
+   "pitch_deg": 0.8675234703934634,
+   "sigma_xy_mm": 0.08738686466613804,
+   "sigma_yaw_deg": 0.051872977777694375,
+   "rms_px": 1.0905839925978882,
+   "confidence": "high",
+   "observations": 9,
+   "markers_seen": [
+    10,
+    11
+   ]
+  },
+  "6": {
+   "sticker_ids": [
+    12,
+    13
+   ],
+   "scene_block": "block_02_2",
+   "layer": 2,
+   "slot": 2,
+   "position_base_m": [
+    0.34204448462687875,
+    -0.04632373004675752,
+    0.07677276739553356
+   ],
+   "yaw_deg": 135.46371416529405,
+   "roll_deg": -0.8317602047474861,
+   "pitch_deg": 0.6979060469900893,
+   "sigma_xy_mm": 0.09041468831495876,
+   "sigma_yaw_deg": 0.04079791207322524,
+   "rms_px": 0.6701623479406177,
+   "confidence": "high",
+   "observations": 9,
+   "markers_seen": [
+    12,
+    13
+   ]
+  },
+  "7": {
+   "sticker_ids": [
+    14,
+    15
+   ],
+   "scene_block": "block_02_1",
+   "layer": 2,
+   "slot": 1,
+   "position_base_m": [
+    0.37562778827129073,
+    -0.00989904896687275,
+    0.07779995977985958
+   ],
+   "yaw_deg": 135.42513227906855,
+   "roll_deg": -0.7929416176968245,
+   "pitch_deg": 0.20830126553970646,
+   "sigma_xy_mm": 0.10560284638162495,
+   "sigma_yaw_deg": 0.05981983278820516,
+   "rms_px": 0.7618915442631694,
+   "confidence": "high",
+   "observations": 9,
+   "markers_seen": [
+    14,
+    15
+   ]
+  },
+  "8": {
+   "sticker_ids": [
+    16,
+    17
+   ],
+   "scene_block": "block_02_0",
+   "layer": 2,
+   "slot": 0,
+   "position_base_m": [
+    0.411274915642677,
+    0.029872013451538403,
+    0.0782243095142659
+   ],
+   "yaw_deg": 134.56388982207744,
+   "roll_deg": -0.31642195406513757,
+   "pitch_deg": 0.3827191063484209,
+   "sigma_xy_mm": 0.07172105818655851,
+   "sigma_yaw_deg": 0.0557778575185992,
+   "rms_px": 1.20655893888679,
+   "confidence": "high",
+   "observations": 10,
+   "markers_seen": [
+    16,
+    17
+   ]
+  },
+  "9": {
+   "sticker_ids": [
+    18,
+    19
+   ],
+   "scene_block": "block_03_0",
+   "layer": 3,
+   "slot": 0,
+   "position_base_m": [
+    0.4218759644994422,
+    -0.038804655914247616,
+    0.10960946995862371
+   ],
+   "yaw_deg": -134.1637278632354,
+   "roll_deg": 0.5239504705422253,
+   "pitch_deg": 1.306141395978087,
+   "sigma_xy_mm": 0.07213551674477661,
+   "sigma_yaw_deg": 0.04464669130536422,
+   "rms_px": 0.893245453271542,
+   "confidence": "high",
+   "observations": 9,
+   "markers_seen": [
+    18,
+    19
+   ]
+  },
+  "10": {
+   "sticker_ids": [
+    20,
+    21
+   ],
+   "scene_block": "block_03_1",
+   "layer": 3,
+   "slot": 1,
+   "position_base_m": [
+    0.37623621186386835,
+    -0.009117721069195445,
+    0.10885189281090153
+   ],
+   "yaw_deg": -132.45264124261075,
+   "roll_deg": -0.4952715064297676,
+   "pitch_deg": 0.9113224787273196,
+   "sigma_xy_mm": 0.09378943162484023,
+   "sigma_yaw_deg": 0.05502890715574309,
+   "rms_px": 1.436671828648988,
+   "confidence": "high",
+   "observations": 9,
+   "markers_seen": [
+    20,
+    21
+   ]
+  },
+  "11": {
+   "sticker_ids": [
+    22,
+    23
+   ],
+   "scene_block": "block_22_1",
+   "layer": 22,
+   "slot": 1,
+   "position_base_m": [
+    0.378,
+    -0.014,
+    0.699
+   ],
+   "yaw_deg": 136.6767657740564,
+   "roll_deg": 0.0,
+   "pitch_deg": 0.0,
+   "sigma_xy_mm": 0.1291714054578042,
+   "sigma_yaw_deg": 0.07077775012849497,
+   "rms_px": 0.7063230306356525,
+   "confidence": "placed",
+   "observations": 0,
+   "markers_seen": [],
+   "note": "set down by the robot (recorded before the rescan, for its planning)"
+  },
+  "12": {
+   "sticker_ids": [
+    24,
+    25
+   ],
+   "scene_block": "block_04_2",
+   "layer": 4,
+   "slot": 2,
+   "position_base_m": [
+    0.34123471116482174,
+    -0.04820031369422887,
+    0.1402589584737874
+   ],
+   "yaw_deg": 135.54511441875763,
+   "roll_deg": -0.9406550630584175,
+   "pitch_deg": 0.0742657151111241,
+   "sigma_xy_mm": 0.09281253465125008,
+   "sigma_yaw_deg": 0.043535099131219626,
+   "rms_px": 0.7709344057282733,
+   "confidence": "high",
+   "observations": 9,
+   "markers_seen": [
+    24,
+    25
+   ]
+  },
+  "13": {
+   "sticker_ids": [
+    26,
+    27
+   ],
+   "scene_block": "block_04_1",
+   "layer": 4,
+   "slot": 1,
+   "position_base_m": [
+    0.3772395673558211,
+    -0.008816735606261082,
+    0.13891934983700346
+   ],
+   "yaw_deg": 134.89907407926876,
+   "roll_deg": -0.30733096143519095,
+   "pitch_deg": 0.2820008638434596,
+   "sigma_xy_mm": 0.06428198401282863,
+   "sigma_yaw_deg": 0.043332250867099964,
+   "rms_px": 1.0460280971848943,
+   "confidence": "high",
+   "observations": 11,
+   "markers_seen": [
+    26,
+    27
+   ]
+  },
+  "14": {
+   "sticker_ids": [
+    28,
+    29
+   ],
+   "scene_block": "block_04_0",
+   "layer": 4,
+   "slot": 0,
+   "position_base_m": [
+    0.41231576426214345,
+    0.028355948169635884,
+    0.14080529644615186
+   ],
+   "yaw_deg": 134.45646180516653,
+   "roll_deg": -0.15663696267055205,
+   "pitch_deg": 0.018135340588558244,
+   "sigma_xy_mm": 0.06073145528451821,
+   "sigma_yaw_deg": 0.04269679196450778,
+   "rms_px": 1.137998843576963,
+   "confidence": "high",
+   "observations": 12,
+   "markers_seen": [
+    28,
+    29
+   ]
+  },
+  "15": {
+   "sticker_ids": [
+    30,
+    31
+   ],
+   "scene_block": "block_05_0",
+   "layer": 5,
+   "slot": 0,
+   "position_base_m": [
+    0.41241191332492383,
+    -0.047393607115291475,
+    0.17368671170097866
+   ],
+   "yaw_deg": -133.45245007365315,
+   "roll_deg": -0.01667900786559631,
+   "pitch_deg": 0.4659653542943537,
+   "sigma_xy_mm": 0.08715359561056522,
+   "sigma_yaw_deg": 0.05293582140199347,
+   "rms_px": 1.2263103577600236,
+   "confidence": "high",
+   "observations": 10,
+   "markers_seen": [
+    30,
+    31
+   ]
+  },
+  "16": {
+   "sticker_ids": [
+    32,
+    33
+   ],
+   "scene_block": "block_21_1",
+   "layer": 21,
+   "slot": 1,
+   "position_base_m": [
+    0.3804899710170532,
+    -0.019633918623497476,
+    0.6685086496593934
+   ],
+   "yaw_deg": 41.71762271411709,
+   "roll_deg": -0.5371000262788327,
+   "pitch_deg": -2.074669120556057,
+   "sigma_xy_mm": 0.07151216124849791,
+   "sigma_yaw_deg": 0.052784763977533136,
+   "rms_px": 1.643286828136769,
+   "confidence": "high",
+   "observations": 9,
+   "markers_seen": [
+    32,
+    33
+   ]
+  },
+  "17": {
+   "sticker_ids": [
+    34,
+    35
+   ],
+   "scene_block": "block_05_2",
+   "layer": 5,
+   "slot": 2,
+   "position_base_m": [
+    0.33933732676044626,
+    0.026209405344794007,
+    0.17103106294488618
+   ],
+   "yaw_deg": -134.33818464252133,
+   "roll_deg": -0.274708711995328,
+   "pitch_deg": 1.0999942129179943,
+   "sigma_xy_mm": 0.08528461949472246,
+   "sigma_yaw_deg": 0.05251659562227592,
+   "rms_px": 1.5408658192605496,
+   "confidence": "high",
+   "observations": 10,
+   "markers_seen": [
+    34,
+    35
+   ]
+  },
+  "18": {
+   "sticker_ids": [
+    36,
+    37
+   ],
+   "scene_block": "block_06_2",
+   "layer": 6,
+   "slot": 2,
+   "position_base_m": [
+    0.33858051245371484,
+    -0.0489969248433644,
+    0.2030109051781908
+   ],
+   "yaw_deg": 136.831096155906,
+   "roll_deg": -0.29853344262202447,
+   "pitch_deg": 1.6349752834391023,
+   "sigma_xy_mm": 0.07789153647765448,
+   "sigma_yaw_deg": 0.033754846694145364,
+   "rms_px": 0.800467010639307,
+   "confidence": "high",
+   "observations": 9,
+   "markers_seen": [
+    36,
+    37
+   ]
+  },
+  "19": {
+   "sticker_ids": [
+    38,
+    39
+   ],
+   "scene_block": "block_06_1",
+   "layer": 6,
+   "slot": 1,
+   "position_base_m": [
+    0.3759868060049106,
+    -0.00941206391514839,
+    0.20229862830999265
+   ],
+   "yaw_deg": 136.30729008033288,
+   "roll_deg": -0.42782535870152405,
+   "pitch_deg": 0.4644667878182478,
+   "sigma_xy_mm": 0.061678129893042236,
+   "sigma_yaw_deg": 0.03662779718707607,
+   "rms_px": 1.0689350877833148,
+   "confidence": "high",
+   "observations": 12,
+   "markers_seen": [
+    38,
+    39
+   ]
+  },
+  "20": {
+   "sticker_ids": [
+    40,
+    41
+   ],
+   "scene_block": "block_21_2",
+   "layer": 21,
+   "slot": 2,
+   "position_base_m": [
+    0.34371082290672395,
+    0.02188564909901537,
+    0.6682423098800121
+   ],
+   "yaw_deg": -136.24875575569177,
+   "roll_deg": -0.41701088617783605,
+   "pitch_deg": 0.46225865590427634,
+   "sigma_xy_mm": 0.06856330846286973,
+   "sigma_yaw_deg": 0.04168679917068893,
+   "rms_px": 1.2945848210225068,
+   "confidence": "high",
+   "observations": 9,
+   "markers_seen": [
+    40,
+    41
+   ]
+  },
+  "21": {
+   "sticker_ids": [
+    42,
+    43
+   ],
+   "scene_block": "block_07_0",
+   "layer": 7,
+   "slot": 0,
+   "position_base_m": [
+    0.41035490847156575,
+    -0.04472036676572056,
+    0.2359923792992052
+   ],
+   "yaw_deg": -132.32023313279285,
+   "roll_deg": 1.019688257844482,
+   "pitch_deg": 1.128692458504738,
+   "sigma_xy_mm": 0.08849104746290491,
+   "sigma_yaw_deg": 0.07092818549631673,
+   "rms_px": 1.0842078136083098,
+   "confidence": "high",
+   "observations": 9,
+   "markers_seen": [
+    42,
+    43
+   ]
+  },
+  "22": {
+   "sticker_ids": [
+    44,
+    45
+   ],
+   "scene_block": "block_07_1",
+   "layer": 7,
+   "slot": 1,
+   "position_base_m": [
+    0.37544108812528926,
+    -0.010911798326912496,
+    0.23484508223880568
+   ],
+   "yaw_deg": -132.03721449490345,
+   "roll_deg": -0.09917054917206217,
+   "pitch_deg": 0.34913845111143155,
+   "sigma_xy_mm": 0.09756359418286353,
+   "sigma_yaw_deg": 0.06426896946134274,
+   "rms_px": 1.179164900516208,
+   "confidence": "high",
+   "observations": 8,
+   "markers_seen": [
+    44,
+    45
+   ]
+  },
+  "23": {
+   "sticker_ids": [
+    46,
+    47
+   ],
+   "scene_block": "block_07_2",
+   "layer": 7,
+   "slot": 2,
+   "position_base_m": [
+    0.33755289244355613,
+    0.023767182401947144,
+    0.2348158834035035
+   ],
+   "yaw_deg": -131.75540251737263,
+   "roll_deg": 1.6463446072073769,
+   "pitch_deg": 0.5995979559424649,
+   "sigma_xy_mm": 0.09309427134742766,
+   "sigma_yaw_deg": 0.053316055706274686,
+   "rms_px": 1.3916156871409813,
+   "confidence": "high",
+   "observations": 8,
+   "markers_seen": [
+    46,
+    47
+   ]
+  },
+  "24": {
+   "sticker_ids": [
+    48,
+    49
+   ],
+   "scene_block": "block_08_2",
+   "layer": 8,
+   "slot": 2,
+   "position_base_m": [
+    0.3410605335602023,
+    -0.04760643115551769,
+    0.26551004142848966
+   ],
+   "yaw_deg": 138.43006575079733,
+   "roll_deg": 0.7702554224566444,
+   "pitch_deg": 1.0017578253682287,
+   "sigma_xy_mm": 0.058596705811385735,
+   "sigma_yaw_deg": 0.029261652805517086,
+   "rms_px": 0.8201837791300625,
+   "confidence": "high",
+   "observations": 12,
+   "markers_seen": [
+    48,
+    49
+   ]
+  },
+  "25": {
+   "sticker_ids": [
+    50,
+    51
+   ],
+   "scene_block": "block_20_0",
+   "layer": 20,
+   "slot": 0,
+   "position_base_m": [
+    0.426543647892356,
+    0.022303148984877053,
+    0.6367119936755565
+   ],
+   "yaw_deg": -49.57083510052668,
+   "roll_deg": 0.4738712495710307,
+   "pitch_deg": -0.40415654782251637,
+   "sigma_xy_mm": 0.07002672220962175,
+   "sigma_yaw_deg": 0.04965702324492061,
+   "rms_px": 2.643217684743753,
+   "confidence": "high",
+   "observations": 9,
+   "markers_seen": [
+    50,
+    51
+   ]
+  },
+  "26": {
+   "sticker_ids": [
+    52,
+    53
+   ],
+   "scene_block": "block_08_0",
+   "layer": 8,
+   "slot": 0,
+   "position_base_m": [
+    0.405771928030924,
+    0.02868231694663675,
+    0.2667199300018434
+   ],
+   "yaw_deg": 138.86700839462435,
+   "roll_deg": -1.5265151136285906,
+   "pitch_deg": 0.5133403642401784,
+   "sigma_xy_mm": 0.06904788136050477,
+   "sigma_yaw_deg": 0.04457090112327864,
+   "rms_px": 1.2111402964960347,
+   "confidence": "high",
+   "observations": 11,
+   "markers_seen": [
+    52,
+    53
+   ]
+  },
+  "27": {
+   "sticker_ids": [
+    54,
+    55
+   ],
+   "scene_block": "block_09_0",
+   "layer": 9,
+   "slot": 0,
+   "position_base_m": [
+    0.4116895216496573,
+    -0.04343788024375448,
+    0.2978457229153072
+   ],
+   "yaw_deg": -135.4175674122276,
+   "roll_deg": 0.920463539418361,
+   "pitch_deg": 1.1718190149833683,
+   "sigma_xy_mm": 0.08231699924496036,
+   "sigma_yaw_deg": 0.0616847750145676,
+   "rms_px": 1.1768313998353264,
+   "confidence": "high",
+   "observations": 9,
+   "markers_seen": [
+    54,
+    55
+   ]
+  },
+  "28": {
+   "sticker_ids": [
+    56,
+    57
+   ],
+   "scene_block": "block_09_1",
+   "layer": 9,
+   "slot": 1,
+   "position_base_m": [
+    0.3750268828802991,
+    -0.007399681650411323,
+    0.29752006461700414
+   ],
+   "yaw_deg": -134.44242827021225,
+   "roll_deg": 0.44834963306961445,
+   "pitch_deg": 1.027283428101639,
+   "sigma_xy_mm": 0.09876467424556884,
+   "sigma_yaw_deg": 0.06798007088561686,
+   "rms_px": 1.076951416512225,
+   "confidence": "high",
+   "observations": 7,
+   "markers_seen": [
+    56,
+    57
+   ]
+  },
+  "29": {
+   "sticker_ids": [
+    58,
+    59
+   ],
+   "scene_block": "block_19_2",
+   "layer": 19,
+   "slot": 2,
+   "position_base_m": [
+    0.34332938030459537,
+    0.01980590192865649,
+    0.6062835470167244
+   ],
+   "yaw_deg": -133.3105956441328,
+   "roll_deg": -0.42887411087323346,
+   "pitch_deg": 1.4611687692004078,
+   "sigma_xy_mm": 0.06905090661435281,
+   "sigma_yaw_deg": 0.04032866852512516,
+   "rms_px": 1.2263770304722394,
+   "confidence": "high",
+   "observations": 10,
+   "markers_seen": [
+    58,
+    59
+   ]
+  },
+  "30": {
+   "sticker_ids": [
+    60,
+    61
+   ],
+   "scene_block": "block_10_2",
+   "layer": 10,
+   "slot": 2,
+   "position_base_m": [
+    0.3393824860738938,
+    -0.046059763027589976,
+    0.32756527272069713
+   ],
+   "yaw_deg": 135.60144140332557,
+   "roll_deg": -1.8872636916591778,
+   "pitch_deg": 0.7691548007511286,
+   "sigma_xy_mm": 0.05919801908045454,
+   "sigma_yaw_deg": 0.03370521638302775,
+   "rms_px": 1.518878379761332,
+   "confidence": "high",
+   "observations": 13,
+   "markers_seen": [
+    60,
+    61
+   ]
+  },
+  "31": {
+   "sticker_ids": [
+    62,
+    63
+   ],
+   "scene_block": "block_19_0",
+   "layer": 19,
+   "slot": 0,
+   "position_base_m": [
+    0.4167069886793016,
+    -0.06276755009116014,
+    0.6062152300298996
+   ],
+   "yaw_deg": 40.215034340449556,
+   "roll_deg": 1.2897768631829571,
+   "pitch_deg": -1.4596382490503657,
+   "sigma_xy_mm": 0.07106310435059522,
+   "sigma_yaw_deg": 0.0556194169715684,
+   "rms_px": 1.3180861268135535,
+   "confidence": "high",
+   "observations": 12,
+   "markers_seen": [
+    62,
+    63
+   ]
+  },
+  "32": {
+   "sticker_ids": [
+    64,
+    65
+   ],
+   "scene_block": "block_10_0",
+   "layer": 10,
+   "slot": 0,
+   "position_base_m": [
+    0.410198760013211,
+    0.031186392747413857,
+    0.3279286443850044
+   ],
+   "yaw_deg": 134.24783409721692,
+   "roll_deg": 1.0809979855882774,
+   "pitch_deg": 0.019977360614113503,
+   "sigma_xy_mm": 0.07086921995203818,
+   "sigma_yaw_deg": 0.0448099704854395,
+   "rms_px": 1.042192064252723,
+   "confidence": "high",
+   "observations": 11,
+   "markers_seen": [
+    64,
+    65
+   ]
+  },
+  "33": {
+   "sticker_ids": [
+    66,
+    67
+   ],
+   "scene_block": "block_11_0",
+   "layer": 11,
+   "slot": 0,
+   "position_base_m": [
+    0.4108029394772493,
+    -0.04258250727187258,
+    0.35959968238751433
+   ],
+   "yaw_deg": -134.09284980902956,
+   "roll_deg": 0.10345145305195115,
+   "pitch_deg": 0.9086076978304239,
+   "sigma_xy_mm": 0.08182193452579169,
+   "sigma_yaw_deg": 0.06649018274370967,
+   "rms_px": 1.0154613579254843,
+   "confidence": "high",
+   "observations": 9,
+   "markers_seen": [
+    66,
+    67
+   ]
+  },
+  "34": {
+   "sticker_ids": [
+    68,
+    69
+   ],
+   "scene_block": "block_11_1",
+   "layer": 11,
+   "slot": 1,
+   "position_base_m": [
+    0.3748130206854259,
+    -0.008429446826978888,
+    0.3592742377802041
+   ],
+   "yaw_deg": -132.6630959281137,
+   "roll_deg": -0.1529578366026954,
+   "pitch_deg": 1.2553785317507462,
+   "sigma_xy_mm": 0.07042170349915111,
+   "sigma_yaw_deg": 0.050944267745584366,
+   "rms_px": 1.1634190239322515,
+   "confidence": "high",
+   "observations": 10,
+   "markers_seen": [
+    68,
+    69
+   ]
+  },
+  "35": {
+   "sticker_ids": [
+    70,
+    71
+   ],
+   "scene_block": "block_20_2",
+   "layer": 20,
+   "slot": 2,
+   "position_base_m": [
+    0.3352326832280002,
+    -0.05982437516748887,
+    0.6359098465887273
+   ],
+   "yaw_deg": -39.51984747937628,
+   "roll_deg": 0.3898253353802778,
+   "pitch_deg": -0.18025658150460822,
+   "sigma_xy_mm": 0.06672558982165147,
+   "sigma_yaw_deg": 0.03394658673685689,
+   "rms_px": 1.734368181540949,
+   "confidence": "high",
+   "observations": 8,
+   "markers_seen": [
+    70,
+    71
+   ]
+  },
+  "36": {
+   "sticker_ids": [
+    72,
+    73
+   ],
+   "scene_block": "block_12_2",
+   "layer": 12,
+   "slot": 2,
+   "position_base_m": [
+    0.34313605145018333,
+    -0.048107673300856975,
+    0.38967556195746855
+   ],
+   "yaw_deg": 133.6619948064412,
+   "roll_deg": -0.11554461578618991,
+   "pitch_deg": -0.3797753210074461,
+   "sigma_xy_mm": 0.0641722876171988,
+   "sigma_yaw_deg": 0.04334369321368037,
+   "rms_px": 0.9228431176190004,
+   "confidence": "high",
+   "observations": 10,
+   "markers_seen": [
+    72,
+    73
+   ]
+  },
+  "37": {
+   "sticker_ids": [
+    74,
+    75
+   ],
+   "scene_block": "block_12_1",
+   "layer": 12,
+   "slot": 1,
+   "position_base_m": [
+    0.37443967746984885,
+    -0.007779303317514083,
+    0.38992358885074513
+   ],
+   "yaw_deg": 132.8739189992924,
+   "roll_deg": 0.7315878707681494,
+   "pitch_deg": -0.7216749780146551,
+   "sigma_xy_mm": 0.0697339821914319,
+   "sigma_yaw_deg": 0.048762108446046025,
+   "rms_px": 1.8938618342647275,
+   "confidence": "high",
+   "observations": 13,
+   "markers_seen": [
+    74,
+    75
+   ]
+  },
+  "38": {
+   "sticker_ids": [
+    76,
+    77
+   ],
+   "scene_block": "block_20_1",
+   "layer": 20,
+   "slot": 1,
+   "position_base_m": [
+    0.37992271916929354,
+    -0.01931976531881055,
+    0.6356202775272143
+   ],
+   "yaw_deg": 131.77282104116526,
+   "roll_deg": -0.5570567156767406,
+   "pitch_deg": -0.11706006800640645,
+   "sigma_xy_mm": 0.05387470226356307,
+   "sigma_yaw_deg": 0.03494460972933487,
+   "rms_px": 2.1566232685268623,
+   "confidence": "high",
+   "observations": 12,
+   "markers_seen": [
+    76,
+    77
+   ]
+  },
+  "39": {
+   "sticker_ids": [
+    78,
+    79
+   ],
+   "scene_block": "block_13_0",
+   "layer": 13,
+   "slot": 0,
+   "position_base_m": [
+    0.40997822949557694,
+    -0.046382758183246005,
+    0.42100542728172363
+   ],
+   "yaw_deg": -137.28712052273102,
+   "roll_deg": 0.0860320223959648,
+   "pitch_deg": 1.278234798730826,
+   "sigma_xy_mm": 0.07313188008611736,
+   "sigma_yaw_deg": 0.057955352791749334,
+   "rms_px": 1.0196301556601592,
+   "confidence": "high",
+   "observations": 10,
+   "markers_seen": [
+    78,
+    79
+   ]
+  },
+  "40": {
+   "sticker_ids": [
+    80,
+    81
+   ],
+   "scene_block": "block_13_1",
+   "layer": 13,
+   "slot": 1,
+   "position_base_m": [
+    0.37583369003931594,
+    -0.010547438252362745,
+    0.42099840281899675
+   ],
+   "yaw_deg": -135.68417232415257,
+   "roll_deg": 0.1801505345386745,
+   "pitch_deg": 1.8129295918317891,
+   "sigma_xy_mm": 0.07333246084629012,
+   "sigma_yaw_deg": 0.05148044439720003,
+   "rms_px": 1.2319770416016587,
+   "confidence": "high",
+   "observations": 9,
+   "markers_seen": [
+    80,
+    81
+   ]
+  },
+  "41": {
+   "sticker_ids": [
+    82,
+    83
+   ],
+   "scene_block": "block_19_1",
+   "layer": 19,
+   "slot": 1,
+   "position_base_m": [
+    0.383943143299958,
+    -0.020660356426777198,
+    0.6071370365068709
+   ],
+   "yaw_deg": -138.18419534058316,
+   "roll_deg": 0.20407220481757674,
+   "pitch_deg": 1.4576922265885113,
+   "sigma_xy_mm": 0.07471082683903948,
+   "sigma_yaw_deg": 0.051775313190646315,
+   "rms_px": 1.1077940404837003,
+   "confidence": "high",
+   "observations": 9,
+   "markers_seen": [
+    82,
+    83
+   ]
+  },
+  "42": {
+   "sticker_ids": [
+    84,
+    85
+   ],
+   "scene_block": "block_21_0",
+   "layer": 21,
+   "slot": 0,
+   "position_base_m": [
+    0.4103111678882725,
+    -0.0612869979310284,
+    0.6665810797493931
+   ],
+   "yaw_deg": -139.0891706679652,
+   "roll_deg": 0.14322339463929862,
+   "pitch_deg": 1.4003171210077268,
+   "sigma_xy_mm": 0.069702192846126,
+   "sigma_yaw_deg": 0.05102079120044081,
+   "rms_px": 1.3317281052077816,
+   "confidence": "high",
+   "observations": 8,
+   "markers_seen": [
+    84,
+    85
+   ]
+  },
+  "43": {
+   "sticker_ids": [
+    86,
+    87
+   ],
+   "scene_block": "block_14_1",
+   "layer": 14,
+   "slot": 1,
+   "position_base_m": [
+    0.3741084221032632,
+    -0.00996141309389789,
+    0.4503291007613717
+   ],
+   "yaw_deg": 130.8763604621957,
+   "roll_deg": 0.13918144968141985,
+   "pitch_deg": -0.7577120597616879,
+   "sigma_xy_mm": 0.05116021081691014,
+   "sigma_yaw_deg": 0.038330453438849124,
+   "rms_px": 1.8916900427478303,
+   "confidence": "high",
+   "observations": 16,
+   "markers_seen": [
+    86,
+    87
+   ]
+  },
+  "44": {
+   "sticker_ids": [
+    88,
+    89
+   ],
+   "scene_block": "block_14_0",
+   "layer": 14,
+   "slot": 0,
+   "position_base_m": [
+    0.4122561079804379,
+    0.02488987024916305,
+    0.4511244039055364
+   ],
+   "yaw_deg": 130.34861771473638,
+   "roll_deg": -0.41407286853646974,
+   "pitch_deg": -1.2435566123966197,
+   "sigma_xy_mm": 0.05770353431403219,
+   "sigma_yaw_deg": 0.0457303386156742,
+   "rms_px": 2.0895813894094433,
+   "confidence": "high",
+   "observations": 16,
+   "markers_seen": [
+    88,
+    89
+   ]
+  },
+  "45": {
+   "sticker_ids": [
+    90,
+    91
+   ],
+   "scene_block": "block_18_1",
+   "layer": 18,
+   "slot": 1,
+   "position_base_m": [
+    0.3761559716567555,
+    -0.015080245618374387,
+    0.5748559295607257
+   ],
+   "yaw_deg": 132.157701689962,
+   "roll_deg": -0.7476860751581876,
+   "pitch_deg": -0.4651015905093425,
+   "sigma_xy_mm": 0.05000752252905385,
+   "sigma_yaw_deg": 0.03469345193189088,
+   "rms_px": 2.0485582855049373,
+   "confidence": "high",
+   "observations": 16,
+   "markers_seen": [
+    90,
+    91
+   ]
+  },
+  "46": {
+   "sticker_ids": [
+    92,
+    93
+   ],
+   "scene_block": "block_15_1",
+   "layer": 15,
+   "slot": 1,
+   "position_base_m": [
+    0.37478541318540337,
+    -0.011796629772598639,
+    0.48326892785995973
+   ],
+   "yaw_deg": -142.35362764192942,
+   "roll_deg": -0.056966570625349995,
+   "pitch_deg": 0.6890946652485157,
+   "sigma_xy_mm": 0.055767174499359425,
+   "sigma_yaw_deg": 0.03723575853205906,
+   "rms_px": 1.155930463264161,
+   "confidence": "high",
+   "observations": 13,
+   "markers_seen": [
+    92,
+    93
+   ]
+  },
+  "47": {
+   "sticker_ids": [
+    94,
+    95
+   ],
+   "scene_block": "block_18_2",
+   "layer": 18,
+   "slot": 2,
+   "position_base_m": [
+    0.3419447751985415,
+    -0.04936199845720883,
+    0.5743225376152863
+   ],
+   "yaw_deg": 131.05858024189408,
+   "roll_deg": 0.38322876353347746,
+   "pitch_deg": 0.1609600353653731,
+   "sigma_xy_mm": 0.061336280079324804,
+   "sigma_yaw_deg": 0.03454874455742645,
+   "rms_px": 1.4729689885211077,
+   "confidence": "high",
+   "observations": 11,
+   "markers_seen": [
+    94,
+    95
+   ]
+  },
+  "48": {
+   "sticker_ids": [
+    96,
+    97
+   ],
+   "scene_block": "block_16_2",
+   "layer": 16,
+   "slot": 2,
+   "position_base_m": [
+    0.33985377834812647,
+    -0.048524551232668814,
+    0.5133305211349897
+   ],
+   "yaw_deg": 133.1168700663876,
+   "roll_deg": -0.5580734048439971,
+   "pitch_deg": -0.6616470013618151,
+   "sigma_xy_mm": 0.05969008520522061,
+   "sigma_yaw_deg": 0.03338899445683255,
+   "rms_px": 1.8760469235540518,
+   "confidence": "high",
+   "observations": 13,
+   "markers_seen": [
+    96,
+    97
+   ]
+  },
+  "49": {
+   "sticker_ids": [
+    98,
+    99
+   ],
+   "scene_block": "block_16_1",
+   "layer": 16,
+   "slot": 1,
+   "position_base_m": [
+    0.3742188957151898,
+    -0.00992760021534383,
+    0.5137224740631859
+   ],
+   "yaw_deg": 131.36661532603225,
+   "roll_deg": -0.5338363554611935,
+   "pitch_deg": -0.47314588142393055,
+   "sigma_xy_mm": 0.05699889854481068,
+   "sigma_yaw_deg": 0.036790441763746365,
+   "rms_px": 2.0339675978123646,
+   "confidence": "high",
+   "observations": 13,
+   "markers_seen": [
+    98,
+    99
+   ]
+  },
+  "50": {
+   "sticker_ids": [
+    100,
+    101
+   ],
+   "scene_block": "block_18_0",
+   "layer": 18,
+   "slot": 0,
+   "position_base_m": [
+    0.42078749813897065,
+    0.024721334350801358,
+    0.575901972578757
+   ],
+   "yaw_deg": 130.13816016490455,
+   "roll_deg": -0.08832977347914872,
+   "pitch_deg": 0.056909311681866755,
+   "sigma_xy_mm": 0.06665059016922302,
+   "sigma_yaw_deg": 0.04684079521012313,
+   "rms_px": 2.172107919887734,
+   "confidence": "high",
+   "observations": 12,
+   "markers_seen": [
+    100,
+    101
+   ]
+  },
+  "51": {
+   "sticker_ids": [
+    102,
+    103
+   ],
+   "scene_block": "block_17_0",
+   "layer": 17,
+   "slot": 0,
+   "position_base_m": [
+    0.41169539459969634,
+    -0.04899829731958674,
+    0.544736214888635
+   ],
+   "yaw_deg": -133.45378102552212,
+   "roll_deg": 0.040282337812187076,
+   "pitch_deg": 1.9023355854528545,
+   "sigma_xy_mm": 0.05374485075974406,
+   "sigma_yaw_deg": 0.03789849398664978,
+   "rms_px": 1.1729623785720715,
+   "confidence": "high",
+   "observations": 14,
+   "markers_seen": [
+    102,
+    103
+   ]
+  },
+  "52": {
+   "sticker_ids": [
+    104,
+    105
+   ],
+   "scene_block": "block_17_1",
+   "layer": 17,
+   "slot": 1,
+   "position_base_m": [
+    0.375837928137806,
+    -0.013786323416008398,
+    0.5460477955110314
+   ],
+   "yaw_deg": -132.7514165682389,
+   "roll_deg": -0.734294445312122,
+   "pitch_deg": 1.3773624480367899,
+   "sigma_xy_mm": 0.054308557356712,
+   "sigma_yaw_deg": 0.038589687182990565,
+   "rms_px": 1.2783532666508135,
+   "confidence": "high",
+   "observations": 15,
+   "markers_seen": [
+    104,
+    105
+   ]
+  },
+  "53": {
+   "sticker_ids": [
+    106,
+    107
+   ],
+   "scene_block": "block_17_2",
+   "layer": 17,
+   "slot": 2,
+   "position_base_m": [
+    0.340948399611055,
+    0.024222482906020467,
+    0.545981513650343
+   ],
+   "yaw_deg": -133.51275280458466,
+   "roll_deg": 0.7013239521716886,
+   "pitch_deg": 1.8890279301869186,
+   "sigma_xy_mm": 0.05822319592039631,
+   "sigma_yaw_deg": 0.03669985069585352,
+   "rms_px": 1.480248587552195,
+   "confidence": "high",
+   "observations": 14,
+   "markers_seen": [
+    106,
+    107
+   ]
+  }
+ },
+ "notes": [
+  "marker 23's block at its placed pose, before the rescan (planning only)"
+ ]
+}

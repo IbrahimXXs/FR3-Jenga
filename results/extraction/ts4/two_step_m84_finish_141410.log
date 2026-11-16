@@ -1,0 +1,26 @@
+robot control: real-time (SCHED_FIFO)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+  top look: layer 21 slot 0: surface at 645 mm (free; a block's top is at 684 mm)
+  top look: layer 21 slot 1: surface at 676 mm (taken; a block's top is at 684 mm)
+  top look: layer 21 slot 2: surface at 676 mm (taken; a block's top is at 684 mm)
+place height: 667 mm from the scan (depth gave 661 mm)
+place: layer 21 slot 0, centre [414.0, -57.0, 667.0] mm
+grasp: hand tilted 20 deg outward, pads 24 mm from the far end
+far end marker 85: the block is 65 mm out (expected 68), -0 mm sideways, end face centre at 440 mm (scan 448)
+grasped: width 49.6 mm
+pulled out
+lowering stopped 72 mm above the end of the line (force estimate deviated by 6.2 N (limit 6.0 N)): not letting go; settling, then lowering on
+lowered: reached the place height
+push the block in: 35 of 36 mm
+align: block ends at -78 / +82 mm along it (length seen 160 mm)
+align: the layer below is not clear beside the block: measured against the planned centre
+align: centred (+2.0 mm)
+confirm: block top at 675 mm (expected 683)
+confirm: 28 mm above the layer below (one layer is 31 mm)
+side check: 13.0 mm between the block and its neighbour (block edge 22 mm from where it was set down)
+push it sideways onto its neighbour: 14 of 14 mm
+confirm: block top at 677 mm (expected 683)
+confirm: 26 mm above the layer below (one layer is 31 mm)
+side check: 5.0 mm between the block and its neighbour (block edge 76 mm from where it was set down)
+STACKED: layer 21 slot 0, confirmed
+TWO-STEP DONE

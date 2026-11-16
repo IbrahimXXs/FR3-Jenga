@@ -252,8 +252,10 @@ class Demo:
             if model.geom(gid).name.startswith("keep_out"):
                 model.geom_rgba[gid, 3] = 0.0
         # a second model for validating the push stroke: 3 mm clearance, the target block removed, the tool in the hand
-        self.stroke_world, _ = build_world(base, self.state, boxes, 0.003, hand=replace(hand, gripper_width=0.032), marker_ids=self.marker_ids)
-        self.stroke_world.set_tool_state("held")
+        fingers = self.tool_grip == "fingers"  # (2026-11-16) the push with the closed fingers: no tool in the hand
+        self.stroke_world, _ = build_world(base, self.state, boxes, 0.003, hand=replace(hand, gripper_width=0.0 if fingers else 0.032),
+                                           marker_ids=self.marker_ids)
+        self.stroke_world.set_tool_state("standing" if fingers else "held")
         gid = self.stroke_world.model.geom(self.state["blocks"]["45"]["scene_block"] + "_geom").id
         self.stroke_world.model.geom_contype[gid] = 0
         # renderers (the main process owns all GL contexts)
