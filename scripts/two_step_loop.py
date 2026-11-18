@@ -382,6 +382,25 @@ def home_place(state, bid):
     return (int(h["layer"]), int(h["slot"])) if h else None
 
 
+def build_order_check(state):
+    """(operator, 2026-11-18: "we will always be stacking and placing the tower in the same ordering ... the same calibration for the exact
+    numbered blocks") Every block of a new build against its home in the calibration build (state_170): the blocks whose layer or slot
+    differ, as [(block, markers, (layer, slot) now, (layer, slot) home)]. Slots are compared through calib_slot (a scan may number them
+    the other way round)."""
+    X.calib_slot(state, 0, -1)
+    ref = X._CALIB_REF or {}
+    flip = X.calib_slot(state, 0) == 2  # this scan numbers the outer slots the other way round
+    off = []
+    for n, b in state["blocks"].items():
+        h = ref.get(str(n))
+        if h is None:
+            continue
+        slot = 2 - int(b["slot"]) if flip else int(b["slot"])
+        if int(b["layer"]) != int(h["layer"]) or slot != int(h["slot"]):
+            off.append((int(n), b.get("sticker_ids"), (int(b["layer"]), int(b["slot"])), (int(h["layer"]), int(h["slot"]))))
+    return sorted(off)
+
+
 def operator_loose_prior(belief, state, log):
     """(operator, 2026-11-18: "update the belief as well for later on trials") The blocks the operator vouches loose start with a deficit of at
     least LOOSE_DEFICIT_MM in every particle, so the twin forecasts them as loose (it had every particle thinking 27 load-bearing)."""
@@ -711,6 +730,17 @@ def main():
     if rejected:
         log(f"blocks with a no go earlier in this session (left out): markers {sorted(no_go_markers)}")
     log(f"tower: {len(state['blocks'])} blocks seen, top layer {max(b['layer'] for b in state['blocks'].values())}")
+    if args.new_tower:
+        off = build_order_check(state)
+        if not off:
+            log("new tower: every block is in its calibration place: each numbered block keeps its own calibrated values")
+        else:
+            log(f"new tower: {len(off)} block(s) not in their calibration place (block, markers, now, home): {off[:8]}")
+            if len(off) > 2:
+                log("STOPPING: the tower is not built in the calibration order; each block's calibrated values would go to the wrong "
+                    "place. Please rebuild it in the same order and start again (nothing was moved)")
+                EL.status("finished", "new tower not in the calibration order", outcome="stopped by the operator")
+                return
     pool = get_context("spawn").Pool(args.workers)
     prev_state = previous_state(state_path)  # the scan before (blocks moved since then are out of place)
 
