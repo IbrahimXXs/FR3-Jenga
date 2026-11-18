@@ -374,15 +374,24 @@ def wait_cool_hand(log, limit=HAND_START_MAX_C, max_wait=3600):
     return False
 
 
+def home_place(state, bid):
+    """(layer, slot) of block ``bid`` in the calibration build (state_170): the belief's deficits belong to the physical block's home place,
+    whatever layer or slot label it has in this scan (extraction.block_deficits / calib_slot)."""
+    X.calib_slot(state, 0, -1)  # loads the reference
+    h = (X._CALIB_REF or {}).get(str(int(bid)))
+    return (int(h["layer"]), int(h["slot"])) if h else None
+
+
 def operator_loose_prior(belief, state, log):
     """(operator, 2026-11-18: "update the belief as well for later on trials") The blocks the operator vouches loose start with a deficit of at
     least LOOSE_DEFICIT_MM in every particle, so the twin forecasts them as loose (it had every particle thinking 27 load-bearing)."""
     changed = []
     for m in sorted(OPERATOR_GO):
         b = state["blocks"].get(str(m // 2))
-        if b is None or b["layer"] >= ORIGINAL_LAYERS:
+        hp = home_place(state, m // 2)
+        if b is None or b["layer"] >= ORIGINAL_LAYERS or hp is None:
             continue
-        L, sl = str(b["layer"]), int(b["slot"])
+        L, sl = str(hp[0]), hp[1]
         for p in belief.particles:
             if L in p.deficits and p.deficits[L][sl] < LOOSE_DEFICIT_MM:
                 p.deficits[L][sl] = LOOSE_DEFICIT_MM
@@ -580,8 +589,8 @@ def main():
                     help="largest forecast movement of the rest of the tower (mm + 2 x deg) for a go (operator, 2026-11-16: 15 -> 25; the twin "
                          "forecast 5-12 where the scans measured 0-8 mm, and every candidate of the taller tower read 17-20)")
     ap.add_argument("--new-tower", action="store_true",
-                    help="a rebuilt tower: this build's living model (belief, no-go list, the operator's vouched list) is archived under "
-                         "live_model/archive_<time>/ and the run starts from the original calibration")
+                    help="a rebuilt tower (same blocks, same order): the last build's no-go and vouched lists are archived under "
+                         "live_model/archive_<time>/; the living per-block belief carries over")
     ap.add_argument("--model", choices=["live", "original"], default="live",
                     help="live: the living model, updated by every probe across sessions; original: the calibration fit (backup), living model untouched")
     ap.add_argument("--surprise", type=float, default=25.0)
@@ -609,16 +618,19 @@ def main():
     if args.new_tower:  # (operator, 2026-11-18: "when I run it on a new tower, it should be able to do everything autonomously")
         arch = LIVE_MODEL.parent / f"archive_{time.strftime('%Y%m%d-%H%M%S')}"
         moved = []
-        for f in ("belief.json", "no_go.json", "operator_go.json"):
+        # (operator, 2026-11-18) the living belief belongs to the PHYSICAL blocks (rebuilt in the same order, each block keeps its calibrated
+        # values wherever it stands): it carries over. The no-go and the operator's vouched lists judged this build: archived, fresh start
+        for f in ("no_go.json", "operator_go.json"):
             if (LIVE_MODEL.parent / f).exists():
                 arch.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(LIVE_MODEL.parent / f), str(arch / f))
                 moved.append(f)
-        LIVE_MODEL.parent.mkdir(parents=True, exist_ok=True)
-        X.Belief.from_fit(EL.FIT, n=16, seed=1).save(LIVE_MODEL)
+        if LIVE_MODEL.exists():
+            arch.mkdir(parents=True, exist_ok=True)
+            shutil.copy(LIVE_MODEL, arch / "belief.json")  # a copy for reference; the living model itself goes on
         global OPERATOR_GO, OPERATOR_BLOCKS
         OPERATOR_GO, OPERATOR_BLOCKS = set(), set()
-        EL.log(f"new tower: the last build's living model {moved} archived in {arch.name}; starting from the original calibration")
+        EL.log(f"new tower: this build's lists {moved} archived in {arch.name}; the living per-block belief carries over")
     if args.model == "original":
         EL.BELIEF_FILE = EL.SESSION / "belief_original.json"
         belief = X.Belief.from_fit(EL.FIT, n=16, seed=1)
@@ -989,8 +1001,8 @@ def main():
             out = pool.map(EL._replay_task, [(str(run), p) for p in belief.particles], chunksize=1)
             res = np.array([o[0] for o in out])
             if marker // 2 in OPERATOR_BLOCKS and res.min() > args.surprise and obs >= 0.05:
-                bb = state["blocks"][str(marker // 2)]
-                if fit_block_deficit(pool, belief, run, bb["layer"], bb["slot"], log):
+                hp = home_place(state, marker // 2)
+                if hp and fit_block_deficit(pool, belief, run, hp[0], hp[1], log):
                     out = pool.map(EL._replay_task, [(str(run), p) for p in belief.particles], chunksize=1)
                     res = np.array([o[0] for o in out])
             meta = json.loads((run / "meta.json").read_text()) if (run / "meta.json").exists() else {}
