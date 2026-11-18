@@ -1,0 +1,55 @@
+[12:32:20]   belief: the operator's loose blocks [13, 18, 73] start with a deficit of 0.55 mm in every particle
+[12:32:20] start: TWO-STEP on the REAL ROBOT, session ts4
+[12:32:20] blocks with a no go earlier in this session (left out): markers [97]
+[12:32:20] tower: 54 blocks seen, top layer 23
+[12:38:36] round 1: 24 of 52 candidate blocks are within the robot's reach for both steps (376 s)
+[12:42:05] round 1: imagined in 209 s; best five:
+[12:42:05]    marker  73 layer 12: risk   23.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 23.0  push 9.5 N  pull 1.8 N
+[12:42:05]    marker  13 layer  2: risk   40.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 25.3  push 13.8 N  pull 1.3 N
+[12:42:05]    marker  88 layer 14: risk   47.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 47.2  push 12.1 N  pull 1.7 N
+[12:42:05]    marker  67 layer 11: risk  195.1  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 95.1  push 12.5 N  pull 1.4 N
+[12:42:05]    marker  78 layer 13: risk  195.9  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 95.9  push 13.3 N  pull 1.6 N
+[12:42:05]   operator's order: marker 13 next (vouched loose; the twin had risk 40, P(collapse) 0.00)
+[12:42:05] chosen: marker 13 (layer 2, slot 2), the tool gripped from its side
+[12:42:06]   placing (twin, 1 s): layer 24 slot 1: set down 0 mm from the neighbour, slid onto it and 0 mm on; rests level 100 % (worst aim), neighbour moved 0.0 mm (1 set-downs tried)
+[12:42:06]   hand 44 C: ok
+[12:45:56]   belief: layer 2 slot 2 fitted to the probe: deficit 1.5 mm (residual 0.0), set in every particle
+[12:46:28] probe 10 mm: 0.44 N; best particle residual 0.0; belief effective size 16.0
+[12:48:07]   after the update: risk 18.4, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 18.4 (limit 25) -> GO
+[12:53:12]   the stacked block is in the scan's tower model (state_223.json)
+[12:53:12] re-scan -> scan-data-941 (about 5-25 minutes)
+[12:58:36]   the scan's height lattice slipped (pitch 29.96 mm, was 31.06; table -10.3 mm, was -0.4; empty layers [4]): fitting again with the previous globals
+[12:58:55]   refit: pitch 31.06 mm, table +0.2 mm, layers 0-24
+[12:58:55] tower check: twist -4.5 deg, yaw 130.2 deg, worst tilt 2.0 deg, worst unpushed move 2.3 mm, blocks 54
+[12:58:55]   scan: blocks missing []; marker 13's block is in layer 24; problems []
+[12:58:55] STACKED: marker 13 is now on top (layer 24); 1 so far
+[13:05:19] round 2: 23 of 50 candidate blocks are within the robot's reach for both steps (384 s)
+[13:07:49] round 2: imagined in 150 s; best five:
+[13:07:49]    marker  73 layer 12: risk   21.4  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 21.4  push 9.7 N  pull 1.7 N
+[13:07:49]    marker  88 layer 14: risk   44.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 44.1  push 11.6 N  pull 1.7 N
+[13:07:49]    marker  67 layer 11: risk  194.3  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 94.3  push 12.1 N  pull 1.6 N
+[13:07:49]    marker  92 layer 15: risk 1487.1  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 1.00  tower moves 1297.1  push 25.0 N  pull 0.0 N
+[13:07:49]    marker  86 layer 14: risk 1797.1  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.75  tower moves 1622.2  push 17.1 N  pull 3.4 N
+[13:07:49]   operator's order: marker 13's block is out of the original tower already: next
+[13:07:49]   operator's order: marker 73 next (vouched loose; the twin had risk 21, P(collapse) 0.00)
+[13:07:49] chosen: marker 73 (layer 12, slot 2), the tool gripped from its side
+  placing forecast failed: FatalError: treeIterInit: contact 0 is between two static bodies
+  placing forecast failed: FatalError: treeIterInit: contact 0 is between two static bodies
+  placing forecast failed: FatalError: treeIterInit: contact 0 is between two static bodies
+  placing forecast failed: FatalError: treeIterInit: contact 0 is between two static bodies
+[13:07:49]   hand 46 C: ok
+[13:10:05] probe 10 mm: 1.77 N; best particle residual 0.0; belief effective size 14.1
+[13:10:54]   after the update: risk 18.5, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 18.5 (limit 25) -> GO
+[13:12:34]   after the push: neighbour(s) out of place [(-1, [], 0.0)]: rescanning
+[13:12:34] re-scan -> scan-data-942 (about 5-25 minutes)
+[13:17:05]   the scan's height lattice slipped (pitch 29.99 mm, was 31.06; table -10.4 mm, was +0.2; empty layers [4]): fitting again with the previous globals
+[13:17:23]   refit: pitch 31.06 mm, table +0.4 mm, layers 0-24
+[13:17:23] tower check: twist -4.4 deg, yaw 130.0 deg, worst tilt 2.3 deg, worst unpushed move 3.3 mm, blocks 54
+[13:17:37]   rescan: moved a lot []; pulling marker 73 as it is: P(collapse) 0.00 -> pull (no neighbour out a lot; 14 s)
+[13:21:32]   the stacked block is in the scan's tower model (state_226.json)
+[13:21:32] re-scan -> scan-data-943 (about 5-25 minutes)
+[13:26:50] tower check: twist -4.4 deg, yaw 130.3 deg, worst tilt 2.3 deg, worst unpushed move 2.7 mm, blocks 54
+[13:26:50]   scan: blocks missing []; marker 73's block is in layer 24; problems []
+[13:26:50] STACKED: marker 73 is now on top (layer 24); 2 so far
+/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

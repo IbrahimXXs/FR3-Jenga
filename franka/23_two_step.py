@@ -48,6 +48,8 @@ BLOCK_W = 0.050
 ALLOW_PINCH_DRAG = False  # see plan_drag (2026-11-14)
 BLOCK_H = 0.0305  # thickness: the fingers on its top and bottom faces (2026-11-14)
 GRASP_FORCE = 60.0  # N (operator, 2026-11-13: 40 N let the block sag in the fingers while carried; the hand allows 70 N)
+import os as _os  # noqa: E402
+GRASP_FORCE = float(_os.environ.get("FR_JENGA_GRASP_N", 50.0))  # 50 N by default since 2026-11-18 (60 N heated the hand; no sag seen at 50)  # (2026-11-17) 50 N while the hand runs hot: heat goes with force^2
 PULL_V, PULL_A = 0.025, 0.05
 PULL_CLEAR = 0.040  # m: the pulled block's near end this far clear of the tower face before it is moved (2026-11-13: at 20 mm, lifting
 #                     first, the held block touched the tower twice)
@@ -56,10 +58,16 @@ INSERT_OUT = 0.25 * 0.150  # m: (operator, 2026-11-13) the block is set down 75 
 #                           the fingers stay outside the tower; then let go and pushed in with the closed fingers
 FINGER_HALF = 0.010  # m: half the closed fingers' extent along the block when pushing its end face
 PUSH_IN_PROUD = 0.002  # m: pushed in to this much short of flush
+PUSH_FINGERS = 0.004  # m: fingers "closed" for a push: 4 mm apart, not pressed on each other (2026-11-17: closed to 0 mm and left so, the hand
+#                       reached 56 C and dropped off the controller)
 PUSH_IN_FORCE = 10.0  # N: the push-in stops on this force deviation
 GRASP_TILTS = (0, 10, 20, 30, 40, 50, 60, 70, 80, 90)  # deg from vertical; 90 = horizontal from the far side, the camera facing the end
 #                     marker (operator, 2026-11-13: no clear view from above is needed when the marker and the end's depth are seen)
 ALIGN_TOL = 0.005  # m: a stacked block is centred along its length to within this (operator, 2026-11-13; the depth reads the ends to ~3-4 mm: at 3 mm it pushed back and forth, marker 63)
+MAX_OVERHANG = 0.010  # m: a block set down next to one neighbour may reach this far past the layer below's edge (2026-11-17)
+MIN_SET_GAP = 0.008  # m: never set down nearer its neighbour than this (2026-11-14: at 6 mm it came down on the neighbour's edge)
+ROW_PUSH_FORCE = 10.0  # N: the held slide pushing the row on (twostep.ROW_PUSH_STOP_N)
+HELD_SLIDE_FORCE = 5.0  # N within GUARD_WINDOW: the held block has met its neighbour (2026-11-17, operator: close the gap before letting go)
 SIDE_GAP = 0.015  # m: next to one neighbour the block is set down this much further from it than the slot spacing, then pushed sideways onto
 #                   it (2026-11-14, marker 51: at 6 mm the block came down with its edge on the neighbour, ~2 cm off: grip and twist errors)
 CARRY_ABOVE = 0.080  # m: the fingertips this far above the tower's top surface while carrying
@@ -185,6 +193,21 @@ class TwoStep(Calibrator):
             if rest is not None:
                 print(f"{label}: the arm starts inside the tool's margin box: stepping out of it first", flush=True)
                 path = [np.asarray(self.arm.q, float), *rest]
+        start_hits = self.grip_world.collisions(np.asarray(self.arm.q))
+        robot_part = lambda nm: nm.strip().startswith(("fr3_", "body:fh_", "fh_"))  # noqa: E731
+        if path is None and start_hits and all(all(robot_part(x) for x in h.split(" / ")) for h in start_hits):
+            # (2026-11-17, after a push-in with the closed fingers: 'fr3_link5_collision / body:fh_hand') the arm was stopped in a pose the
+            # planner's own link-to-link margin rejects; the robot itself drove it there. Plan out ignoring exactly those pairs; the tower,
+            # the table and every other pair stay checked
+            base_col, allowed = self.grip_world.collisions, set(start_hits)
+            self.grip_world.collisions = lambda qq, _b=base_col: [h for h in _b(qq) if h not in allowed]
+            try:
+                path = self.grip_plan(self.arm.q, q, label)
+            finally:
+                del self.grip_world.collisions
+            if path is not None:
+                print(f"{label}: the start pose is inside the planner's link-to-link margin ({start_hits[:2]}): planned out ignoring that pair",
+                      flush=True)
         if path is None:
             raise RuntimeError(f"{label}: no collision-free path (gripper world; start touches {self.grip_world.collisions(np.asarray(self.arm.q))[:3]}, "
                                f"goal touches {self.grip_world.collisions(np.asarray(q))[:3]})")
@@ -467,6 +490,13 @@ class TwoStep(Calibrator):
             layer, slot = top, free[0]
         else:
             layer, slot = top + 1, 1
+        pc = getattr(self, "place_choice", None)
+        if pc and int(pc.get("layer", -1)) == layer and int(pc["slot"]) != slot and (layer > top or int(pc["slot"]) in free):
+            print(f"  top look: the twin's choice, slot {pc['slot']}, is free too: placing there", flush=True)
+            slot = int(pc["slot"])
+        elif pc and int(pc.get("layer", -1)) != layer:
+            print(f"  top look: the twin placed it on layer {pc.get('layer')}, the look says layer {layer}: following the look", flush=True)
+            self.place_choice = None
         centre = self.slot_centre(layer, slot)
         # the height from the surface it will sit on, as measured (2026-11-12: the top read 553-555 mm, the nominal lattice 560: the block
         # was let go 5 mm high); a new layer sits on the measured top, a filled slot beside blocks whose tops were measured
@@ -650,7 +680,9 @@ class TwoStep(Calibrator):
                 opts.append(((out0 + push) / L, push))
         return opts
 
-    def free_path_ok(self, q_way, timeout=4.0):
+    FREE_PATH_SEEDS, FREE_PATH_TIMEOUT = (6, 17), 4.0  # --reach-thorough: (6, 17, 23, 31, 47, 59), 20 s (2026-11-18, marker 19: found on the 10th 20 s try)
+
+    def free_path_ok(self, q_way, timeout=None):
         """(2026-11-16, marker 23: the push line planned but no free path to its start existed with the tool in the hand; the robot had picked
         the tool up and searched 5 minutes) a free path from above the socket, the tool held, to the start of the approach line."""
         w = self.world
@@ -662,8 +694,9 @@ class TwoStep(Calibrator):
             from fr_jenga.dual import build_trajectory, validate_trajectory
             from fr_jenga.planner import plan_path_ompl
 
-            for s0 in (6, 17):  # two tries with the run's planner and validation (the run itself tries 8 x 30 s)
-                path = plan_path_ompl(w, np.array(self.pick["q_pre"]), np.asarray(q_way, float), timeout=timeout, seed=s0, check_resolution=0.003)
+            for s0 in self.FREE_PATH_SEEDS:  # tries with the run's planner and validation (the run itself tries 8 x 30 s)
+                path = plan_path_ompl(w, np.array(self.pick["q_pre"]), np.asarray(q_way, float), timeout=timeout or self.FREE_PATH_TIMEOUT, seed=s0,
+                                      check_resolution=0.003)
                 if path is not None and not validate_trajectory(w, build_trajectory(path, self.arm.speed, self.arm.accel)):
                     return True
             return False
@@ -768,10 +801,33 @@ class TwoStep(Calibrator):
         """Where the block is set down (its centre, before the push-in along its length): the slot, SIDE_GAP further from a single neighbour.
         Returns (centre, None): the fingers stay outside the tower (INSERT_OUT), so no sideways slide is needed any more."""
         taken = getattr(self, "place_taken", set())
+        self.set_down_gap, self.to_neighbour = 0.0, None
         if slot == 1 or not any(abs(t - slot) == 1 for t in taken):
             return centre, None
         across = self.slot_axis(layer)
-        return centre + across * (1.0 if slot == 2 else -1.0) * SIDE_GAP, None
+        out = across * (1.0 if slot == 2 else -1.0)  # away from the single neighbour
+        # (operator, 2026-11-17: "the top has a smaller distance for a third block") how far the layer below holds a block on this side: its
+        # blocks cross this layer, their far ends along ``out`` are the edge of the support; the set-down gap shrinks so that the block does
+        # not land more than MAX_OVERHANG past that edge (else SIDE_GAP as before, never under MIN_SET_GAP)
+        below = [b for b in self.state["blocks"].values() if b["layer"] == layer - 1]
+        gap = SIDE_GAP
+        pc = getattr(self, "place_choice", None)
+        if pc and int(pc["slot"]) == slot and int(pc.get("layer", -1)) == layer:
+            gap = max(0.0, float(pc["gap_mm"]) / 1000)
+            self.placing_twin = True
+            print(f"set-down: {1000 * gap:.0f} mm from the neighbour, then {float(pc.get('push_mm', 0)):.0f} mm past the touch: the twin's best"
+                  + (" (straight onto the slot)" if gap == 0 else ""), flush=True)
+            self.set_down_gap, self.to_neighbour = gap, -out
+            return centre + out * gap, None
+        if below:
+            edge = max(float(np.asarray(b["position_base_m"][:2]) @ out[:2]) + extraction.BLOCK_LENGTH / 2 for b in below)
+            outer = float(centre[:2] @ out[:2]) + BLOCK_W / 2
+            room = edge + MAX_OVERHANG - outer
+            gap = float(np.clip(room, MIN_SET_GAP, SIDE_GAP))
+            print(f"set-down: the layer below reaches {1000 * (edge - outer):+.0f} mm past the slot's outer side: set down {1000 * gap:.0f} mm "
+                  f"from the neighbour", flush=True)
+        self.set_down_gap, self.to_neighbour = gap, -out
+        return centre + out * gap, None
 
     # ------------------------------------------------------------------ the sequence after the tool is back
     def pull_and_stack(self, marker):
@@ -876,6 +932,309 @@ class TwoStep(Calibrator):
         if plan is None:
             raise RuntimeError("no carry to the top slot with the block in the hand; the block is held just outside the tower")
         return self.carry_and_place(plan, drop, layer, slot, centre)
+
+    # ------------------------------------------------------------------ a block that tipped after the push (2026-11-17)
+    @staticmethod
+    def block_rotation(b):
+        """The scanned block's rotation, tilt included (reconstruct.py: Rz(yaw) Ry(pitch) Rx(roll); x from the even to the odd sticker)."""
+        y, p, r = (math.radians(float(b.get(k, 0.0))) for k in ("yaw_deg", "pitch_deg", "roll_deg"))
+        Rz = np.array([[math.cos(y), -math.sin(y), 0], [math.sin(y), math.cos(y), 0], [0, 0, 1.0]])
+        Ry = np.array([[math.cos(p), 0, math.sin(p)], [0, 1.0, 0], [-math.sin(p), 0, math.cos(p)]])
+        Rx = np.array([[1.0, 0, 0], [0, math.cos(r), -math.sin(r)], [0, math.sin(r), math.cos(r)]])
+        return Rz @ Ry @ Rx
+
+    @staticmethod
+    def tilt_rotation(n, a):
+        """The rotation about the horizontal axis across ``n`` that turns ``n`` into ``a`` (the block's tilt; a level grasp turned with it)."""
+        w = np.array([-n[1], n[0], 0.0])
+        ang = math.atan2(float(np.cross(n, a) @ w), float(n @ a))
+        K = np.array([[0, -w[2], w[1]], [w[2], 0, -w[0]], [-w[1], w[0], 0]])
+        return np.eye(3) + math.sin(ang) * K + (1 - math.cos(ang)) * K @ K, ang
+
+    def tip_block_in_worlds(self, b, Rb):
+        """Every planning world shows the block as scanned, tilted, instead of level (the worlds are built from yaw alone)."""
+        import mujoco
+        from scipy.spatial.transform import Rotation
+
+        for w in (self.world, self.stroke_world, self.grip_world):
+            m, d = w.model, w.data
+            gid = m.geom(b["scene_block"] + "_geom").id
+            mujoco.mj_forward(m, d)
+            body = int(m.geom_bodyid[gid])
+            xb, Rbody = d.xpos[body].copy(), d.xmat[body].reshape(3, 3).copy()
+            p_w = d.geom_xpos[gid].copy()  # the scanned centre (the level box was put there)
+            m.geom_pos[gid] = Rbody.T @ (p_w - xb)
+            x, y, z, q_w = Rotation.from_matrix(Rbody.T @ Rb).as_quat()
+            m.geom_quat[gid] = (q_w, x, y, z)
+            if hasattr(m, "geom_sameframe"):
+                m.geom_sameframe[gid] = 0
+            mujoco.mj_forward(m, d)
+
+    def placed_obstacle(self, scene_block, centre, layer, extra):
+        """(2026-11-17) A block the robot set down after the scan, in every planning world: the geom of ``scene_block`` (a block no longer
+        where the scan had it) moved to ``centre`` along ``layer``'s direction, ``extra`` longer at each end (where it sticks out is unknown)."""
+        import mujoco
+        from scipy.spatial.transform import Rotation
+
+        along, across = self.layer_frame(layer)
+        Rb = np.column_stack([along, across, [0, 0, 1.0]])
+        for w in (self.world, self.stroke_world, self.grip_world):
+            m, d = w.model, w.data
+            gid = m.geom(scene_block + "_geom").id
+            mujoco.mj_forward(m, d)
+            body = int(m.geom_bodyid[gid])
+            xb, Rbody = d.xpos[body].copy(), d.xmat[body].reshape(3, 3).copy()
+            p_w = np.asarray(centre, float) + self.base_pos
+            m.geom_pos[gid] = Rbody.T @ (p_w - xb)
+            x, y, z, q_w = Rotation.from_matrix(Rbody.T @ Rb).as_quat()
+            m.geom_quat[gid] = (q_w, x, y, z)
+            size0 = self.__dict__.setdefault("_geom_size0", {}).setdefault((id(w), gid), m.geom_size[gid].copy())
+            size = size0.copy()
+            size[int(np.argmax(size))] += extra
+            m.geom_size[gid] = size
+            m.geom_rbound[gid] = float(np.linalg.norm(size))
+            if hasattr(m, "geom_aabb"):
+                m.geom_aabb[gid] = np.concatenate([np.zeros(3), size])
+            if hasattr(m, "geom_sameframe"):
+                m.geom_sameframe[gid] = 0
+            m.geom_contype[gid] = 2
+            mujoco.mj_forward(m, d)
+
+    def tower_clearance(self, q, world=None):
+        """The smallest distance (m) between the robot's links and the tower's blocks at ``q`` (the hand's fingers and camera included)."""
+        import mujoco
+
+        w = world or self.grip_world
+        w.set_q(q)
+        mujoco.mj_forward(w.model, w.data)
+        best = 0.10
+        for g in w.robot_geoms:
+            for t in w.tower_geoms:
+                if w.model.geom_contype[t] == 0:
+                    continue
+                d = mujoco.mj_geomDistance(w.model, w.data, int(g), int(t), best, None)
+                best = min(best, d)
+        return best
+
+    def margin_escape(self, q0, q_goal, margin=0.012, step=0.01):
+        """(2026-11-17, above marker 37's far end after a lift: link 5 inside even the 3 mm margin of layers 19-21) Small joint steps from
+        ``q0`` towards each of a few escape poses (home, the shoulder back, the elbow folded): a direction is taken only while the arm's
+        clearance from the tower never shrinks, until it is ``margin`` clear; returns the joint waypoints or None."""
+        c0 = self.tower_clearance(q0)
+        goals = [np.asarray(q_goal, float), q0 + np.array([0, -0.4, 0, 0, 0, 0, 0]), q0 + np.array([0, 0, 0, -0.4, 0, 0, 0]),
+                 q0 + np.array([0, -0.3, 0, -0.3, 0, 0.3, 0])]
+        print(f"  escape: clearance from the tower now {1000 * c0:.1f} mm", flush=True)
+        for gi, g in enumerate(goals):
+            d = g - q0
+            n = max(2, int(np.max(np.abs(d)) / step) + 1)
+            path, c_prev = [q0], c0
+            for k in range(1, n + 1):
+                q = q0 + d * (k / n)
+                c = self.tower_clearance(q)
+                if c < c_prev - 0.0005:
+                    break
+                path.append(q)
+                c_prev = c
+                if c >= margin and not self.grip_world.collisions(q):
+                    print(f"  escape: towards pose {gi}: {len(path) - 1} steps, clearance {1000 * c0:.1f} -> {1000 * c:.1f} mm", flush=True)
+                    return path
+        return None
+
+    def tcp_turn(self, p, R0, R1, seed, held, skip, world=None):
+        """Joint samples (every half degree) turning the hand from R0 to R1 about the fingertip centre ``p`` with the block held; None if the
+        IK breaks, the arm touches ``world`` (default the stroke world) or the held block comes within CARRY_MARGIN of a scanned block."""
+        from scipy.spatial.transform import Rotation, Slerp
+
+        world = world or self.stroke_world
+        rots = Rotation.from_matrix(np.stack([R0, R1]))
+        ang = float(np.linalg.norm((rots[1] * rots[0].inv()).as_rotvec()))
+        k = max(2, int(math.degrees(ang) / 0.5) + 1)
+        sl = Slerp([0.0, 1.0], rots)
+        qs, q_prev = [], seed
+        for f in np.linspace(0.0, 1.0, k):
+            q = self.tcp_ik(p, sl([f]).as_matrix()[0], q_prev)
+            if q is None or np.max(np.abs(q - q_prev)) > (0.03 if qs else 0.6):
+                return None
+            qs.append(q)
+            q_prev = q
+        qs = np.array(qs)
+        if any(world.collisions(qs[i]) for i in range(0, len(qs), 2)) or not self.path_block_clear(qs, held, skip, step=None):
+            return None
+        return qs
+
+    TIPPED_PULL_UP = (2.0, None, "level", -5.0)  # deg above the block's own tilt (None: half the tilt; "level": horizontal; -5: 5 deg upward)
+
+    def tipped_geometry(self, marker, face=None, a=None, pull_up=2.0):
+        """Far end of ``marker``'s block as scanned, tilt included (or as seen: ``face``, ``a``): (face centre, a = out of the tower along the
+        block, n = a's horizontal direction, the tilt Q (n -> a), tilt angle, pull length along the pull direction, pull direction)."""
+        b = self.state["blocks"][str(marker // 2)]
+        if face is None:
+            Rb = self.block_rotation(b)
+            a = (1.0 if (marker ^ 1) % 2 else -1.0) * Rb[:, 0]
+            face = np.asarray(b["position_base_m"]) + a * extraction.BLOCK_LENGTH / 2
+        a = np.asarray(a, float) / np.linalg.norm(a)
+        n = np.array([a[0], a[1], 0.0]) / np.linalg.norm(a[:2])
+        Q, phi = self.tilt_rotation(n, a)
+        h = self.state["tower"]["layer_height_m"]
+        # the tower's far face here: the farthest end, along n, of the blocks lying parallel to this one at about its height
+        z0 = float(face[2])
+        ends = [float(np.asarray(o["position_base_m"]) @ n) + extraction.BLOCK_LENGTH / 2 for k, o in self.state["blocks"].items()
+                if int(k) != marker // 2 and abs(float(np.asarray(o["position_base_m"])[2]) - z0) < 2.5 * h
+                and abs(math.cos(math.radians(o["yaw_deg"])) * n[0] + math.sin(math.radians(o["yaw_deg"])) * n[1]) > 0.9]
+        s_face = max(ends) if ends else float(np.asarray(face) @ n)
+        # pulled along the block, 2 deg higher than it lies (phi > 0: the far end down): it lifts off the support edge rather than pressing into it
+        if pull_up == "level":
+            psi = 0.0
+        elif pull_up is None:
+            psi = phi / 2
+        elif float(pull_up) < 0:
+            psi = math.radians(float(pull_up))  # upward
+        else:
+            psi = phi - math.radians(float(pull_up))
+        # (2026-11-18, block 9 at layer 3: its far end hangs 51 mm above the table; pulled along its 26 deg tilt it would reach the table) the
+        # pull may be flatter than the block lies: the block slides over the support edge as it comes out
+        p_dir = n * math.cos(psi) - np.array([0, 0, 1.0]) * math.sin(psi)
+        inner = np.asarray(face) - a * extraction.BLOCK_LENGTH
+        need = s_face + PULL_CLEAR + 0.5 * h * abs(math.sin(phi)) - float(inner @ n)
+        pull_len = max(0.0, need) / max(1e-3, float(p_dir @ n))
+        return np.asarray(face, float), a, n, Q, phi, pull_len, p_dir
+
+    def plan_tipped(self, marker, layer, drop, geo=None, seeds=None):
+        """A grasp of the tipped block's far end square to the block, its pull along the block (2 deg up), a back-off and a turn back to level
+        in free air, and the carry to the top from there. Returns a dict of the pieces or None."""
+        face, a, n, Q, phi, pull_len, p_dir = geo or self.tipped_geometry(marker)
+        skip = marker // 2
+        rng = np.random.default_rng(0)
+        home = np.array([0, -0.3, 0, -2.0, 0, 1.8, 0.785])
+        seeds = seeds or [self.arm.q, home, *[home + rng.normal(0, 0.6, 7) for _ in range(40)]]
+        why = {}
+        for tilt in GRASP_TILTS:
+            for g_in in (G_IN, 0.020):
+                for sgn in (1.0, -1.0):
+                    R_l = self.grasp_rotation(n, tilt, sgn)
+                    R_t = Q @ R_l
+                    grasp = face - a * g_in + (Q @ np.array([0, 0, 1.0])) * Z_UP
+                    held = self.held_tcp(n, R_l, g_in)  # the block in hand coordinates: the same for the tilted and the level hand
+                    seen = []
+                    for sd in seeds:
+                        q_g = self.tcp_ik(grasp, R_t, sd)
+                        if q_g is None or self.stroke_world.collisions(q_g) or any(np.max(np.abs(q_g - x)) < 0.05 for x in seen):
+                            continue
+                        seen.append(q_g)
+                        pre = grasp - R_t[:, 2] * 0.06
+                        down_rev = self.tcp_line(grasp, pre, R_t, R_t, q_g)
+                        if down_rev is None or not self.arm_clear(down_rev) or self.grip_world.collisions(down_rev[-1]):
+                            why["descent"] = why.get("descent", 0) + 1
+                            continue
+                        p_pe = grasp + p_dir * pull_len
+                        pull = self.tcp_line(grasp, p_pe, R_t, R_t, q_g)
+                        if pull is None or not self.arm_clear(pull):
+                            why["pull along the block"] = why.get("pull along the block", 0) + 1
+                            continue
+                        self.holding_block(self.held_pose(n, R_l, g_in))
+                        try:
+                            back = self.line_with_block(p_pe, p_pe + n * 0.03, R_t, R_t, pull[-1], held, skip)
+                            turn = None if back is None else self.tcp_turn(p_pe + n * 0.03, R_t, R_l, back[-1], held, skip)
+                        finally:
+                            self.holding_block(None)
+                        if turn is None:
+                            why["back off and turn level"] = why.get("back off and turn level", 0) + 1
+                            continue
+                        p_lvl = p_pe + n * 0.03
+                        carry = self.plan_carry(marker, p_lvl, n, R_l, g_in, 0.0, layer, drop, turn[-1])
+                        if carry is None:
+                            why["carry"] = why.get("carry", 0) + 1
+                            continue
+                        path = self.grip_plan(self.arm.q, down_rev[-1], "to above the tipped block")
+                        if path is None:
+                            why["free path to the pre-grasp pose"] = why.get("free path to the pre-grasp pose", 0) + 1
+                            continue
+                        return dict(R_t=R_t, R_l=R_l, g_in=g_in, tilt=tilt, path=path, down=down_rev[::-1], pull=pull, back=back, turn=turn,
+                                    carry=carry, grasp=grasp, p_lvl=p_lvl, held=held, geo=(face, a, n, Q, phi, pull_len, p_dir))
+        print(f"  tipped grasp search failed: {why}", flush=True)
+        return None
+
+    def pull_tipped(self, marker):
+        """(2026-11-17, marker 45: pushed 64 mm towards an empty slot of the layer below, the block tipped 21 deg over the edge of the block
+        under it; its far end hangs ~40 mm low) Grasp the far end square to the block, pull it out along the block, 2 deg up (it lifts off
+        the edge instead of pressing into it, nothing turns inside the tower), back off 3 cm, turn it level in free air, carry and stack."""
+        marker_far = marker ^ 1
+        b = self.state["blocks"][str(marker // 2)]
+        self.stroke_world.set_tool_state("standing")
+        for w in (self.world, self.stroke_world, self.grip_world):
+            w.set_gripper(0.08)
+        self.stroke_world_for(b["scene_block"])
+        self.tip_block_in_worlds(b, self.block_rotation(b))
+        geo = self.tipped_geometry(marker)
+        face, a, n, Q, phi, pull_len, p_dir = geo
+        print(f"tipped block {marker // 2} (markers {marker}/{marker_far}): far end {math.degrees(phi):.1f} deg down, face centre at "
+              f"{1000 * face[2]:.0f} mm; pull {1000 * pull_len:.0f} mm along the block", flush=True)
+        layer, slot, centre = self.top_look()
+        drop, _ = self.drop_point(layer, slot, centre)
+        plan = None
+        for up in self.TIPPED_PULL_UP:
+            geo = self.tipped_geometry(marker, pull_up=up)
+            plan = self.plan_tipped(marker, layer, drop, geo)
+            if plan is not None:
+                face, a, n, Q, phi, pull_len, p_dir = geo
+                print(f"tipped pull: {'along the block, 2 deg up' if up == 2.0 else 'half its tilt' if up is None else 'level' if up == 'level' else '5 deg upward'}"
+                      f", {1000 * pull_len:.0f} mm", flush=True)
+                self.tipped_pull_up = up
+                break
+        if plan is None:
+            raise RuntimeError(f"no grasp, pull and carry for the tipped block of marker {marker}")
+        print(f"grasp: hand tilted {plan['tilt']:.0f} deg outward and {math.degrees(phi):.0f} deg with the block, pads "
+              f"{1000 * plan['g_in']:.0f} mm from its end", flush=True)
+        self.arm_open()
+        self.run(plan["path"], "to above the tipped block", validate=False)
+        if self.live:  # the far end marker, live: where the end is and which way the block points (the marker's normal is its axis)
+            R_t = plan["R_t"]
+            obs = None
+            for back in (0.10, 0.08, 0.06, 0.05):
+                obs = self.tcp_line(self.tcp_now(), self.tcp_now() - R_t[:, 2] * back, R_t, R_t, self.arm.q)
+                if obs is not None:
+                    break
+            if obs is None:
+                raise RuntimeError("no line back to look at the tipped block: not grasping")
+            self.move_line(obs, 0.05, 0.1, f"{100 * back:.0f} cm back along the fingers to look at the tipped block")
+            time.sleep(0.4)
+            found = self.locate(marker_far, demo20.TOWER_MARKER_MM, self.T_fc_raw)
+            if found is None:
+                raise RuntimeError(f"far end marker {marker_far} not seen: not grasping the tipped block")
+            c_live, nrm = np.asarray(found[0]), np.asarray(found[1])
+            nrm = nrm if nrm @ a > 0 else -nrm
+            off, dang = 1000 * float(np.linalg.norm(c_live - face)), math.degrees(math.acos(float(np.clip(nrm @ a, -1, 1))))
+            tilt_live = math.degrees(math.asin(float(np.clip(-nrm[2], -1, 1))))
+            print(f"far end marker {marker_far} live: {off:.0f} mm from the scan, tilted {tilt_live:.1f} deg down (scan {math.degrees(phi):.1f}), "
+                  f"axis {dang:.1f} deg from the scan's", flush=True)
+            if off > 15.0 or dang > 8.0:
+                raise RuntimeError("the tipped block is not where the scan put it: not grasping")
+            back_down = self.tcp_line(self.tcp_now(), self.tcp_now() + R_t[:, 2] * back, R_t, R_t, self.arm.q)
+            self.move_line(back_down, 0.05, 0.1, "back down above the tipped block")
+            if off > 4.0 or dang > 2.0:  # aim at the block as seen: plan it again from here
+                geo = self.tipped_geometry(marker, face=c_live, a=nrm, pull_up=getattr(self, "tipped_pull_up", 2.0))
+                plan2 = self.plan_tipped(marker, layer, drop, geo, seeds=[self.arm.q])
+                if plan2 is None:
+                    raise RuntimeError("no grasp of the tipped block as seen from this pose")
+                self.run(plan2["path"], "to the corrected pre-grasp pose", validate=False)
+                plan, (face, a, n, Q, phi, pull_len, p_dir) = plan2, geo
+        self.move_line(plan["down"], 0.02, 0.05, "down around the tipped block")
+        if self.live:
+            res = self.arm.grasp(BLOCK_W, speed=0.04, force=GRASP_FORCE, eps_inner=0.008, eps_outer=0.008)
+            if not res["success"] or not 0.040 < res["width"] < 0.058:
+                self.arm.set_gripper(0.08)
+                raise RuntimeError(f"tipped block grasp failed ({res}); fingers opened again, the block is where it was")
+            print(f"grasped: width {1000 * res['width']:.1f} mm", flush=True)
+        self.world.set_gripper(BLOCK_W)
+        self.move_line(plan["pull"], PULL_V, PULL_A, "pull the tipped block out along itself", force_limit=35.0)
+        print("pulled out", flush=True)
+        self.move_line(plan["back"], 0.02, 0.05, "back off 3 cm")
+        self.move_line(plan["turn"], 0.02, 0.05, "turn the block level")
+        # the carry from where the arm is now, planned again (the arm may sit a little off the plan)
+        carry = self.plan_carry(marker, plan["p_lvl"], n, plan["R_l"], plan["g_in"], 0.0, layer, drop, self.arm.q)
+        if carry is None:
+            raise RuntimeError("no carry to the top slot with the block in the hand; the block is held level just outside the tower")
+        return self.carry_and_place(carry, drop, layer, slot, centre)
 
     def plan_drag(self, bid, directions, layer, drop):
         """(operator, 2026-11-13) A block that came out with another one (dragged) is taken out along whatever direction is safest, not
@@ -1002,6 +1361,7 @@ class TwoStep(Calibrator):
             print(f"lowered: re-placed {1000 * shift:.0f} mm further from the neighbour", flush=True)
             released = True
         if not released:
+            self.held_slide()
             if self.live:
                 self.arm.set_gripper(0.075)
             self.world.set_gripper(0.075)
@@ -1088,7 +1448,7 @@ class TwoStep(Calibrator):
         Rv = [self.grasp_rotation(s, 0, sg) for sg in (1.0, -1.0)]
         R0 = min(Rv, key=lambda R: abs((math.atan2(R[1, 0], R[0, 0]) - math.atan2(Rcur[1, 0], Rcur[0, 0]) + math.pi) % (2 * math.pi) - math.pi))
         if self.live:
-            self.arm.set_gripper(0.0)
+            self.arm.set_gripper(PUSH_FINGERS)
         for w in (self.world, self.stroke_world):
             w.set_gripper(0.0)
         try:
@@ -1096,16 +1456,25 @@ class TwoStep(Calibrator):
             start = end_face + s * (FINGER_HALF + 0.015) + z
             stop = end_face + s * FINGER_HALF - s * dist + z
             above = start + np.array([0, 0, 0.05])
-            plan = None
-            for turn in (0.0, math.pi, math.pi / 2, -math.pi / 2):
+            plan, why = None, []
+            # (2026-11-17, block 22 on layer 22 slot 0 at 70 cm, pushed sideways from the far side: the vertical hand is past the arm's reach
+            # there) then the hand leaned along the block, about the push direction: the closed fingers still press square on the face
+            Ks = np.array([[0, -s[2], s[1]], [s[2], 0, -s[0]], [-s[1], s[0], 0]])
+            options = [(t, 0.0) for t in (0.0, math.pi, math.pi / 2, -math.pi / 2)] + \
+                      [(t, math.radians(ln)) for ln in (-20, 20, -35, 35, -50, 50) for t in (0.0, math.pi)]
+            for turn, lean in options:
                 Rz = np.array([[math.cos(turn), -math.sin(turn), 0], [math.sin(turn), math.cos(turn), 0], [0, 0, 1.0]])
-                R = Rz @ R0
+                R = Rz @ (np.eye(3) + math.sin(lean) * Ks + (1 - math.cos(lean)) * Ks @ Ks) @ R0
                 over = self.tcp_line(self.tcp_now(), above, Rcur, R, self.arm.q) if np.allclose(Rcur[:, 2], R[:, 2], atol=0.05) else None
                 if over is None:  # a long way round (or the hand must turn to vertical first): plan it free in the gripper's world, then the straight lines
-                    q_ab = next((q for q in (self.tcp_ik(above, R, sd) for sd in (self.arm.q, np.array([0, -0.3, 0, -2.0, 0, 1.8, 0.785])))
-                                 if q is not None and not self.grip_world.collisions(q)), None)
+                    # (2026-11-17, block 22 on layer 22 slot 0, pushed from the robot's side: two seeds found no pose above it for any hand turn)
+                    home_q = np.array([0, -0.3, 0, -2.0, 0, 1.8, 0.785])
+                    rng_s = np.random.default_rng(5)
+                    seeds_ab = [self.arm.q, home_q, *[home_q + rng_s.normal(0, 0.6, 7) for _ in range(30)]]
+                    q_ab = next((q for q in (self.tcp_ik(above, R, sd) for sd in seeds_ab) if q is not None and not self.grip_world.collisions(q)), None)
                     path = None if q_ab is None else self.grip_plan(self.arm.q, q_ab, label)
                     if path is None:
+                        why.append(f"turn {math.degrees(turn):.0f}/lean {math.degrees(lean):.0f}: " + ("no pose above the start" if q_ab is None else "no free path to above it"))
                         continue
                     down = self.tcp_line(above, start, R, R, q_ab)
                 else:
@@ -1114,10 +1483,13 @@ class TwoStep(Calibrator):
                 if push is not None:
                     plan = (over, path, down, push, R)
                     break
+                why.append(f"turn {math.degrees(turn):.0f}/lean {math.degrees(lean):.0f}: " + ("no line down behind it" if down is None else "no push line (IK)"))
             if plan is None:
-                print(f"{label}: no motion behind the block's end", flush=True)
+                print(f"{label}: no motion behind the block's end ({'; '.join(why)})", flush=True)
                 return None
             over, path, down, push, R = plan
+            if abs(math.degrees(math.acos(float(np.clip(R[2, 2], -1, 1)))) - 180) > 1:
+                print(f"{label}: the hand leaned {180 - math.degrees(math.acos(float(np.clip(R[2, 2], -1, 1)))):.0f} deg along the block (a vertical hand does not reach)", flush=True)
             if over is not None:
                 self.move_line(over, 0.04, 0.1, "behind the block's end")
             else:
@@ -1131,6 +1503,8 @@ class TwoStep(Calibrator):
             back = self.tcp_line(self.tcp_now(), self.tcp_now() + s * 0.02 + np.array([0, 0, 0.06]), R, R, self.arm.q, check=False)
             if back is not None:
                 self.move_line(back, 0.04, 0.1, "away from the pushed block")
+                if self.live:  # (operator, 2026-11-17: "always release it when not using") clear of the block: the fingers open again
+                    self.arm.set_gripper(0.075)
             return pushed
         finally:
             for w in (self.world, self.stroke_world):
@@ -1403,14 +1777,20 @@ class TwoStep(Calibrator):
                         break
                 return label + ", then up"
             raise RuntimeError("no collision-free line off the block after a top-bottom grasp: the open hand stays where it is (operator)")
+        # (2026-11-17) every line checked, the arm's links 12 mm from the tower included: an unchecked 10 cm lift from beside layer 6 (a
+        # recovery after a hot-hand stop, hand tilted 40 deg) swung the forearm ~33 mm into the modelled upper layers; the hand's own contact
+        # with the block it just let go is left out of the check (stroke world: target out, 3 mm), the arm's links are not
         for d, label in ((np.array([0, 0, 0.10]), "up 10 cm"), (-R[:, 2] * 0.10, "back along the fingers 10 cm"),
                          (np.array([0, 0, 0.06]), "up 6 cm"), (-R[:, 2] * 0.06, "back along the fingers 6 cm"),
-                         (np.array([0, 0, 0.04]), "up 4 cm")):
+                         (np.array([0, 0, 0.04]), "up 4 cm"), (-R[:, 2] * 0.04, "back along the fingers 4 cm")):
             up = self.tcp_line(p, p + d, R, R, self.arm.q, check=False)
-            if up is not None:
+            # the hand may stay in the contacts it starts with (the fingers at the block they just let go, the tower edge); nothing new on
+            # the way, and the arm's links keep 12 mm from the tower all along
+            start_hits = set(self.stroke_world.collisions(np.asarray(self.arm.q, float)))
+            if up is not None and all(set(self.stroke_world.collisions(up[i])) <= start_hits for i in range(0, len(up), 4)) and self.arm_clear(up):
                 self.move_line(up, 0.05, 0.1, f"off the placed block: {label}")
                 return label
-        raise RuntimeError("no straight line off the placed block: the open hand is still around it")
+        raise RuntimeError("no checked straight line off the block: the open hand stays where it is")
 
     # ------------------------------------------------------------------ the block in the hand
     def tcp_pose(self, q):
@@ -1556,13 +1936,68 @@ class TwoStep(Calibrator):
         finally:
             self.holding_block(None)
 
+    @property
+    def place_choice(self):
+        """(2026-11-17) The twin's best set-down for this round (two_step_loop.plan_placement, environment FR_JENGA_PLACE): layer, slot, gap
+        from the neighbour, row push past the touch (mm); None to place by the rules."""
+        if not hasattr(self, "_place_choice"):
+            import os
+            try:
+                self._place_choice = json.loads(os.environ["FR_JENGA_PLACE"]) if os.environ.get("FR_JENGA_PLACE") else None
+            except ValueError:
+                self._place_choice = None
+        return self._place_choice
+
+    @place_choice.setter
+    def place_choice(self, v):
+        self._place_choice = v
+
+    def finish(self, ok=True):
+        """(operator, 2026-11-17: "make sure to always release it when not using") A run ends with an empty hand open: fingers closed on
+        nothing (under 6 mm) are opened; a held tool (~30 mm) or block (~50 mm) is left as it is for the recovery."""
+        try:
+            if self.live:
+                w = self.arm.real_state().get("gripper_width")
+                if w is not None and w < 0.006:
+                    self.arm.set_gripper(0.075)
+                    print("fingers opened (empty hand)", flush=True)
+        except Exception as exc:  # noqa: BLE001
+            print(f"could not open the empty hand at the end: {exc}", flush=True)
+        return super().finish(ok)
+
+    def held_slide(self):
+        """(operator, 2026-11-17: "push the blocks a bit while placing before releasing ... so it can align them") The block sits on the layer,
+        still in the fingers, set_down_gap from its single neighbour: slide it sideways onto the neighbour (2 mm more than the gap), stopping
+        as soon as it presses on it (HELD_SLIDE_FORCE within the guard window), then it is let go. The after-release side push stays as
+        the fallback for whatever gap is still measured."""
+        gap, to_nb = getattr(self, "set_down_gap", 0.0), getattr(self, "to_neighbour", None)
+        if to_nb is None or gap <= 0.0:
+            return None
+        p, R = self.tcp_now(), self.hand_R_now()
+        # (operator, 2026-11-17: "push the blocks a bit while placing") the twin's row push: on past the touch, the neighbours moving with it
+        pc = self.place_choice
+        push = float(pc.get("push_mm", 0.0)) / 1000 if pc and getattr(self, "placing_twin", False) else 0.0
+        ln = self.tcp_line(p, p + np.asarray(to_nb) * (gap + 0.002 + push), R, R, self.arm.q, check=False)
+        if ln is None:
+            print("held slide: no straight line sideways from here; let go where it is (the side push after it closes the gap)", flush=True)
+            return None
+        res = self.move_line(ln, 0.006, 0.02, "slide the held block onto its neighbour" + (f" and {1000 * push:.0f} mm on" if push > 0 else ""),
+                             force_limit=ROW_PUSH_FORCE if push > 0 else HELD_SLIDE_FORCE, stop_on_force=True)
+        if self.live:
+            self.arm.q = np.array(self.arm.real_state()["q"])
+        moved = float((self.tcp_now() - p) @ np.asarray(to_nb))
+        print(f"held slide: {1000 * moved:.0f} of {1000 * (gap + 0.002 + push):.0f} mm towards the neighbour"
+              + (" (stopped: it touches the neighbour)" if res.get("stopped_by_force") else ""), flush=True)
+        self.side_slid = moved
+        return moved
+
     def slide_in(self, drop, out, layer, dist=SLIDE_GAP - 0.001):
         """Push the block ``dist`` sideways, against its neighbour's side (``out`` points away from the neighbour): the fingers closed and turned
         along the block, their tips 5 mm above its bottom, on its outer side; slowly, stopping on 8 N."""
         h = self.state["tower"]["layer_height_m"]
         R0 = self.hand_R_now()
         if self.live:
-            self.arm.set_gripper(0.0)
+            self.arm.set_gripper(PUSH_FINGERS)
         self.world.set_gripper(0.0)
         self.stroke_world.set_gripper(0.0)
         over = down = push = None
@@ -1674,6 +2109,14 @@ def main():
     ap.add_argument("--go", action="store_true", help="no probe and no waiting: push, pull and stack straight away")
     ap.add_argument("--probe-mm", type=float, default=10.0)
     ap.add_argument("--pull-only", action="store_true", help="the block is already pushed out and the tool is in its socket: grasp, pull, stack")
+    ap.add_argument("--tipped", action="store_true", help="with --pull-only: the pushed-out block has tipped over the edge below it (scan pitch): "
+                                                          "grasp it square to the block, pull along it, level it in free air, stack (2026-11-17)")
+    ap.add_argument("--placed", help="with --recover-home: 'x,y,z,layer,block' (mm; state block number): a block set down since the scan, "
+                                     "modelled as an obstacle")
+    ap.add_argument("--finish-place", help="'layer,slot,x,y,z,block' (mm; state block number): a block set down on top but not pushed in or "
+                                           "aligned (a run stopped after letting go): align it once, push it onto its neighbour, confirm, home")
+    ap.add_argument("--guard-test", action="store_true", help="with --recover-home: then 3 x (4 cm up, 4 cm down) in free air above the tool "
+                                                              "with the placing force guard, to see whether it trips with nothing touching")
     ap.add_argument("--recover-home", action="store_true",
                     help="the block was let go on top and the run stopped: lift the open hand off and go home (refuses if the fingers hold something)")
     ap.add_argument("--drag", type=int, help="state block number of a block dragged out with another one: take it out along --drag-dirs and stack "
@@ -1690,6 +2133,8 @@ def main():
                                             "across, pads s_mm from its middle; with --drag BID): onto the table, look, re-grasp at one end, stack")
     ap.add_argument("--replace-held", help="'dx,dy': the held block rests on a neighbour: lift 4 cm, move it along this direction (towards the free "
                                            "slot) 20/30/40 mm, lower with the guard, let go (2026-11-14)")
+    ap.add_argument("--reach-thorough", action="store_true", help="with --reach: the free path to the push start searched 6 x 20 s, not 2 x 4 s "
+                                                                 "(the operator's blocks, 2026-11-18)")
     ap.add_argument("--reach-side", action="store_true", help="with --reach: also try the side grasp of the tool where the usual one has no push line")
     ap.add_argument("--reach-fingers", action="store_true", help="with --reach: also try the push with the closed fingers (outer slots, no tool) "
                                                                  "where neither grasp of the tool has a push line (2026-11-16)")
@@ -1702,6 +2147,8 @@ def main():
     ts.snap_level = 0
     ts.skip_neighbour_check = a.no_neighbour_check
     if a.reach:
+        if a.reach_thorough:
+            TwoStep.FREE_PATH_SEEDS, TwoStep.FREE_PATH_TIMEOUT = (6, 17, 23, 31, 47, 59), 20.0
         ts_side = ts_fing = None
         for m in [int(x) for x in a.reach.split(",") if x]:
             ok, why = ts.reachable(m)
@@ -1735,21 +2182,93 @@ def main():
     try:
         if a.recover_home:  # (2026-11-13) after a stop with the block let go on top: the open hand off it, home
             width = ts.arm.real_state()["gripper_width"] if ts.live else 0.075
-            if width is not None and width < 0.060:
+            # (2026-11-17) fingers closed on nothing (left closed by a push with the fingers): under 5 mm nothing is held (block ~50, tool ~30)
+            if width is not None and 0.005 < width < 0.060:
                 raise RuntimeError(f"the fingers are at {1000 * width:.0f} mm: they may hold the block or the tool; not moving")
             ts.arm.q = np.array(ts.arm.real_state()["q"]) if ts.live else ts.arm.q
             for w in (ts.world, ts.stroke_world, ts.grip_world):
                 w.set_gripper(0.075)
+            if a.placed:  # 'x,y,z mm,layer,block': the block set down since the scan, as an obstacle (its overhang unknown: INSERT_OUT both ends)
+                x_, y_, z_, lay, blk = a.placed.split(",")
+                ts.placed_obstacle(ts.state["blocks"][str(int(blk))]["scene_block"], np.array([float(x_), float(y_), float(z_)]) / 1000, int(lay),
+                                   INSERT_OUT)
+                print(f"placed block {blk} modelled on layer {lay} at ({x_}, {y_}, {z_}) mm, {1000 * INSERT_OUT:.0f} mm longer at both ends", flush=True)
             # the lift is for a hand still around a block it set down; a hand whose fingertips are well above the tower top (a look pose,
             # 2026-11-13 17:05: no straight line further up from there) goes home directly
             t = ts.state["tower"]
             top_z = t["table_z_m"] + (1 + max(b["layer"] for b in ts.state["blocks"].values())) * t["layer_height_m"]
             if ts.tcp_now()[2] > top_z + 0.10:
                 print(f"fingertips {1000 * (ts.tcp_now()[2] - top_z):.0f} mm above the tower top: no lift needed", flush=True)
+            elif ts.tower_clearance(np.asarray(ts.arm.q, float)) < 0.012:  # (2026-11-17) an arm link near the tower: no unchecked lift
+                print(f"an arm link is {1000 * ts.tower_clearance(np.asarray(ts.arm.q, float)):.1f} mm from the tower: no lift, the escape "
+                      "moves it", flush=True)
             else:
-                print("lifted:", ts.lift_off(), flush=True)
-            ts.goto(np.array(ts.pick["q_pre"]), "home above the tool")
+                try:
+                    print("lifted:", ts.lift_off(), flush=True)
+                except RuntimeError as exc:  # (2026-11-17) a folded wrist: no straight line at all; the planned move home is checked instead
+                    print(f"{exc}: planning straight home from here", flush=True)
+            try:
+                ts.goto(np.array(ts.pick["q_pre"]), "home above the tool")
+            except RuntimeError as exc:
+                if "no collision-free path" not in str(exc):
+                    raise
+                # (2026-11-17, above marker 37's far end: link 5 inside the 12 mm margin of layers 17-19 after the lift) the way out planned
+                # in the 3 mm world the straight lines use (every pose still checked against the tower), then home as usual
+                print(f"home above the tool: the arm starts inside the 12 mm margin ({str(exc)[:120]}): stepping out, never closer to the tower",
+                      flush=True)
+                esc = ts.margin_escape(np.asarray(ts.arm.q, float), np.array(ts.pick["q_pre"]))
+                if esc is None:
+                    raise RuntimeError("home above the tool: no way out that keeps the arm from coming closer to the tower: it stays where it is")
+                ts.run(esc, "out of the tower margin, never closer", validate=False)
+                ts.goto(np.array(ts.pick["q_pre"]), "home above the tool")
             print("RECOVERED HOME", flush=True)
+            if a.guard_test:  # (2026-11-17) guarded slow lines in free air above the tool: does the force guard trip with nothing touching?
+                R = ts.hand_R_now()
+                for k in range(3):
+                    p0 = ts.tcp_now()
+                    for d, lab in ((0.04, "up 4 cm"), (-0.04, "down 4 cm")):
+                        ln = ts.tcp_line(ts.tcp_now(), ts.tcp_now() + np.array([0, 0, d]), R, R, ts.arm.q, check=False)
+                        res = ts.move_line(ln, 0.010, 0.03, f"guard test {k + 1}: {lab}", force_limit=PLACE_FORCE, stop_on_force=True)
+                        if res.get("stopped_by_force"):
+                            print(f"guard test {k + 1} {lab}: STOPPED ({res.get('reason')})", flush=True)
+                            if ts.live:
+                                ts.arm.q = np.array(ts.arm.real_state()["q"])
+                            back = ts.tcp_line(ts.tcp_now(), p0, R, R, ts.arm.q, check=False)
+                            ts.move_line(back, 0.010, 0.03, "back to the start")
+                            break
+                ts.goto(np.array(ts.pick["q_pre"]), "home above the tool")
+            return
+        if a.finish_place:  # (2026-11-17) a block set down on top but not pushed in / aligned: align once, onto its neighbour, confirm, home
+            lay, sl, x_, y_, z_, blk = a.finish_place.split(",")
+            lay, sl, blk = int(lay), int(sl), int(blk)
+            width = ts.arm.real_state()["gripper_width"] if ts.live else 0.075
+            if width is not None and 0.005 < width < 0.060:
+                raise RuntimeError(f"the fingers are at {1000 * width:.0f} mm: they may hold something; not moving")
+            ts.arm.q = np.array(ts.arm.real_state()["q"]) if ts.live else ts.arm.q
+            centre = np.array([float(x_), float(y_), float(z_)]) / 1000
+            sb = ts.state["blocks"][str(blk)]["scene_block"]
+            ts.placed_obstacle(sb, centre, lay, INSERT_OUT)  # where it sticks out is not known yet: both ends longer
+            ts.place_taken = {int(b_["slot"]) for b_ in ts.state["blocks"].values() if b_["layer"] == lay}  # its neighbours, for side_gap
+            along, _ = ts.layer_frame(lay)
+            off = ts.along_offset(centre, along)
+            if off is None:
+                raise RuntimeError("the placed block's ends are not both seen from above: not pushing")
+            ts.placed_obstacle(sb, centre + along * off, lay, 0.0)
+            for w in (ts.stroke_world, ts.grip_world):  # the pushes work right beside it (as after a normal set-down, where it is not modelled)
+                w.model.geom_contype[w.model.geom(sb + "_geom").id] = 0
+            if abs(off) > ALIGN_TOL:
+                sgn = 1.0 if off > 0 else -1.0
+                ts.push_end(centre + along * off + along * sgn * extraction.BLOCK_LENGTH / 2, along * sgn, abs(off),
+                            f"push it in {1000 * abs(off):.0f} mm from the end that sticks out")
+            else:
+                print(f"align: centred ({1000 * off:+.1f} mm)", flush=True)
+            ok = ts.confirm(centre)
+            gap, to_nb = ts.side_gap(centre, lay, sl)
+            if gap is not None and gap >= 0.002:
+                if ts.push_end(centre - to_nb * (BLOCK_W / 2), -to_nb, gap + 0.001, "push it sideways onto its neighbour") is not None:
+                    ok = ts.confirm(centre)
+            print(f"FINISHED PLACING: layer {lay} slot {sl}, {'confirmed' if ok else 'NOT confirmed'}", flush=True)
+            ts.goto(np.array(ts.pick["q_pre"]), "home above the tool")
             return
         if a.held_to_table:  # (operator, 2026-11-14) the held block onto the table, look, re-grasp at one end, stack
             kind, yo, s_mm = a.held_to_table.split(",")
@@ -1839,7 +2358,7 @@ def main():
             if not go:
                 return
         try:
-            ok = ts.pull_and_stack(a.marker)
+            ok = ts.pull_tipped(a.marker) if a.tipped else ts.pull_and_stack(a.marker)
         except NeighbourOut as exc:
             # the tool is in its socket and the hand empty: home, and the driver rescans and decides (operator, 2026-11-13: a dragged block
             # that could fall is taken out first, in any direction; never pushed back)

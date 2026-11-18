@@ -1,0 +1,13 @@
+[13:27:09] start: TWO-STEP on the REAL ROBOT, session ts4
+[13:27:09] blocks with a no go earlier in this session (left out): markers [97]
+[13:27:09] tower: 54 blocks seen, top layer 24
+[13:33:58] round 1: 21 of 48 candidate blocks are within the robot's reach for both steps (409 s)
+[13:36:14] round 1: imagined in 136 s; best five:
+[13:36:14]    marker  88 layer 14: risk  115.5  P(collapse) 0.52  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 63.7  push 12.3 N  pull 2.3 N
+[13:36:14]    marker  92 layer 15: risk 1434.2  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 1.00  tower moves 1244.2  push 24.0 N  pull 0.4 N
+[13:36:14]    marker  69 layer 11: risk 1964.3  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 1834.3  push 18.4 N  pull 2.6 N
+[13:36:14]    marker  65 layer 10: risk 2106.1  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 1998.5  push 12.9 N  pull 2.2 N
+[13:36:14]    marker  47 layer  7: risk 2399.1  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.75  tower moves 2224.4  push 20.6 N  pull 3.0 N
+[13:36:14]   operator's order: marker 18 is not within reach for both steps (nor its other end 19): skipped
+[13:36:14] no block passes the go rule in the twin (collapse, placement, grip): stopping here rather than gamble
+[13:36:14] finished: 0 blocks pulled and stacked, outcome 'no safe candidate'

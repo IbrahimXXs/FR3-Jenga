@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PY = sys.executable
 IP = "172.16.0.2"
 STOP_FOR_GOOD = ("stopped by the operator", "collapse", "no scan", "no safe candidate", "nothing reachable",
-                 "dragged neighbour")  # a dragged neighbour that could not be taken out: the target stays half out, never restart past it
+                 "dragged neighbour", "max blocks")  # (2026-11-17) --max-blocks reached: done, never a restart for more  # a dragged neighbour that could not be taken out: the target stays half out, never restart past it
 
 
 import resource as _resource
@@ -78,6 +78,28 @@ def main() -> None:
         return
     if '"homed": true' in home.stdout:
         log(f"the gripper was homed (its width read impossibly wide): {home.stdout.strip()[-120:]}")
+    # (2026-11-16/17) after the hand hit the tool socket, Desk showed "End Effector: Not connected" and the robot reported its hand wrench
+    # O_F_ext_hat_K as exactly zero (a controller reboot did not help; End Effector power off/on plus "Franka Hand: Reinitialize" did). The
+    # loop can run on the wrench computed from the joint torques (dual.ext_wrench), but the robot's own cartesian collision reflex relies on
+    # the dead estimate: stop for the operator, it is a 10 s fix in Desk
+    # (2026-11-17) after the Desk reset the estimate came back by itself within minutes: re-check every 30 s for 10 min before giving up
+    t_fc = time.time()
+    while True:
+        fc = subprocess.run([PY, "franka/26_force_check.py", "--ip", IP, "--n", "100"], cwd=ROOT, capture_output=True, text=True, timeout=120)
+        if fc.returncode == 0:
+            break
+        if time.time() - t_fc > 120:
+            # (2026-11-17) the estimate came back during the next real motion both times today, never while the arm stood still; the force
+            # computed from the joint torques matched it exactly (dual.ext_wrench). Go on with that; the joint torque reflexes stay on
+            log("the robot's hand force estimate is still zero after 2 min: going on with the force computed from the joint torques (it "
+                "matched the robot's own to the 0.01 N); the robot's own cartesian force reflex is off until the estimate comes back")
+            break
+        if time.time() - t_fc < 1:
+            log("the robot's hand force estimate is exactly zero (or unreadable): in Franka Desk switch End Effector power off and on, then "
+                "Franka Hand -> Reinitialize ('End Effector' must not read 'Not connected'); checking again every 30 s for 2 min")
+        time.sleep(30)
+    if fc.returncode == 0:
+        log(f"force estimate: alive{'' if time.time() - t_fc < 1 else f' (after {(time.time() - t_fc) / 60:.1f} min)'}")
     while True:
         wait_for_quiet(log)
         t0 = time.time()

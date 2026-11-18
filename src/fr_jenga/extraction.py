@@ -84,6 +84,34 @@ def front_marker(block: dict):
     return None
 
 
+def push_support(state: dict, marker: int, push: float = 0.40 * BLOCK_LENGTH + 0.005, margin: float = 0.010, width: float = 0.050):
+    """Does the block of ``marker`` stay level when the rod pushes that end face ``push`` further in? (2026-11-17, marker 45 on layer 7: slot
+    0 of layer 6 below was empty; pushed 64 mm towards it, the block's centre passed the edge of the middle block below and it tipped 21 deg.)
+
+    The blocks of the layer below cross it; each holds it up over its own width. After the push the block's centre (its weight; the blocks on
+    top are left out, which is the cautious side) must lie inside the span of those supports under it, ``margin`` from either edge.
+    Returns (ok, centre offset after the push m, (support from, support to) m along the block's axis from its present centre)."""
+    b = state["blocks"][str(int(marker) // 2)]
+    yaw = math.radians(b["yaw_deg"])
+    axis = np.array([math.cos(yaw), math.sin(yaw)])
+    face_out = 1.0 if int(marker) % 2 else -1.0  # odd stickers sit on the +axis end face
+    delta = -face_out * push  # the push moves the block away from the pushed face
+    c = np.array(b["position_base_m"][:2])
+    lo_b, hi_b = delta - BLOCK_LENGTH / 2, delta + BLOCK_LENGTH / 2
+    spans = []
+    for o in state["blocks"].values():
+        if o["layer"] != b["layer"] - 1:
+            continue
+        s0 = float((np.array(o["position_base_m"][:2]) - c) @ axis)
+        a0, a1 = max(s0 - width / 2, lo_b), min(s0 + width / 2, hi_b)
+        if a1 > a0:
+            spans.append((a0, a1))
+    if not spans:
+        return False, delta, None
+    lo, hi = min(x[0] for x in spans), max(x[1] for x in spans)
+    return bool(lo + margin <= delta <= hi - margin), delta, (lo, hi)
+
+
 # ------------------------------------------------------------------ belief
 @dataclass
 class Particle:

@@ -1,0 +1,4 @@
+[15:15:54] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+[15:15:55] AUTO: force estimate: alive
+[15:58:11] AUTO: the loop ended: no safe candidate ([15:58:11] no block passes the go rule in the twin (collapse, placement, grip): stopping here rather than gamble)
+[15:58:11] AUTO: 'no safe candidate' is about the tower or the plan, not a robot hiccup: not restarting

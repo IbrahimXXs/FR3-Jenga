@@ -1,0 +1,51 @@
+robot control: real-time (SCHED_FIFO)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+above the tower top: the arm starts inside the padded tower zone: planning in the gripper's world (above the tower top: no collision-free path (start in collision with ['keep_out_)
+  top look: layer 22 slot 0: surface at 706 mm (taken; a block's top is at 715 mm)
+  top look: layer 22 slot 1: surface at 706 mm (taken; a block's top is at 715 mm)
+  top look: layer 22 slot 2: surface at 706 mm (taken; a block's top is at 715 mm)
+place height: 730 mm from the scan (depth gave 722 mm)
+place: layer 23 slot 1 (a new layer), centre [378.0, -15.0, 730.0] mm
+  grasp search failed: {'grasp pose': 40} (0 candidate grasps)
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 2345, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 2331, in main
+    ok = ts.pull_tipped(a.marker) if a.tipped else ts.pull_and_stack(a.marker)
+                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 859, in pull_and_stack
+    raise RuntimeError(f"no collision-free grasp of marker {marker}'s far end with a carry to the top")
+RuntimeError: no collision-free grasp of marker 55's far end with a carry to the top
+ERROR conda.cli.main_run:execute(149): `conda run python -u franka/23_two_step.py --ip 172.16.0.2 --state results/calibration/states/state_216.json --marker 55 --pull-only --no-neighbour-check` failed. (See above for error)

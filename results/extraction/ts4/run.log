@@ -139,3 +139,284 @@
 [17:31:46] start: TWO-STEP on the REAL ROBOT, session ts4
 [17:31:46] blocks with a no go earlier in this session (left out): markers [19, 97]
 [17:31:46] tower: 54 blocks seen, top layer 22
+[10:46:19] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+[10:46:20] start: TWO-STEP on the REAL ROBOT, session ts4
+[10:51:46] blocks with a no go earlier in this session (left out): markers [19, 97]
+[10:51:46] tower: 54 blocks seen, top layer 22
+[10:51:46] stop requested by the operator
+[10:51:46] finished: 0 blocks pulled and stacked, outcome 'stopped by the operator'
+[10:51:46] AUTO: the loop ended: stopped by the operator (stopped by the operator)
+[10:51:46] AUTO: the operator asked to stop: not restarting
+[10:52:19] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+[10:52:20] AUTO: force estimate: alive
+[10:52:20] start: TWO-STEP on the REAL ROBOT, session ts4
+[10:52:20] blocks with a no go earlier in this session (left out): markers [19, 97]
+[10:52:20] tower: 54 blocks seen, top layer 22
+[10:58:19] round 1: 29 of 60 candidate blocks are within the robot's reach for both steps (359 s)
+[11:02:11] round 1: imagined in 232 s; best five:
+[11:02:11]    marker  45 layer  7: risk   11.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 11.0  push 5.1 N  pull 1.1 N
+[11:02:11]    marker  17 layer  2: risk   11.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 11.3  push 12.6 N  pull 1.1 N
+[11:02:11]    marker  55 layer  9: risk   16.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 16.8  push 10.1 N  pull 1.3 N
+[11:02:11]    marker  37 layer  6: risk   17.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 17.2  push 11.7 N  pull 1.3 N
+[11:02:11]    marker  29 layer  4: risk   44.5  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 22.4  push 15.4 N  pull 1.1 N
+[11:02:11] chosen: marker 45 (layer 7, slot 1), the tool gripped from its side
+[11:05:08] probe 10 mm: 0.48 N; best particle residual 0.0; belief effective size 9.5
+[11:06:11]   after the update: risk 9.0, P(collapse) 0.00, P(not placed) 0.00, tower moves 9.0 (limit 25) -> GO
+[11:10:32]   after the push: neighbour(s) out of place [(21, [42, 43], 33.3), (23, [46, 47], 32.6)]: rescanning
+[12:25:20] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+[12:25:20] AUTO: force estimate: alive
+[12:25:20] start: TWO-STEP on the REAL ROBOT, session ts4
+[12:30:34] blocks with a no go earlier in this session (left out): markers [19, 97]
+[12:30:34] tower: 54 blocks seen, top layer 23
+[12:46:37] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+[12:46:37] AUTO: the robot's hand force estimate is exactly zero (or unreadable): in Franka Desk switch End Effector power off and on, then Franka Hand -> Reinitialize; 'End Effector' must not read 'Not connected'. Stopping for the operator (_hat_K when the robot's is alive)
+verdict: the robot's hand wrench is exactly zero (fault); the joint torque estimate is alive, so the force is computed from it)
+[12:53:21] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+[12:53:21] AUTO: the robot's hand force estimate is exactly zero (or unreadable): in Franka Desk switch End Effector power off and on, then Franka Hand -> Reinitialize ('End Effector' must not read 'Not connected'); checking again every 30 s for 10 min
+[12:54:11] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+[12:54:11] AUTO: the robot's hand force estimate is exactly zero (or unreadable): in Franka Desk switch End Effector power off and on, then Franka Hand -> Reinitialize ('End Effector' must not read 'Not connected'); checking again every 30 s for 2 min
+[12:56:12] AUTO: the robot's hand force estimate is still zero after 2 min: going on with the force computed from the joint torques (it matched the robot's own to the 0.01 N); the robot's own cartesian force reflex is off until the estimate comes back
+[12:56:12] start: TWO-STEP on the REAL ROBOT, session ts4
+[12:56:12] blocks with a no go earlier in this session (left out): markers [19, 97]
+[12:56:12] tower: 54 blocks seen, top layer 22
+[13:03:00] round 1: 26 of 58 candidate blocks are within the robot's reach for both steps (407 s)
+[13:06:36] round 1: imagined in 216 s; best five:
+[13:06:36]    marker  37 layer  6: risk   14.7  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 14.7  push 9.6 N  pull 1.2 N
+[13:06:36]    marker  55 layer  9: risk   17.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 17.3  push 9.6 N  pull 1.2 N
+[13:06:36]    marker  67 layer 11: risk   22.5  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 22.5  push 10.4 N  pull 1.2 N
+[13:06:36]    marker  27 layer  4: risk   36.4  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 6.4  push 21.4 N  pull 1.1 N
+[13:06:36]    marker  73 layer 12: risk   44.9  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 44.9  push 12.6 N  pull 1.3 N
+[13:06:36] chosen: marker 37 (layer 6, slot 2), the tool gripped from its side
+[13:07:09]   placing (twin, 33 s): layer 22 slot 2: set down 8 mm from the neighbour, slid onto it and 4 mm on; rests level 100 % (worst aim), neighbour moved 5.5 mm (13 set-downs tried)
+[13:10:15] probe 10 mm: 0.09 N; best particle residual 0.2; belief effective size 16.0
+[13:11:26]   after the update: risk 16.3, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 16.3 (limit 25) -> GO
+[13:24:19]   the robot stopped after the push, before the grasp (RuntimeError: the gripper stopped answering while it cooled): grasp, pull and stack again (attempt 1)
+[13:25:08]   after the push: neighbour(s) out of place [(15, [30, 31], 69.3)]: rescanning
+[13:30:11]   rescan: moved a lot []; pulling marker 37 as it is: P(collapse) 0.00 -> pull (no neighbour out a lot; 20 s)
+[13:57:36] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+[13:57:36] AUTO: force estimate: alive
+[13:57:36] start: TWO-STEP on the REAL ROBOT, session ts4
+[14:02:40] blocks with a no go earlier in this session (left out): markers [19, 97]
+[14:02:40] tower: 54 blocks seen, top layer 22
+[14:02:40] block 18 (markers 36/37, layer 6) is out of place: 63 mm out, turned 1 deg: taking it out first, no choosing
+[14:02:40] marker 37 (layer 6) already stands 63 mm out: finishing it first (grasp, pull, stack; no tool, no probe, no push)
+[14:03:13]   placing (twin, 33 s): layer 22 slot 2: set down 8 mm from the neighbour, slid onto it and 4 mm on; rests level 100 % (worst aim), neighbour moved 7.1 mm (13 set-downs tried)
+[14:06:13]   the stacked block is in the scan's tower model (state_214.json)
+[14:11:32]   scan: blocks missing []; marker 37's block is in layer 22; problems []
+[14:11:32] STACKED: marker 37 is now on top (layer 22); 1 so far
+[14:11:32] finished: 1 blocks pulled and stacked, outcome 'stopped'
+[14:11:32] AUTO: the loop ended: stopped (stopped)
+[14:18:27] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+[14:18:27] AUTO: force estimate: alive
+[14:18:27] start: TWO-STEP on the REAL ROBOT, session ts4
+[14:18:27] blocks with a no go earlier in this session (left out): markers [19, 97]
+[14:18:27] tower: 54 blocks seen, top layer 22
+[14:24:28] round 1: 27 of 56 candidate blocks are within the robot's reach for both steps (361 s)
+[14:28:04] round 1: imagined in 216 s; best five:
+[14:28:04]    marker  55 layer  9: risk   15.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 15.2  push 10.3 N  pull 1.3 N
+[14:28:04]    marker  17 layer  2: risk   23.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 8.2  push 13.9 N  pull 1.2 N
+[14:28:04]    marker  67 layer 11: risk   24.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 24.1  push 10.6 N  pull 1.3 N
+[14:28:04]    marker  88 layer 14: risk   43.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 43.3  push 11.9 N  pull 2.1 N
+[14:28:04]    marker  73 layer 12: risk   84.5  P(collapse) 0.25  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 44.5  push 13.7 N  pull 1.4 N
+[14:28:04] chosen: marker 55 (layer 9, slot 0)
+[14:28:05]   placing (twin, 1 s): layer 23 slot 1: set down 0 mm from the neighbour, slid onto it and 0 mm on; rests level 100 % (worst aim), neighbour moved 0.0 mm (1 set-downs tried)
+[14:28:05]   hand 47 C (a block starts at 42 C or less; it cools only unpowered): OPERATOR: in Franka Desk switch End Effector power OFF for ~10 min, then ON and Franka Hand -> Reinitialize. Waiting.
+[14:29:12] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+[14:29:12] AUTO: force estimate: alive
+[14:29:12] start: TWO-STEP on the REAL ROBOT, session ts4
+[14:29:12] blocks with a no go earlier in this session (left out): markers [19, 97]
+[14:29:12] tower: 54 blocks seen, top layer 22
+[14:29:12]   reach: the same scan and planner were checked already: using that result
+[14:29:12] round 1: 27 of 56 candidate blocks are within the robot's reach for both steps (0 s)
+[14:29:12] round 1: the same tower state and belief were imagined already in this session: using that forecast
+[14:29:12] round 1: imagined in 0 s; best five:
+[14:29:12]    marker  55 layer  9: risk   15.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 15.2  push 10.3 N  pull 1.3 N
+[14:29:12]    marker  17 layer  2: risk   23.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 8.2  push 13.9 N  pull 1.2 N
+[14:29:12]    marker  67 layer 11: risk   24.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 24.1  push 10.6 N  pull 1.3 N
+[14:29:12]    marker  88 layer 14: risk   43.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 43.3  push 11.9 N  pull 2.1 N
+[14:29:12]    marker  73 layer 12: risk   84.5  P(collapse) 0.25  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 44.5  push 13.7 N  pull 1.4 N
+[14:29:12] chosen: marker 55 (layer 9, slot 0)
+[14:29:13]   placing (twin, 1 s): layer 23 slot 1: set down 0 mm from the neighbour, slid onto it and 0 mm on; rests level 100 % (worst aim), neighbour moved 0.0 mm (1 set-downs tried)
+[14:29:14]   hand 47 C: ok
+[14:32:20] probe 10 mm: 0.95 N; best particle residual 45.0; belief effective size 16.0
+[14:33:17]   after the update: risk 16.9, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 16.9 (limit 25) -> no go
+[14:39:45]   scan: blocks missing []; marker 55's block is in layer 9; problems []
+[14:39:52] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+[14:39:53] AUTO: force estimate: alive
+[14:39:53] start: TWO-STEP on the REAL ROBOT, session ts4
+[14:39:53] blocks with a no go earlier in this session (left out): markers [19, 97]
+[14:39:53] tower: 54 blocks seen, top layer 22
+[14:46:02] round 1: 27 of 56 candidate blocks are within the robot's reach for both steps (369 s)
+[14:49:40] round 1: imagined in 218 s; best five:
+[14:49:40]    marker  55 layer  9: risk   16.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 16.0  push 9.8 N  pull 1.4 N
+[14:49:40]    marker  17 layer  2: risk   40.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 10.3  push 15.5 N  pull 1.2 N
+[14:49:40]    marker  88 layer 14: risk   44.6  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 44.6  push 12.3 N  pull 1.8 N
+[14:49:40]    marker  67 layer 11: risk   51.0  P(collapse) 0.25  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 26.0  push 10.8 N  pull 1.3 N
+[14:49:40]    marker  73 layer 12: risk  157.5  P(collapse) 0.75  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 67.5  push 14.6 N  pull 1.6 N
+[14:49:40] chosen: marker 55 (layer 9, slot 0)
+[14:49:41]   placing (twin, 1 s): layer 23 slot 1: set down 0 mm from the neighbour, slid onto it and 0 mm on; rests level 100 % (worst aim), neighbour moved 0.0 mm (1 set-downs tried)
+[14:49:41]   hand 47 C: ok
+[14:52:50] probe 10 mm: 1.09 N; best particle residual 9.5; belief effective size 16.0
+[14:53:44]   after the update: risk 14.4, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 14.4 (limit 25) -> GO
+[14:58:25]   the robot stopped after the push, before the grasp (RuntimeError: the gripper is too hot to grasp (52 C, limit 50 C): it cools only with the End Effector powered off): grasp, pull and stack again (attempt 1)
+[14:58:25]   hand 51 C (a block starts at 48 C or less; it cools only unpowered): OPERATOR: in Franka Desk switch End Effector power OFF for ~10 min, then ON and Franka Hand -> Reinitialize. Waiting.
+[15:02:10] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+[15:02:10] AUTO: force estimate: alive
+[15:02:10] start: TWO-STEP on the REAL ROBOT, session ts4
+[15:02:10] blocks with a no go earlier in this session (left out): markers [19, 97]
+[15:02:10] tower: 54 blocks seen, top layer 22
+[15:15:54] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+[15:15:55] AUTO: force estimate: alive
+[15:15:55] start: TWO-STEP on the REAL ROBOT, session ts4
+[15:20:49]   the scan's height lattice slipped (pitch 29.34 mm, was 31.06; table +3.8 mm, was +0.9; empty layers [9]): fitting again with the previous globals
+[15:21:08]   refit: pitch 31.06 mm, table +1.0 mm, layers 0-23
+[15:21:08] blocks with a no go earlier in this session (left out): markers [19, 97]
+[15:21:08] tower: 54 blocks seen, top layer 23
+[15:27:33] round 1: 24 of 54 candidate blocks are within the robot's reach for both steps (385 s)
+[15:31:29] round 1: imagined in 236 s; best five:
+[15:31:29]    marker  17 layer  2: risk   19.7  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 12.2  push 12.5 N  pull 1.3 N
+[15:31:29]    marker  88 layer 14: risk   40.6  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 40.6  push 11.6 N  pull 2.0 N
+[15:31:29]    marker  29 layer  4: risk   55.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 25.8  push 16.5 N  pull 1.4 N
+[15:31:29]    marker  67 layer 11: risk   63.5  P(collapse) 0.25  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 38.5  push 10.8 N  pull 1.5 N
+[15:31:29]    marker  13 layer  2: risk   79.3  P(collapse) 0.25  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 24.3  push 18.7 N  pull 1.2 N
+[15:31:29] chosen: marker 17 (layer 2, slot 0), the tool gripped from its side
+[15:32:45]   placing (twin, 76 s): layer 23 slot 2: set down 8 mm from the neighbour, slid onto it and 4 mm on; rests level 100 % (worst aim), neighbour moved 5.9 mm (26 set-downs tried)
+[15:32:45]   hand 47 C: ok
+[15:36:05] probe 10 mm: 4.94 N; best particle residual 2.8; belief effective size 8.7
+[15:37:46]   after the update: risk 10.4, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 10.4 (limit 25) -> GO
+[15:42:58]   the stacked block is in the scan's tower model (state_218.json)
+[15:48:18]   the scan's height lattice slipped (pitch 30.00 mm, was 31.06; table -11.6 mm, was +1.0; empty layers [3]): fitting again with the previous globals
+[15:48:36]   refit: pitch 31.06 mm, table +0.0 mm, layers 0-23
+[15:48:36]   scan: blocks missing []; marker 17's block is in layer 23; problems []
+[15:48:36] STACKED: marker 17 is now on top (layer 23); 1 so far
+[15:54:35] round 2: 25 of 52 candidate blocks are within the robot's reach for both steps (359 s)
+[15:58:11] round 2: imagined in 216 s; best five:
+[15:58:11]    marker  88 layer 14: risk   90.8  P(collapse) 0.36  P(not placed) 0.38  P(slip) 0.00  P(tip) 0.00  tower moves 39.9  push 11.7 N  pull 1.7 N
+[15:58:11]    marker  13 layer  2: risk   93.3  P(collapse) 0.64  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 24.2  push 13.2 N  pull 1.4 N
+[15:58:11]    marker  67 layer 11: risk  112.6  P(collapse) 0.74  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 38.8  push 10.6 N  pull 1.5 N
+[15:58:11]    marker  29 layer  4: risk  155.1  P(collapse) 0.84  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 40.7  push 18.8 N  pull 1.9 N
+[15:58:11]    marker  27 layer  4: risk  985.3  P(collapse) 1.00  P(not placed) 0.20  P(slip) 0.00  P(tip) 0.00  tower moves 847.3  push 26.0 N  pull 1.8 N
+[15:58:11] no block passes the go rule in the twin (collapse, placement, grip): stopping here rather than gamble
+[15:58:11] finished: 1 blocks pulled and stacked, outcome 'no safe candidate'
+[15:58:11] AUTO: the loop ended: no safe candidate ([15:58:11] no block passes the go rule in the twin (collapse, placement, grip): stopping here rather than gamble)
+[15:58:11] AUTO: 'no safe candidate' is about the tower or the plan, not a robot hiccup: not restarting
+[11:58:13] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+[11:58:13] AUTO: force estimate: alive
+[11:58:13] start: TWO-STEP on the REAL ROBOT, session ts4
+[12:03:22]   the scan's height lattice slipped (pitch 29.54 mm, was 31.06; table -1.3 mm, was +0.0; empty layers [7]): fitting again with the previous globals
+[12:03:41]   refit: pitch 31.06 mm, table +0.5 mm, layers 0-23
+[12:03:41] blocks with a no go earlier in this session (left out): markers [97]
+[12:03:41] tower: 54 blocks seen, top layer 23
+[12:10:22] round 1: 23 of 54 candidate blocks are within the robot's reach for both steps (401 s)
+[12:13:53] round 1: imagined in 210 s; best five:
+[12:13:53]    marker  13 layer  2: risk   24.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 24.2  push 12.2 N  pull 1.3 N
+[12:13:53]    marker  88 layer 14: risk   39.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 39.2  push 11.8 N  pull 1.9 N
+[12:13:53]    marker  73 layer 12: risk   56.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 56.0  push 12.9 N  pull 1.8 N
+[12:13:53]    marker  29 layer  4: risk   77.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 47.0  push 20.5 N  pull 1.8 N
+[12:13:53]    marker  27 layer  4: risk  122.7  P(collapse) 0.40  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 52.3  push 25.5 N  pull 1.7 N
+[12:13:53]   operator's order: marker 27 next (vouched loose; the twin had risk 123, P(collapse) 0.40)
+[12:13:53] chosen: marker 27 (layer 4, slot 1)
+[12:14:22]   placing (twin, 30 s): layer 23 slot 0: set down 11 mm from the neighbour, slid onto it and 12 mm on; rests level 100 % (worst aim), neighbour moved 7.0 mm (13 set-downs tried)
+[12:14:22]   hand 39 C: ok
+[12:17:07] probe 10 mm: 0.74 N; best particle residual 411.7; belief effective size 16.0
+[12:18:26]   vouched by the operator: probe 0.74 N confirms it loose -> GO on the operator word
+[12:18:26]   after the update: risk 646.5, P(collapse) 0.25, P(not placed) 0.00, P(tip) 0.00, tower moves 591.5 (limit 25) -> GO
+[12:24:46]   the stacked block is in the scan's tower model (state_221.json)
+[12:29:50]   the scan's height lattice slipped (pitch 30.06 mm, was 31.06; table -13.3 mm, was +0.5; empty layers [3]): fitting again with the previous globals
+[12:30:08]   refit: pitch 31.06 mm, table -0.4 mm, layers 0-23
+[12:30:08]   scan: blocks missing []; marker 27's block is in layer 23; problems []
+[12:30:08] STACKED: marker 27 is now on top (layer 23); 1 so far
+[12:30:18] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+[12:30:19] AUTO: the robot's hand force estimate is exactly zero (or unreadable): in Franka Desk switch End Effector power off and on, then Franka Hand -> Reinitialize ('End Effector' must not read 'Not connected'); checking again every 30 s for 2 min
+[12:32:19] AUTO: the robot's hand force estimate is still zero after 2 min: going on with the force computed from the joint torques (it matched the robot's own to the 0.01 N); the robot's own cartesian force reflex is off until the estimate comes back
+[12:32:20]   belief: the operator's loose blocks [13, 18, 73] start with a deficit of 0.55 mm in every particle
+[12:32:20] start: TWO-STEP on the REAL ROBOT, session ts4
+[12:32:20] blocks with a no go earlier in this session (left out): markers [97]
+[12:32:20] tower: 54 blocks seen, top layer 23
+[12:38:36] round 1: 24 of 52 candidate blocks are within the robot's reach for both steps (376 s)
+[12:42:05] round 1: imagined in 209 s; best five:
+[12:42:05]    marker  73 layer 12: risk   23.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 23.0  push 9.5 N  pull 1.8 N
+[12:42:05]    marker  13 layer  2: risk   40.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 25.3  push 13.8 N  pull 1.3 N
+[12:42:05]    marker  88 layer 14: risk   47.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 47.2  push 12.1 N  pull 1.7 N
+[12:42:05]    marker  67 layer 11: risk  195.1  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 95.1  push 12.5 N  pull 1.4 N
+[12:42:05]    marker  78 layer 13: risk  195.9  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 95.9  push 13.3 N  pull 1.6 N
+[12:42:05]   operator's order: marker 13 next (vouched loose; the twin had risk 40, P(collapse) 0.00)
+[12:42:05] chosen: marker 13 (layer 2, slot 2), the tool gripped from its side
+[12:42:06]   placing (twin, 1 s): layer 24 slot 1: set down 0 mm from the neighbour, slid onto it and 0 mm on; rests level 100 % (worst aim), neighbour moved 0.0 mm (1 set-downs tried)
+[12:42:06]   hand 44 C: ok
+[12:45:56]   belief: layer 2 slot 2 fitted to the probe: deficit 1.5 mm (residual 0.0), set in every particle
+[12:46:28] probe 10 mm: 0.44 N; best particle residual 0.0; belief effective size 16.0
+[12:48:07]   after the update: risk 18.4, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 18.4 (limit 25) -> GO
+[12:53:12]   the stacked block is in the scan's tower model (state_223.json)
+[12:58:36]   the scan's height lattice slipped (pitch 29.96 mm, was 31.06; table -10.3 mm, was -0.4; empty layers [4]): fitting again with the previous globals
+[12:58:55]   refit: pitch 31.06 mm, table +0.2 mm, layers 0-24
+[12:58:55]   scan: blocks missing []; marker 13's block is in layer 24; problems []
+[12:58:55] STACKED: marker 13 is now on top (layer 24); 1 so far
+[13:05:19] round 2: 23 of 50 candidate blocks are within the robot's reach for both steps (384 s)
+[13:07:49] round 2: imagined in 150 s; best five:
+[13:07:49]    marker  73 layer 12: risk   21.4  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 21.4  push 9.7 N  pull 1.7 N
+[13:07:49]    marker  88 layer 14: risk   44.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 44.1  push 11.6 N  pull 1.7 N
+[13:07:49]    marker  67 layer 11: risk  194.3  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 94.3  push 12.1 N  pull 1.6 N
+[13:07:49]    marker  92 layer 15: risk 1487.1  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 1.00  tower moves 1297.1  push 25.0 N  pull 0.0 N
+[13:07:49]    marker  86 layer 14: risk 1797.1  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.75  tower moves 1622.2  push 17.1 N  pull 3.4 N
+[13:07:49]   operator's order: marker 13's block is out of the original tower already: next
+[13:07:49]   operator's order: marker 73 next (vouched loose; the twin had risk 21, P(collapse) 0.00)
+[13:07:49] chosen: marker 73 (layer 12, slot 2), the tool gripped from its side
+[13:07:49]   hand 46 C: ok
+[13:10:05] probe 10 mm: 1.77 N; best particle residual 0.0; belief effective size 14.1
+[13:10:54]   after the update: risk 18.5, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 18.5 (limit 25) -> GO
+[13:12:34]   after the push: neighbour(s) out of place [(-1, [], 0.0)]: rescanning
+[13:17:05]   the scan's height lattice slipped (pitch 29.99 mm, was 31.06; table -10.4 mm, was +0.2; empty layers [4]): fitting again with the previous globals
+[13:17:23]   refit: pitch 31.06 mm, table +0.4 mm, layers 0-24
+[13:17:37]   rescan: moved a lot []; pulling marker 73 as it is: P(collapse) 0.00 -> pull (no neighbour out a lot; 14 s)
+[13:21:32]   the stacked block is in the scan's tower model (state_226.json)
+[13:26:50]   scan: blocks missing []; marker 73's block is in layer 24; problems []
+[13:26:50] STACKED: marker 73 is now on top (layer 24); 2 so far
+[13:27:09] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+[13:27:09] AUTO: force estimate: alive
+[13:27:09] start: TWO-STEP on the REAL ROBOT, session ts4
+[13:27:09] blocks with a no go earlier in this session (left out): markers [97]
+[13:27:09] tower: 54 blocks seen, top layer 24
+[13:33:58] round 1: 21 of 48 candidate blocks are within the robot's reach for both steps (409 s)
+[13:36:14] round 1: imagined in 136 s; best five:
+[13:36:14]    marker  88 layer 14: risk  115.5  P(collapse) 0.52  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 63.7  push 12.3 N  pull 2.3 N
+[13:36:14]    marker  92 layer 15: risk 1434.2  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 1.00  tower moves 1244.2  push 24.0 N  pull 0.4 N
+[13:36:14]    marker  69 layer 11: risk 1964.3  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 1834.3  push 18.4 N  pull 2.6 N
+[13:36:14]    marker  65 layer 10: risk 2106.1  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 1998.5  push 12.9 N  pull 2.2 N
+[13:36:14]    marker  47 layer  7: risk 2399.1  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.75  tower moves 2224.4  push 20.6 N  pull 3.0 N
+[13:36:14]   operator's order: marker 18 is not within reach for both steps (nor its other end 19): skipped
+[13:36:14] no block passes the go rule in the twin (collapse, placement, grip): stopping here rather than gamble
+[13:36:14] finished: 0 blocks pulled and stacked, outcome 'no safe candidate'
+[13:36:14] AUTO: the loop ended: no safe candidate ([13:36:14] no block passes the go rule in the twin (collapse, placement, grip): stopping here rather than gamble)
+[13:36:14] AUTO: 'no safe candidate' is about the tower or the plan, not a robot hiccup: not restarting
+[13:50:06] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+[13:50:06] AUTO: force estimate: alive
+[13:50:06] start: TWO-STEP on the REAL ROBOT, session ts4
+[13:50:06] blocks with a no go earlier in this session (left out): markers [97]
+[13:50:06] tower: 54 blocks seen, top layer 24
+[14:04:05]   operator's order: marker 18: thorough reach {18: False, 19: True} (434 s)
+[14:04:05] round 1: 22 of 48 candidate blocks are within the robot's reach for both steps (839 s)
+[14:07:32] round 1: imagined in 207 s; best five:
+[14:07:32]    marker  88 layer 14: risk  115.5  P(collapse) 0.52  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 63.7  push 12.3 N  pull 2.3 N
+[14:07:32]    marker  19 layer  3: risk  129.1  P(collapse) 0.48  P(not placed) 0.00  P(slip) 0.00  P(tip) 1.00  tower moves 20.9  push 11.8 N  pull 1.3 N
+[14:07:32]    marker  92 layer 15: risk 1434.2  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 1.00  tower moves 1244.2  push 24.0 N  pull 0.4 N
+[14:07:32]    marker  69 layer 11: risk 1964.3  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 1834.3  push 18.4 N  pull 2.6 N
+[14:07:32]    marker  65 layer 10: risk 2106.1  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 1998.5  push 12.9 N  pull 2.2 N
+[14:07:32]   operator's order: marker 19 next (vouched loose; the twin had risk 129, P(collapse) 0.48)
+[14:07:32] chosen: marker 19 (layer 3, slot 0), the tool gripped from its side
+[14:08:18]   placing (twin, 46 s): layer 24 slot 2: set down 8 mm from the neighbour, slid onto it and 4 mm on; rests level 100 % (worst aim), neighbour moved 8.0 mm (13 set-downs tried)
+[14:08:18]   hand 47 C: ok
+[14:12:15] probe 10 mm: 3.20 N; best particle residual 0.0; belief effective size 13.3
+[14:13:36]   vouched by the operator: probe 3.20 N is MORE than 3 N: not loose as expected -> no go (ask the operator)
+[14:13:36]   after the update: risk 167.4, P(collapse) 0.78, P(not placed) 0.00, P(tip) 1.00, tower moves 23.1 (limit 25) -> no go
+[14:20:41]   the scan's height lattice slipped (pitch 29.46 mm, was 30.98; table +2.3 mm, was +1.0; empty layers [9]): fitting again with the previous globals
+[14:20:59]   refit: pitch 30.98 mm, table +1.5 mm, layers 0-24
+[14:20:59]   scan: blocks missing []; marker 19's block is in layer 3; problems []
+[14:27:41] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+[14:27:41] AUTO: force estimate: alive
+[14:27:41] start: TWO-STEP on the REAL ROBOT, session ts4
+[14:32:56]   the scan's height lattice slipped (pitch 30.07 mm, was 30.98; table -12.3 mm, was +1.5; empty layers [4]): fitting again with the previous globals
+[14:33:14]   refit: pitch 30.98 mm, table +1.0 mm, layers 0-24
+[14:33:14] blocks with a no go earlier in this session (left out): markers [97]
+[14:33:14] tower: 54 blocks seen, top layer 24
+[14:33:14] block 9 (markers 18/19, layer 2) is out of place: 51 mm out, turned 84 deg: taking it out first, no choosing

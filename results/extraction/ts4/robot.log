@@ -44,3 +44,35 @@ control_command_success_rate: 1
 [16:51:51]   retreat: backing out 150 mm along a straight line from the real pose
 [17:15:42] re-scan -> scan-data-929 (about 5-25 minutes)
 [17:20:36] tower check: twist -1.8 deg, yaw 134.5 deg, worst tilt 1.8 deg, worst unpushed move 1.6 mm, blocks 54
+[10:46:20] re-scan -> scan-data-930 (about 5-25 minutes)
+[10:51:46] tower check: twist -2.0 deg, yaw 134.4 deg, worst tilt 2.1 deg, worst unpushed move 0.0 mm, blocks 54
+[11:10:32] re-scan -> scan-data-931 (about 5-25 minutes)
+[11:16:56] tower check: twist -1.7 deg, yaw 134.4 deg, worst tilt 21.3 deg, worst unpushed move 1.4 mm, blocks 54
+[12:25:20] re-scan -> scan-data-932 (about 5-25 minutes)
+[12:30:34] tower check: twist +84.6 deg, yaw 43.7 deg, worst tilt 1.9 deg, worst unpushed move 0.0 mm, blocks 54
+[13:25:08] re-scan -> scan-data-933 (about 5-25 minutes)
+[13:29:51] tower check: twist -2.1 deg, yaw 133.7 deg, worst tilt 2.4 deg, worst unpushed move 1.9 mm, blocks 54
+[13:57:36] re-scan -> scan-data-934 (about 5-25 minutes)
+[14:02:40] tower check: twist -1.5 deg, yaw 133.8 deg, worst tilt 1.8 deg, worst unpushed move 0.0 mm, blocks 54
+[14:06:13] re-scan -> scan-data-935 (about 5-25 minutes)
+[14:11:32] tower check: twist -1.5 deg, yaw 133.2 deg, worst tilt 2.5 deg, worst unpushed move 3.8 mm, blocks 54
+[14:34:25] re-scan -> scan-data-936 (about 5-25 minutes)
+[14:39:45] tower check: twist -2.0 deg, yaw 133.3 deg, worst tilt 2.4 deg, worst unpushed move 1.8 mm, blocks 54
+[15:15:55] re-scan -> scan-data-937 (about 5-25 minutes)
+[15:21:08] tower check: twist -2.1 deg, yaw 132.8 deg, worst tilt 2.2 deg, worst unpushed move 0.0 mm, blocks 54
+[15:42:58] re-scan -> scan-data-938 (about 5-25 minutes)
+[15:48:36] tower check: twist -2.6 deg, yaw 133.2 deg, worst tilt 1.8 deg, worst unpushed move 4.2 mm, blocks 54
+[11:58:13] re-scan -> scan-data-939 (about 5-25 minutes)
+[12:03:41] tower check: twist -4.2 deg, yaw 131.2 deg, worst tilt 2.0 deg, worst unpushed move 0.0 mm, blocks 54
+[12:24:46] re-scan -> scan-data-940 (about 5-25 minutes)
+[12:30:08] tower check: twist -4.9 deg, yaw 130.5 deg, worst tilt 1.9 deg, worst unpushed move 3.6 mm, blocks 54
+[12:53:12] re-scan -> scan-data-941 (about 5-25 minutes)
+[12:58:55] tower check: twist -4.5 deg, yaw 130.2 deg, worst tilt 2.0 deg, worst unpushed move 2.3 mm, blocks 54
+[13:12:34] re-scan -> scan-data-942 (about 5-25 minutes)
+[13:17:23] tower check: twist -4.4 deg, yaw 130.0 deg, worst tilt 2.3 deg, worst unpushed move 3.3 mm, blocks 54
+[13:21:32] re-scan -> scan-data-943 (about 5-25 minutes)
+[13:26:50] tower check: twist -4.4 deg, yaw 130.3 deg, worst tilt 2.3 deg, worst unpushed move 2.7 mm, blocks 54
+[14:15:15] re-scan -> scan-data-944 (about 5-25 minutes)
+[14:20:59] tower check: twist -3.6 deg, yaw 130.6 deg, worst tilt 2.7 deg, worst unpushed move 2.8 mm, blocks 54
+[14:27:41] re-scan -> scan-data-945 (about 5-25 minutes)
+[14:33:14] tower check: twist +1.5 deg, yaw -44.8 deg, worst tilt 26.2 deg, worst unpushed move 0.0 mm, blocks 54

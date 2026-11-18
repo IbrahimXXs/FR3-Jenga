@@ -1,0 +1,25 @@
+[13:50:06] start: TWO-STEP on the REAL ROBOT, session ts4
+[13:50:06] blocks with a no go earlier in this session (left out): markers [97]
+[13:50:06] tower: 54 blocks seen, top layer 24
+[14:04:05]   operator's order: marker 18: thorough reach {18: False, 19: True} (434 s)
+[14:04:05] round 1: 22 of 48 candidate blocks are within the robot's reach for both steps (839 s)
+[14:07:32] round 1: imagined in 207 s; best five:
+[14:07:32]    marker  88 layer 14: risk  115.5  P(collapse) 0.52  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 63.7  push 12.3 N  pull 2.3 N
+[14:07:32]    marker  19 layer  3: risk  129.1  P(collapse) 0.48  P(not placed) 0.00  P(slip) 0.00  P(tip) 1.00  tower moves 20.9  push 11.8 N  pull 1.3 N
+[14:07:32]    marker  92 layer 15: risk 1434.2  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 1.00  tower moves 1244.2  push 24.0 N  pull 0.4 N
+[14:07:32]    marker  69 layer 11: risk 1964.3  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 1834.3  push 18.4 N  pull 2.6 N
+[14:07:32]    marker  65 layer 10: risk 2106.1  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 1998.5  push 12.9 N  pull 2.2 N
+[14:07:32]   operator's order: marker 19 next (vouched loose; the twin had risk 129, P(collapse) 0.48)
+[14:07:32] chosen: marker 19 (layer 3, slot 0), the tool gripped from its side
+[14:08:18]   placing (twin, 46 s): layer 24 slot 2: set down 8 mm from the neighbour, slid onto it and 4 mm on; rests level 100 % (worst aim), neighbour moved 8.0 mm (13 set-downs tried)
+[14:08:18]   hand 47 C: ok
+[14:12:15] probe 10 mm: 3.20 N; best particle residual 0.0; belief effective size 13.3
+[14:13:36]   vouched by the operator: probe 3.20 N is MORE than 3 N: not loose as expected -> no go (ask the operator)
+[14:13:36]   after the update: risk 167.4, P(collapse) 0.78, P(not placed) 0.00, P(tip) 1.00, tower moves 23.1 (limit 25) -> no go
+[14:15:15] re-scan -> scan-data-944 (about 5-25 minutes)
+[14:20:41]   the scan's height lattice slipped (pitch 29.46 mm, was 30.98; table +2.3 mm, was +1.0; empty layers [9]): fitting again with the previous globals
+[14:20:59]   refit: pitch 30.98 mm, table +1.5 mm, layers 0-24
+[14:20:59] tower check: twist -3.6 deg, yaw 130.6 deg, worst tilt 2.7 deg, worst unpushed move 2.8 mm, blocks 54
+[14:20:59]   scan: blocks missing []; marker 19's block is in layer 3; problems []
+/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

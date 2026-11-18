@@ -259,6 +259,38 @@ def watch_camera(proc, logf, until=None):
     copy_new()
 
 
+def lattice_check(auto, prev_path, scan_state, tag):
+    """(2026-11-17, scan 932) The fit can slip its height lattice: layer pitch 30.05 mm instead of 31.0, table 13 mm low, layer 3 'empty' and
+    every layer above numbered one too high (top layer 23 instead of 22; the slots of a layer flip with its parity). The blocks never move
+    up or down by a layer: when the pitch moved by more than 0.4 mm, the table by more than 5 mm, or a layer below the top came out empty,
+    fit again with the previous scan's globals (hand-eye, sticker size, block length, pitch) and use that."""
+    try:
+        a, b = json.loads(Path(prev_path).read_text()), json.loads(Path(scan_state).read_text())
+    except (OSError, ValueError):
+        return scan_state
+    ta, tb = a["tower"], b["tower"]
+    counts = {}
+    for blk in b["blocks"].values():
+        counts[blk["layer"]] = counts.get(blk["layer"], 0) + 1
+    empty = [L for L in range(0, max(counts)) if counts.get(L, 0) == 0]
+    dh, dz = 1000 * abs(tb["layer_height_m"] - ta["layer_height_m"]), 1000 * abs(tb["table_z_m"] - ta["table_z_m"])
+    if dh <= 0.4 and dz <= 5.0 and not empty:
+        return scan_state
+    log(f"  the scan's height lattice slipped (pitch {1000 * tb['layer_height_m']:.2f} mm, was {1000 * ta['layer_height_m']:.2f}; table "
+        f"{1000 * tb['table_z_m']:+.1f} mm, was {1000 * ta['table_z_m']:+.1f}; empty layers {empty}): fitting again with the previous globals")
+    out = ROOT / f"results/scan-data-{tag}/reconstruction_fixed"
+    r = auto.sh([sys.executable, "scripts/reconstruct_tower.py", str(ROOT / f"results/scan-data-{tag}"), "--fix-globals", str(prev_path),
+                 "--output", str(out)], timeout=1800)
+    fixed = out / "tower_state.json"
+    if not fixed.exists():
+        log(f"  the refit failed ({(r.stdout + r.stderr)[-200:]}): keeping the first fit")
+        return scan_state
+    c = json.loads(fixed.read_text())
+    log(f"  refit: pitch {1000 * c['tower']['layer_height_m']:.2f} mm, table {1000 * c['tower']['table_z_m']:+.1f} mm, layers 0-"
+        f"{max(blk['layer'] for blk in c['blocks'].values())}")
+    return fixed
+
+
 def real_scan(auto, state_path, tag, min_twist, pushed=()):
     """Scan, reconstruct and check; returns (new state path, problems)."""
     while (ROOT / f"results/scan-data-{tag}").exists():  # never reuse a scan folder: rescan() empties it first
@@ -267,6 +299,7 @@ def real_scan(auto, state_path, tag, min_twist, pushed=()):
     scan_state = auto.rescan(tag, state_path)
     if scan_state is None:
         return None, ["no usable scan"]
+    scan_state = lattice_check(auto, state_path, scan_state, tag)
     problems = [p for p in auto.check_tower(state_path, scan_state, set(pushed), min_twist)
                 if not p.startswith(("missing blocks", "only "))]  # extracted blocks are expected to be missing; the driver compares the block sets itself
     k = int(re.search(r"(\d+)", auto.latest_state().name).group(1)) + 1

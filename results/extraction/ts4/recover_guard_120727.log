@@ -1,0 +1,29 @@
+robot control: real-time (SCHED_FIFO)
+WARNING: the robot's force estimate O_F_ext_hat_K is exactly zero (a controller fault, seen after a reflex on 2026-11-16): the force is computed from the joint torque estimate instead
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+placed block 22 modelled on layer 22 at (415, 24, 699) mm, 38 mm longer at both ends
+no straight line off the placed block: the open hand is still around it: planning straight home from here
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+home above the tool: the start pose is inside the planner's link-to-link margin (['fr3_link5_collision / body:fh_hand']): planned out ignoring that pair
+RECOVERED HOME
+  force guard [guard test 1: up 4 cm]: 2.5 N in the first 50 ms, 4.2 N in 300 ms, peak 6.0 N at 1.07 s (sample 1043), limit 6.0 N, wrench from robot
+guard test 1 up 4 cm: STOPPED (force estimate deviated by 6.0 N (limit 6.0 N))
+  force guard [guard test 2: up 4 cm]: 1.4 N in the first 50 ms, 3.5 N in 300 ms, peak 6.0 N at 1.62 s (sample 1595), limit 6.0 N, wrench from robot
+guard test 2 up 4 cm: STOPPED (force estimate deviated by 6.0 N (limit 6.0 N))
+  force guard [guard test 3: up 4 cm]: 1.7 N in the first 50 ms, 3.1 N in 300 ms, peak 5.9 N at 3.98 s (sample 3975), limit 6.0 N, wrench from robot
+  force guard [guard test 3: down 4 cm]: 0.9 N in the first 50 ms, 2.9 N in 300 ms, peak 5.6 N at 4.10 s (sample 4093), limit 6.0 N, wrench from robot

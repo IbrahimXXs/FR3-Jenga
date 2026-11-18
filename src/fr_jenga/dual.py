@@ -24,6 +24,9 @@ START_TOLERANCE = 0.01  # rad between the robot's pose and the trajectory start
 # libfranka example thresholds: contact above these stops the robot.
 COLLISION_TORQUE = [20.0, 20.0, 18.0, 18.0, 16.0, 14.0, 12.0]
 COLLISION_FORCE = [20.0, 20.0, 20.0, 25.0, 25.0, 25.0]
+GUARD_SETTLE = 0.35  # s: the start of a guarded move is not judged (the joints breaking loose; 0.15 s still let a 6.2 N jump stop a lowering, 2026-11-18)
+GUARD_WINDOW = 0.5  # s: a guarded move compares the force with its value this long ago (drift vs contact, 2026-11-17)
+GRIPPER_HOT_C, GRIPPER_COOL_C = float(os.environ.get("FR_JENGA_HAND_HOT", 55.0)), 45.0  # (operator may raise HOT for a session)  # no new grasp at or above HOT; wait (fingers open) down to COOL (2026-11-17: 58 C -> hand dropped off)
 
 
 @dataclass
@@ -148,13 +151,14 @@ def _worker(ip: str, commands, results, shared, abort) -> None:
             return
         if kind == "state":
             state = robot.read_once()
-            width = None
+            width = temp = None
             if gripper is not None:
                 try:
-                    width = float(gripper.read_once().width)
+                    gs = gripper.read_once()
+                    width, temp = float(gs.width), float(gs.temperature)
                 except Exception:
-                    width = None
-            results.put(("state", dict(q=list(state.q), mode=str(state.robot_mode), pose=list(state.O_T_EE), gripper_width=width, force=ext_wrench(state, model)[0],
+                    width = temp = None
+            results.put(("state", dict(q=list(state.q), mode=str(state.robot_mode), pose=list(state.O_T_EE), gripper_width=width, gripper_temp_C=temp, force=ext_wrench(state, model)[0],
                                       force_source="computed from joint torques" if ext_wrench(state, model)[1] else "robot")))
             continue
         if kind == "recover":  # clear a reflex (e.g. self-collision avoidance) so the next process can move the arm
@@ -171,7 +175,8 @@ def _worker(ip: str, commands, results, shared, abort) -> None:
                 g = payload
                 success = gripper.grasp(g["width"], g["speed"], g["force"], g["eps_inner"], g["eps_outer"])
                 state = gripper.read_once()
-                results.put(("grasp", dict(success=bool(success), width=float(state.width), is_grasped=bool(state.is_grasped))))
+                results.put(("grasp", dict(success=bool(success), width=float(state.width), is_grasped=bool(state.is_grasped),
+                                           temp_C=float(state.temperature))))
             except Exception as exc:
                 results.put(("error", f"grasp: {type(exc).__name__}: {exc}"))
             continue
@@ -180,6 +185,12 @@ def _worker(ip: str, commands, results, shared, abort) -> None:
                 if gripper is None:
                     raise RuntimeError("no gripper connection")
                 gripper.move(float(payload["width"]), float(payload["speed"]))
+                # (2026-11-17) a move leaves the motor holding the fingers: the idle hand went 57 -> 58 C with nothing in it and dropped off
+                # the controller. Nothing is held after a move (grasps use grasp()): stop() ends it and lets the motor rest
+                try:
+                    gripper.stop()
+                except Exception:  # noqa: BLE001
+                    pass
                 results.put(("done", "ok"))
             except Exception as exc:
                 results.put(("error", f"gripper: {type(exc).__name__}: {exc}"))
@@ -325,10 +336,36 @@ class DualArm:
         self.world.set_gripper(width)
         self._show(self.q if self.q is not None else self.world.data.qpos[self.world.qadr])
 
+    def gripper_cool(self, hot: float = GRIPPER_HOT_C, cool: float = GRIPPER_COOL_C, max_wait: float = 1200.0) -> None:
+        """(2026-11-17) Wait, fingers open, until the hand is below ``hot`` (then down to ``cool``) before it clamps again. The side grip held
+        the tool at 60 N for ~7 min and the hand went 31 -> 58 C; Desk then showed "End Effector: Not connected" (also on 11-16). Raises if
+        the temperature cannot be read (the hand is not connected) or it does not cool within ``max_wait`` s."""
+        t = self.real_state().get("gripper_temp_C")
+        if t is None:
+            raise RuntimeError("the gripper does not answer (Desk: End Effector power off/on, Franka Hand -> Reinitialize)")
+        print(f"gripper temperature {t:.0f} C", flush=True)
+        if t < hot:
+            return
+        # (2026-11-17) a powered hand does not cool (57-59 C for 10+ min, fingers open, motor stopped): waiting here only ends when it drops
+        # off. Stop now, nothing grasped; the driver asks for the Desk power-off and retries
+        raise RuntimeError(f"the gripper is too hot to grasp ({t:.0f} C, limit {hot:.0f} C): it cools only with the End Effector powered off")
+        t0 = time.time()
+        while t > cool:
+            if time.time() - t0 > max_wait:
+                raise RuntimeError(f"the gripper is still {t:.0f} C after {max_wait / 60:.0f} min: not grasping")
+            print(f"gripper at {t:.0f} C: waiting with the fingers open until it is {cool:.0f} C", flush=True)
+            time.sleep(30)
+            t = self.real_state().get("gripper_temp_C")
+            if t is None:
+                raise RuntimeError("the gripper stopped answering while it cooled")
+        print(f"gripper cooled to {t:.0f} C after {(time.time() - t0) / 60:.1f} min", flush=True)
+
     def grasp(self, width: float, speed: float = 0.03, force: float = 20.0, eps_inner: float = 0.02, eps_outer: float = 0.02) -> dict:
-        """Close on an object of expected ``width`` (m). Returns success, the measured width and the gripper's is_grasped flag."""
+        """Close on an object of expected ``width`` (m). Returns success, the measured width and the gripper's is_grasped flag. A hot hand
+        is let cool first (gripper_cool)."""
         if self.worker is None:
             raise RuntimeError("grasping needs the real robot")
+        self.gripper_cool()
         self.commands.put(("grasp", dict(width=width, speed=speed, force=force, eps_inner=eps_inner, eps_outer=eps_outer)))
         kind, payload = self._wait(40)
         if kind == "error":
@@ -377,6 +414,7 @@ class DualArm:
                 raise RuntimeError(f"{label}: trajectory rejected: {'; '.join(problems)}")
         self.force_log = []
         base_force = np.array(self.real_state()["force"][:3]) if self.worker is not None else None
+        f_hist = []
         abort_reason = None
         start = time.perf_counter()
         worst = 0.0
@@ -406,8 +444,27 @@ class DualArm:
                     err = float(np.max(np.abs(q_cmd - q_meas)))
                     worst = max(worst, err)
                     tick(q_cmd, err)
-                    dev = float(np.linalg.norm(np.array(self.shared[15:18]) - base_force))
-                    self.force_log.append((time.perf_counter() - start, k, dev))
+                    f_now = np.array(self.shared[15:18])
+                    t_now = time.perf_counter() - start
+                    if force_stop_ok:
+                        # (2026-11-17) a guarded move (placing, pushing in): in free air the estimate creeps 1-2 N per 0.5 s while the arm
+                        # moves slowly (the guard tripped at 6 N 1-4 s into 4 cm lines with nothing near, with the robot's own estimate as
+                        # well as the computed one); a contact rises within a fraction of a second. Compare with the reading GUARD_WINDOW ago.
+                        if t_now < GUARD_SETTLE:
+                            # (2026-11-17, marker 55: 3-6 N within 50 ms of every move's start: the joints breaking loose, not a contact) the
+                            # guard follows the reading for the first GUARD_SETTLE s (1-1.5 mm at these speeds; every guarded line starts
+                            # 10 mm or more before any contact)
+                            f_hist.clear()
+                        f_hist.append((t_now, f_now))
+                        while len(f_hist) > 1 and f_hist[1][0] <= t_now - GUARD_WINDOW:
+                            f_hist.pop(0)
+                        # in the first GUARD_WINDOW the oldest reading of this move, not the idle one before it (2026-11-17, marker 37: a
+                        # 6.6 N jump at 0.51 s against the idle reading stopped a lowering 70 mm up)
+                        ref = f_hist[0][1]
+                    else:
+                        ref = base_force
+                    dev = float(np.linalg.norm(f_now - ref))
+                    self.force_log.append((t_now, k, dev))
                     if err > MAX_TRACKING_ERROR and not self.abort.is_set():
                         abort_reason = f"tracking error reached {err:.3f} rad"
                         self.abort.set()
@@ -426,6 +483,7 @@ class DualArm:
             if outcome[0] == "error" and "start_pose_invalid" in str(outcome[1]) and not retried:
                 print(f"{label}: start pose rejected by the robot, retrying once", flush=True)
                 return self.run(path, label, tower, on_tick, retried=True, force_limit=force_limit, traj=traj, validate=False)
+            self._force_summary(label, force_limit)
             if outcome[0] == "error" and force_stop_ok and abort_reason and abort_reason.startswith("force"):
                 self.q = np.array(self.real_state()["q"])  # where the guarded move stopped
                 self._show(self.q)
@@ -439,6 +497,20 @@ class DualArm:
         self._show(self.q)
         return dict(label=label, duration_s=traj.duration, wall_s=time.perf_counter() - start, max_tracking_error_rad=worst,
                     waypoints=len(path), max_force_deviation_N=max((f[2] for f in self.force_log), default=0.0))
+
+    def _force_summary(self, label, force_limit) -> None:
+        """(2026-11-17) With the robot's hand wrench dead, guarded moves stopped 0-1 mm into their line at 6-10 N with nothing touching: print
+        how the deviation from the start reading builds up in each guarded move (first 50 ms, first 300 ms, peak and when)."""
+        if force_limit is None or not self.force_log:
+            return
+        t = np.array([f[0] for f in self.force_log])
+        d = np.array([f[2] for f in self.force_log])
+        k = np.array([f[1] for f in self.force_log])
+        i = int(np.argmax(d))
+        first = lambda s: float(d[t <= s].max()) if np.any(t <= s) else float("nan")  # noqa: E731
+        src = "computed" if len(self.shared) > 21 and self.shared[21] else "robot"
+        print(f"  force guard [{label}]: {first(0.05):.1f} N in the first 50 ms, {first(0.3):.1f} N in 300 ms, peak {d[i]:.1f} N at "
+              f"{t[i]:.2f} s (sample {int(k[i])}), limit {force_limit:.1f} N, wrench from {src}", flush=True)
 
     def close(self) -> None:
         if self.worker is not None and self.worker.is_alive():

@@ -1,0 +1,18 @@
+robot control: real-time (SCHED_FIFO)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+far face seen before the push (24 cm, 35 deg down)
+marker 200 [-0.3, -0.9, -0.2] mm from the saved placement: the tool is in its socket
+side grasp: hand coming in along [0.9, -0.44, 0.0], fingers closing along [0.44, 0.9, -0.0]
+handle gripped from the side at 29.5 mm, 60 N (TCP 225.8 mm high)
+[20261117-110347] marker 45: stroke 40 mm after a 100 mm approach line, hand roll 90 deg (side grasp)
+  done: peak force deviation 2.4 N, tracking 0.0006 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261117-110347-m45
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261117-110347-m45; holding the tool and waiting for the decision
+decision: PUSH, PULL AND STACK
+[20261117-110611] marker 45: stroke 96 mm after a 100 mm approach line, hand roll 90 deg (side grasp)
+  done: peak force deviation 7.0 N, tracking 0.0009 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261117-110611-m45
+pushed 40 % out
+side insertion 1: seated (TCP [189.2, 353.4, 226.2] mm, handle centre [189.2, 353.0, 225.8])
+the tool is back in its socket (side grasp)
+tool returned: the tool is back in its socket, the hand is empty
+neighbour check (before/after): 14971 pixels came nearer; block 21 (markers 42/43, layer 7) 33 mm out of place (2.6 cm2), block 23 (markers 46/47, layer 7) 33 mm out of place (3.9 cm2)
+NEIGHBOUR OUT: [{"block": 21, "markers": [42, 43], "layer": 7, "slot": 0, "area_cm2": 2.6, "out_mm": 33.3}, {"block": 23, "markers": [46, 47], "layer": 7, "slot": 2, "area_cm2": 3.9, "out_mm": 32.6}]

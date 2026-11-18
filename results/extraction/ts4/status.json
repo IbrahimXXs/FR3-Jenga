@@ -1,9 +1,8 @@
 {
- "phase": "planning",
- "detail": "round 1: which of 60 blocks the robot can push and pull",
- "time": "17:31:46",
- "pid": 162384,
+ "phase": "scanning",
+ "detail": "full scan and reconstruction -> scan-data-945 (5-25 min)",
+ "time": "14:27:41",
+ "pid": 986351,
  "session": "ts4",
- "extracted": [],
- "round": 1
+ "extracted": []
 }

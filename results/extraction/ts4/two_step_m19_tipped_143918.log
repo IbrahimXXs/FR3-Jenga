@@ -1,0 +1,53 @@
+robot control: real-time (SCHED_FIFO)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+tipped block 9 (markers 19/18): far end 26.2 deg down, face centre at 51 mm; pull 159 mm along the block
+  top look: layer 24 slot 0: surface at 738 mm (free; a block's top is at 775 mm)
+  top look: layer 24 slot 1: surface at 767 mm (taken; a block's top is at 775 mm)
+  top look: layer 24 slot 2: surface at 767 mm (taken; a block's top is at 775 mm)
+place height: 759 mm from the scan (depth gave 751 mm)
+place: layer 24 slot 0, centre [332.0, -44.0, 759.0] mm
+set-down: the layer below reaches +3 mm past the slot's outer side: set down 13 mm from the neighbour
+  tipped grasp search failed: {'pull along the block': 71, 'descent': 49}
+  tipped grasp search failed: {'back off and turn level': 15, 'descent': 49, 'pull along the block': 56}
+  carry: no collision-free move with the block to above the slot {'above the slot': 2}
+  carry: no collision-free move with the block to above the slot {'above the slot': 2}
+  carry: no collision-free move with the block to above the slot {'above the slot': 2}
+  carry: no collision-free move with the block to above the slot {'above the slot': 2}
+  carry: no collision-free move with the block to above the slot {'above the slot': 1, 'lowering IK': 1}
+  carry: no collision-free move with the block to above the slot {'above the slot': 1, 'lowering IK': 1}
+  carry: no collision-free move with the block to above the slot {'above the slot': 1, 'lowering IK': 1}
+  carry: no collision-free move with the block to above the slot {'above the slot': 1, 'lowering IK': 1}
+  carry: no collision-free move with the block to above the slot {'above the slot': 1, 'lowering IK': 1}
+  carry: no collision-free move with the block to above the slot {'above the slot': 1, 'lowering IK': 1}
+  carry: no collision-free move with the block to above the slot {'above the slot': 1, 'lowering IK': 1}
+  carry: no collision-free move with the block to above the slot {'above the slot': 1, 'lowering IK': 1}
+  carry: no collision-free move with the block to above the slot {'above the slot': 1, 'lowering IK': 1}
+  carry: no collision-free move with the block to above the slot {'above the slot': 1, 'lowering IK': 1}
+  carry: no collision-free move with the block to above the slot {'above the slot': 1, 'lowering IK': 1}
+  carry: no collision-free move with the block to above the slot {'above the slot': 1, 'lowering IK': 1}
+tipped pull: level, 145 mm
+grasp: hand tilted 20 deg outward and 26 deg with the block, pads 24 mm from its end
+far end marker 18 live: 14 mm from the scan, tilted 23.0 deg down (scan 26.2), axis 6.8 deg from the scan's
+  carry: no collision-free move with the block to above the slot {'above the slot': 1, 'lowering IK': 1}
+  carry: no collision-free move with the block to above the slot {'above the slot': 1, 'lowering IK': 1}
+gripper temperature 47 C
+grasped: width 50.9 mm
+  force guard [pull the tipped block out along itself]: 1.6 N in the first 50 ms, 4.0 N in 300 ms, peak 8.1 N at 6.79 s (sample 6787), limit 35.0 N, wrench from robot
+pulled out
+  force guard [lower onto the tower]: 0.0 N in the first 50 ms, 4.6 N in 300 ms, peak 6.2 N at 0.47 s (sample 449), limit 6.0 N, wrench from computed
+lowering stopped 71 mm above the end of the line (force estimate deviated by 6.2 N (limit 6.0 N)): not letting go; settling, then lowering on
+  force guard [lower onto the tower]: 0.0 N in the first 50 ms, 1.0 N in 300 ms, peak 2.0 N at 7.27 s (sample 7265), limit 6.0 N, wrench from robot
+lowered: reached the place height
+  force guard [slide the held block onto its neighbour]: 0.0 N in the first 50 ms, 0.9 N in 300 ms, peak 3.6 N at 0.66 s (sample 654), limit 5.0 N, wrench from robot
+held slide: 15 of 15 mm towards the neighbour
+push the block in: the hand leaned 20 deg along the block (a vertical hand does not reach)
+  force guard [push the block in]: 0.0 N in the first 50 ms, 1.1 N in 300 ms, peak 2.9 N at 0.66 s (sample 652), limit 10.0 N, wrench from robot
+push the block in: 36 of 36 mm
+align: block ends at -74 / +81 mm along it (length seen 155 mm)
+align: the layer below is not clear beside the block: measured against the planned centre
+align: centred (+3.5 mm)
+confirm: block top at 768 mm (expected 775)
+confirm: 30 mm above the layer below (one layer is 31 mm)
+side check: the neighbour's top is not seen
+STACKED: layer 24 slot 0, confirmed
+TWO-STEP DONE

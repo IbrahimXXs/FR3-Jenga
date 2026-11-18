@@ -1,0 +1,33 @@
+robot control: real-time (SCHED_FIFO)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+  top look: layer 24 slot 0: surface at 738 mm (free; a block's top is at 777 mm)
+  top look: layer 24 slot 1: surface at 768 mm (taken; a block's top is at 777 mm)
+  top look: layer 24 slot 2: surface at 738 mm (free; a block's top is at 777 mm)
+place height: 759 mm from the scan (depth gave 752 mm)
+place: layer 24 slot 0, centre [417.0, 15.0, 759.0] mm
+set-down: the layer below reaches +4 mm past the slot's outer side: set down 14 mm from the neighbour
+  carry: no collision-free move with the block to above the slot {'above the slot': 2}
+  carry: no collision-free move with the block to above the slot {'above the slot': 2}
+  carry: no collision-free move with the block to above the slot {'lowering IK': 1, 'above the slot': 1}
+  carry: no collision-free move with the block to above the slot {'lowering IK': 1, 'above the slot': 1}
+grasp: hand tilted 50 deg outward, pads 20 mm from the far end
+far end marker 72: the block is 59 mm out (expected 65), +0 mm sideways, end face centre at 385 mm (scan 388)
+gripper temperature 46 C
+grasped: width 49.4 mm
+  force guard [pull the block out]: 4.9 N in the first 50 ms, 12.1 N in 300 ms, peak 22.2 N at 5.81 s (sample 5800), limit 35.0 N, wrench from computed
+pulled out
+  force guard [lower onto the tower]: 0.0 N in the first 50 ms, 3.2 N in 300 ms, peak 6.1 N at 7.43 s (sample 7426), limit 6.0 N, wrench from robot
+lowered: stopped on contact, -3 mm from the planned contact
+  force guard [slide the held block onto its neighbour]: 0.0 N in the first 50 ms, 1.2 N in 300 ms, peak 2.2 N at 0.66 s (sample 653), limit 5.0 N, wrench from robot
+held slide: 16 of 16 mm towards the neighbour
+push the block in: the hand leaned 20 deg along the block (a vertical hand does not reach)
+  force guard [push the block in]: 0.0 N in the first 50 ms, 0.9 N in 300 ms, peak 3.0 N at 0.94 s (sample 934), limit 10.0 N, wrench from robot
+push the block in: 36 of 36 mm
+align: block ends at -75 / +82 mm along it (length seen 157 mm)
+align: the layer below is not clear beside the block: measured against the planned centre
+align: centred (+3.5 mm)
+confirm: block top at 768 mm (expected 775)
+confirm: 29 mm above the layer below (one layer is 31 mm)
+side check: the neighbour's top is not seen
+STACKED: layer 24 slot 0, confirmed
+TWO-STEP DONE

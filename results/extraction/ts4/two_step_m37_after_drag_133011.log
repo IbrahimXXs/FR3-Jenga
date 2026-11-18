@@ -1,0 +1,17 @@
+robot control: real-time (SCHED_FIFO)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+  top look: layer 22 slot 0: surface at 705 mm (taken; a block's top is at 715 mm)
+  top look: layer 22 slot 1: surface at 706 mm (taken; a block's top is at 715 mm)
+  top look: layer 22 slot 2: surface at 676 mm (free; a block's top is at 715 mm)
+place height: 699 mm from the scan (depth gave 690 mm)
+place: layer 22 slot 2, centre [319.0, -43.0, 699.0] mm
+set-down: 8 mm from the neighbour, then 4 mm past the touch: the twin's best
+grasp: hand tilted 40 deg outward, pads 20 mm from the far end
+far end marker 36: the block is 60 mm out (expected 64), -2 mm sideways, end face centre at 201 mm (scan 203)
+gripper temperature 59 C
+gripper at 59 C: waiting with the fingers open until it is 45 C
+gripper at 59 C: waiting with the fingers open until it is 45 C
+gripper at 58 C: waiting with the fingers open until it is 45 C
+gripper at 59 C: waiting with the fingers open until it is 45 C
+gripper at 59 C: waiting with the fingers open until it is 45 C
+gripper at 59 C: waiting with the fingers open until it is 45 C

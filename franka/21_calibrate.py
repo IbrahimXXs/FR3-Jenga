@@ -274,7 +274,10 @@ class Calibrator(demo20.Demo):
     # across one pair of the square handle's faces, the hand comes in horizontally. The push then has the hand pointing down (or anywhere
     # round the rod) and the rod level: the arm need not swing its wrist back (2026-11-14 study: push lines for 36 of 36 candidates, the grasp
     # along the fingers 25, with the wall 40 cm behind the base). Chosen per block only where the usual grasp has no push line.
-    SIDE_GRASP_FORCE = 60.0  # N: the push loads the pads along their faces (friction only); 2 pads x 60 N against pushes of at most ~13 N
+    # N: the push loads the pads along their faces (friction only). 60 N until 2026-11-17: the hand holds the tool for ~7 min per block (pick-up,
+    # probe, decision, push) and went 31 -> 58 C, then dropped off the controller (Desk: End Effector not connected). The motor heat goes with
+    # the square of the force: 40 N is less than half; 2 pads x 40 N still hold far more than the pushes (peaks 2-7 N, at most ~13 N)
+    SIDE_GRASP_FORCE = 30.0  # (2026-11-17 afternoon) 40 N still took the hand 40 -> 57 C in one tool cycle: 2 pads x 30 N hold ~24 N by friction
     SIDE_ROLLS = tuple(range(0, 360, 30))  # hand turned about the rod from "pointing down", degrees
     SIDE_APPROACH = (0.12, 0.15, 0.18)  # m: the horizontal approach line to the handle starts this far from it (outside the 7 cm keep-out box)
     SIDE_LIFT = 0.120  # m: straight up out of the socket (as the usual pick-up line)

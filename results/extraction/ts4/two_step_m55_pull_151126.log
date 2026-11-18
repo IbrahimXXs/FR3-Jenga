@@ -1,0 +1,46 @@
+robot control: real-time (SCHED_FIFO)
+WARNING: the robot's force estimate O_F_ext_hat_K is exactly zero (a controller fault, seen after a reflex on 2026-11-16): the force is computed from the joint torque estimate instead
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+  top look: layer 22 slot 0: surface at 706 mm (taken; a block's top is at 715 mm)
+  top look: layer 22 slot 1: surface at 706 mm (taken; a block's top is at 715 mm)
+  top look: layer 22 slot 2: surface at 706 mm (taken; a block's top is at 715 mm)
+place height: 730 mm from the scan (depth gave 721 mm)
+place: layer 23 slot 1 (a new layer), centre [378.0, -15.0, 730.0] mm
+grasp: hand tilted 40 deg outward, pads 20 mm from the far end
+far end marker 54: the block is 46 mm out (expected 46), -7 mm sideways, end face centre at 294 mm (scan 298)
+gripper temperature 47 C
+grasped: width 50.7 mm
+  force guard [pull the block out]: 3.6 N in the first 50 ms, 7.0 N in 300 ms, peak 17.0 N at 6.26 s (sample 6255), limit 35.0 N, wrench from robot
+pulled out
+  force guard [lower onto the tower]: 2.8 N in the first 50 ms, 5.0 N in 300 ms, peak 6.1 N at 0.50 s (sample 471), limit 6.0 N, wrench from robot
+lowering stopped 71 mm above the end of the line (force estimate deviated by 6.1 N (limit 6.0 N)): not letting go; settling, then lowering on
+  force guard [lower onto the tower]: 1.8 N in the first 50 ms, 1.8 N in 300 ms, peak 2.9 N at 7.15 s (sample 7143), limit 6.0 N, wrench from robot
+lowered: reached the place height
+  force guard [push the block in]: 4.3 N in the first 50 ms, 6.5 N in 300 ms, peak 8.7 N at 0.52 s (sample 514), limit 10.0 N, wrench from robot
+push the block in: 36 of 36 mm
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+look at the block's ends: the start pose is inside the planner's link-to-link margin (['fr3_link5_collision / fr3_link7_collision']): planned out ignoring that pair
+align: block ends at -83 / +79 mm along it (length seen 162 mm)
+align: layer below from -67 to +93 mm: the block sits -15.0 mm off its middle
+align: push 15 mm in from the other end: the hand leaned 35 deg along the block (a vertical hand does not reach)
+  force guard [align: push 15 mm in from the other end]: 3.3 N in the first 50 ms, 3.8 N in 300 ms, peak 3.8 N at 0.06 s (sample 58), limit 10.0 N, wrench from robot
+align: push 15 mm in from the other end: 15 of 15 mm
+confirm: block top at 738 mm (expected 746)
+confirm: 31 mm above the layer below (one layer is 31 mm)
+STACKED: layer 23 slot 1, confirmed
+TWO-STEP DONE

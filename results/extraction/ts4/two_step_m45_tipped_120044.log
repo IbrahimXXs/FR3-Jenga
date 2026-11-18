@@ -1,0 +1,55 @@
+robot control: real-time (SCHED_FIFO)
+WARNING: the robot's force estimate O_F_ext_hat_K is exactly zero (a controller fault, seen after a reflex on 2026-11-16): the force is computed from the joint torque estimate instead
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+tipped block 22 (markers 45/44): far end 21.3 deg down, face centre at 187 mm; pull 138 mm along the block
+  top look: layer 22 slot 0: surface at 675 mm (free; a block's top is at 714 mm)
+  top look: layer 22 slot 1: surface at 705 mm (taken; a block's top is at 714 mm)
+  top look: layer 22 slot 2: surface at 675 mm (free; a block's top is at 714 mm)
+place height: 699 mm from the scan (depth gave 690 mm)
+place: layer 22 slot 0, centre [415.0, 24.0, 699.0] mm
+grasp: hand tilted 10 deg outward and 21 deg with the block, pads 24 mm from its end
+far end marker 44 live: 7 mm from the scan, tilted 15.3 deg down (scan 21.3), axis 6.1 deg from the scan's
+gripper temperature 44 C
+grasped: width 49.5 mm
+pulled out
+lowering stopped 74 mm above the end of the line (force estimate deviated by 6.8 N (limit 6.0 N)): not letting go; settling, then lowering on
+lowering stopped 73 mm above the end of the line (force estimate deviated by 6.4 N (limit 6.0 N)): not letting go; settling, then lowering on
+lowered: reached the place height
+push the block in: 0 of 36 mm (stopped on force estimate deviated by 10.1 N (limit 10.0 N))
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 2071, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 2057, in main
+    ok = ts.pull_tipped(a.marker) if a.tipped else ts.pull_and_stack(a.marker)
+         ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1091, in pull_tipped
+    return self.carry_and_place(carry, drop, layer, slot, centre)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1223, in carry_and_place
+    self.align(drop, e)  # centred along its length, pushed from whichever end sticks out
+    ^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1416, in align
+    off = self.along_offset(centre, e)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1363, in along_offset
+    self.goto(self.camera_down_pose(np.array([centre[0], centre[1], centre[2] + h / 2])), "look at the block's ends")
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 189, in goto
+    raise RuntimeError(f"{label}: no collision-free path (gripper world; start touches {self.grip_world.collisions(np.asarray(self.arm.q))[:3]}, "
+RuntimeError: look at the block's ends: no collision-free path (gripper world; start touches ['fr3_link5_collision / body:fh_hand'], goal touches [])
+ERROR conda.cli.main_run:execute(149): `conda run python -u franka/23_two_step.py --ip 172.16.0.2 --state results/calibration/states/state_209.json --marker 45 --pull-only --tipped --no-neighbour-check` failed. (See above for error)

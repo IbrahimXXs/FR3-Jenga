@@ -1,0 +1,4 @@
+[13:57:36] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+[13:57:36] AUTO: force estimate: alive
+[14:11:32] AUTO: the loop ended: stopped (stopped)
+Terminated

@@ -1,0 +1,3 @@
+[12:46:37] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+[12:46:37] AUTO: the robot's hand force estimate is exactly zero (or unreadable): in Franka Desk switch End Effector power off and on, then Franka Hand -> Reinitialize; 'End Effector' must not read 'Not connected'. Stopping for the operator (_hat_K when the robot's is alive)
+verdict: the robot's hand wrench is exactly zero (fault); the joint torque estimate is alive, so the force is computed from it)

@@ -14,6 +14,7 @@ The dashboard (scripts/jenga_live.py) reads <session>/status.json, run.log and l
 import argparse
 import json
 import math
+import os
 import re
 import subprocess
 import sys
@@ -37,9 +38,9 @@ PY = sys.executable
 
 
 def _imagine2(a):
-    state, marker, particle = a
+    state, marker, particle = a[:3]
     try:
-        r = T.imagine_two_step(state, marker, particle, EL.BASE)
+        r = T.imagine_two_step(state, marker, particle, EL.BASE, place_options=bool(a[3]) if len(a) > 3 else False)
         r.pop("poses", None)
         return r
     except Exception as exc:  # noqa: BLE001
@@ -47,11 +48,35 @@ def _imagine2(a):
         return None
 
 
-def imagine(pool, state, markers, belief, k, rng, top=5):
+def _place_task(a):
+    state, block, particle = a
+    try:
+        return T.imagine_place(state, block, particle, EL.BASE)
+    except Exception as exc:  # noqa: BLE001
+        print(f"  placing forecast failed: {type(exc).__name__}: {exc}", flush=True)
+        return None
+
+
+def plan_placement(pool, state, block, belief, k, rng):
+    """(operator, 2026-11-17: "it should get the best motion and placement from the simulation") Once per round, before the robot moves:
+    the twin sets the block down on each free slot on top, at 0/8/11/15 mm from a single neighbour, slid onto it and 0-12 mm on (the row
+    pushed), each also 4 mm off in both directions (the robot's aim); the best worst-case set-down over ``k`` particles. Every robot run
+    started after this gets it (environment FR_JENGA_PLACE); the robot follows it where its own look of the top agrees."""
+    idx = belief.pick(k, rng)
+    out = pool.map(_place_task, [(state, block, belief.particles[i]) for i in idx], chunksize=1)
+    pc = T.summarize_place(out, belief.weights[idx])
+    if pc is None:
+        os.environ.pop("FR_JENGA_PLACE", None)
+        return None
+    os.environ["FR_JENGA_PLACE"] = json.dumps(dict(layer=int(pc["layer"]), slot=int(pc["slot"]), gap_mm=float(pc["gap_mm"]), push_mm=float(pc["push_mm"])))
+    return pc
+
+
+def imagine(pool, state, markers, belief, k, rng, top=5, place_options=False):
     """Every block under the belief's most likely particle first (a screen), then the ``top`` best of them under ``k`` particles; only those
     can be chosen (2026-11-13: 42 blocks x 4 particles took 6.5 minutes before every round; screen + top five takes about 3)."""
     def run(ms, idx):
-        out = pool.map(_imagine2, [(state, m, belief.particles[i]) for m in ms for i in idx], chunksize=1)
+        out = pool.map(_imagine2, [(state, m, belief.particles[i], place_options) for m in ms for i in idx], chunksize=1)
         return {m: T.summarize_two_step(out[j * len(idx):(j + 1) * len(idx)], belief.weights[idx]) for j, m in enumerate(ms)}
 
     if len(markers) <= top:
@@ -112,6 +137,20 @@ def reach(state_path, markers, procs=16):
     return {m: tuple(merged[str(m)]) for m in markers if str(m) in merged}
 
 
+def reach_thorough(state_path, markers):
+    """(2026-11-18, marker 19: its free path to the push start was found on the 10th 20 s try; the reach check gives 2 x 4 s) the operator's
+    block whose ends both failed the fast check: checked again with the long free-path search (one process per end)."""
+    ps = [subprocess.Popen([PY, "franka/23_two_step.py", "--dry-run", "--state", str(state_path), "--reach", str(m), "--reach-side", "--reach-thorough"],
+                           cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for m in markers]
+    out = {}
+    for p in ps:
+        for line in p.communicate()[0].splitlines():
+            m = re.match(r"REACH (\d+) (yes|no) (.*)", line)
+            if m:
+                out[int(m.group(1))] = (m.group(2) == "yes", m.group(3))
+    return out
+
+
 def _reach(state_path, markers, procs=16):
     chunks = [markers[i::procs] for i in range(procs) if markers[i::procs]]
     ps = [subprocess.Popen([PY, "franka/23_two_step.py", "--dry-run", "--state", str(state_path), "--reach", ",".join(map(str, c))] +
@@ -145,6 +184,8 @@ def cached_forecast(state_path, doable):
     if EL.BELIEF_FILE.stat().st_mtime > time.mktime(time.strptime(last["time"], "%Y-%m-%d %H:%M:%S")) + 1:
         return None
     table = {int(k): v for k, v in last["table"].items()}
+    if any(v.get("valid") and "p_tip" not in v for v in table.values()):  # imagined before the tip check existed (2026-11-17)
+        return None
     return {m: table[m] for m in doable} if all(m in table for m in doable) else None
 
 
@@ -286,6 +327,94 @@ import resource as _resource
 LOAD_MAX = 40.0 if _resource.getrlimit(_resource.RLIMIT_RTPRIO)[0] > 0 else 10.0
 
 
+try:  # markers the operator vouches for (live_model/operator_go.json)
+    OPERATOR_GO = set(json.loads((Path(__file__).resolve().parents[1] / "results/calibration/live_model/operator_go.json").read_text()).get("markers", []))
+except (OSError, ValueError):
+    OPERATOR_GO = set()
+OPERATOR_BLOCKS = {m // 2 for m in OPERATOR_GO}
+LOOSE_DEFICIT_MM = 0.55  # (2026-11-18, marker 27's probe: deficits >= 0.5 mm reproduce 0.74 N, residual ~1; the belief had 0.03-0.21: 411)
+LOOSE_FIT_MM = (0.35, 0.5, 0.7, 1.0, 1.5)  # deficits tried when no particle explains a vouched block's probe
+OPERATOR_LOOSE_N = 3.0  # N: a vouched block goes on the operator's word when its probe confirms it loose (at most this)
+PULL_GRIP = "side"  # (2026-11-17) the hand model the grasp is planned with in pull-only runs: the reach check plans every grasp this way
+HAND_START_MAX_C = 50.0  # (2026-11-18: 47-50 C starts and 50 N block grips ran all day without a drop-off; 42 needed a power-off every block)  # (2026-11-17) a block (tool phase or grasp) starts only with the hand at or below this
+
+
+def hand_temp():
+    """The gripper's temperature (C), or None when it does not answer (powered off, not connected)."""
+    r = subprocess.run([PY, "-c", "import pylibfranka as pf; print(pf.Gripper('172.16.0.2').read_once().temperature)"], cwd=ROOT,
+                       capture_output=True, text=True, timeout=30)
+    try:
+        return float(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return None
+
+
+def wait_cool_hand(log, limit=HAND_START_MAX_C, max_wait=3600):
+    """(2026-11-17) The Franka Hand heats while it holds (tool cycle 40 -> 57 C, a 60 N block hold too), does not cool while powered, and
+    drops off the controller at ~56-58 C. Before a block: at or below ``limit``, else ask the operator for the Desk power-off and wait (the
+    hand may be off for a while) until it is back, homed and cool. Returns False if it never comes back."""
+    t = hand_temp()
+    if t is not None and t <= limit:
+        log(f"  hand {t:.0f} C: ok")
+        return True
+    log(f"  hand {'not answering' if t is None else f'{t:.0f} C'} (a block starts at {limit:.0f} C or less; it cools only unpowered): OPERATOR: "
+        "in Franka Desk switch End Effector power OFF for ~10 min, then ON and Franka Hand -> Reinitialize. Waiting.")
+    EL.status("waiting", f"hand {'off' if t is None else f'{t:.0f} C'}: End Effector power off ~10 min in Desk, then on + Reinitialize")
+    t0, seen_off = time.time(), t is None
+    while time.time() - t0 < max_wait:
+        time.sleep(30)
+        t = hand_temp()
+        seen_off = seen_off or t is None
+        if t is not None and t <= limit:
+            log(f"  hand back at {t:.0f} C after {(time.time() - t0) / 60:.0f} min: going on")
+            if seen_off:  # after a power cycle the fingers must be homed before anything trusts their width
+                subprocess.run([PY, "franka/25_hand_status.py", "--ip", "172.16.0.2", "--home"], cwd=ROOT, capture_output=True, text=True, timeout=120)
+            return True
+    log("  the hand did not come back cool within an hour: stopping")
+    return False
+
+
+def operator_loose_prior(belief, state, log):
+    """(operator, 2026-11-18: "update the belief as well for later on trials") The blocks the operator vouches loose start with a deficit of at
+    least LOOSE_DEFICIT_MM in every particle, so the twin forecasts them as loose (it had every particle thinking 27 load-bearing)."""
+    changed = []
+    for m in sorted(OPERATOR_GO):
+        b = state["blocks"].get(str(m // 2))
+        if b is None or b["layer"] >= ORIGINAL_LAYERS:
+            continue
+        L, sl = str(b["layer"]), int(b["slot"])
+        for p in belief.particles:
+            if L in p.deficits and p.deficits[L][sl] < LOOSE_DEFICIT_MM:
+                p.deficits[L][sl] = LOOSE_DEFICIT_MM
+                changed.append(m)
+    if changed:
+        log(f"  belief: the operator's loose blocks {sorted(set(changed))} start with a deficit of {LOOSE_DEFICIT_MM} mm in every particle")
+    return bool(changed)
+
+
+def fit_block_deficit(pool, belief, run, layer, slot, log):
+    """No particle explains a vouched block's probe: replay it under the most likely particle with that block's deficit set to each of
+    LOOSE_FIT_MM; the best value goes into every particle. Returns (value, residual) or None."""
+    import copy as _copy
+
+    i = int(np.argmax(belief.weights))
+    ps = []
+    for v in LOOSE_FIT_MM:
+        p = _copy.deepcopy(belief.particles[i])
+        p.deficits[str(layer)][int(slot)] = v
+        ps.append(p)
+    out = pool.map(EL._replay_task, [(str(run), p) for p in ps], chunksize=1)
+    res = [o[0] for o in out]
+    k = int(np.argmin(res))
+    if res[k] >= 100.0:
+        log(f"  belief: no deficit in {LOOSE_FIT_MM} mm explains the probe either (best residual {res[k]:.0f}): left as it is")
+        return None
+    for p in belief.particles:
+        p.deficits[str(layer)][int(slot)] = LOOSE_FIT_MM[k]
+    log(f"  belief: layer {layer} slot {slot} fitted to the probe: deficit {LOOSE_FIT_MM[k]} mm (residual {res[k]:.1f}), set in every particle")
+    return LOOSE_FIT_MM[k], res[k]
+
+
 def wait_for_quiet(log=None, limit=LOAD_MAX):
     """(2026-11-14) Another user's 8 processes at 100 % (load ~20) made every scan leg stop on a timing reflex: our control process may not
     run at real-time priority on this account. Before a robot phase, wait until the machine is quiet; a note every 10 minutes."""
@@ -321,6 +450,36 @@ def has_line(text, key):
     """(2026-11-14) A robot step's own line starts with ``key`` (a traceback quotes source lines like 'print(f"lowered: ...' and was taken
     for the step: the loop thought the block was let go and tried to send the hand home with the block in it)."""
     return re.search(r"^" + re.escape(key), text, re.M) is not None
+
+
+TIPPED_DEG = 5.0  # (2026-11-17) a pushed-out block tilted more than this in the scan has tipped over the edge below it
+
+
+def tipped(state, bid):
+    """The block's tilt in the scan (deg) if it has tipped (more than TIPPED_DEG), else None."""
+    b = state["blocks"].get(str(bid))
+    if b is None:
+        return None
+    t = max(abs(float(b.get("pitch_deg", 0.0))), abs(float(b.get("roll_deg", 0.0))))
+    return t if t > TIPPED_DEG else None
+
+
+def others_moved_mm(before, after, skip):
+    """The largest move (mm, horizontal) of any block but ``skip`` between two scans (blocks in both)."""
+    mv = [1000 * float(np.linalg.norm(np.asarray(b["position_base_m"][:2]) - np.asarray(after["blocks"][k]["position_base_m"][:2])))
+          for k, b in before["blocks"].items() if int(k) != skip and k in after["blocks"]]
+    return max(mv) if mv else 0.0
+
+
+def finish_place_cmd(text, state_path, marker):
+    """(2026-11-17) The block was set down on top and let go, then the run stopped: the command that pushes it in, aligns it, pushes it
+    onto its neighbour and confirms (from the run's 'place:' line), else the plain recovery home."""
+    m = re.search(r"^place: layer (\d+) slot (\d+).*centre \[([-\d.]+), ([-\d.]+), ([-\d.]+)\] mm", text, re.M)
+    if m is None:
+        return [PY, "-u", "franka/23_two_step.py", "--ip", "172.16.0.2", "--state", str(state_path), "--marker", str(marker), "--recover-home"]
+    L, S, x, y, z = m.groups()
+    return [PY, "-u", "franka/23_two_step.py", "--ip", "172.16.0.2", "--state", str(state_path),
+            f"--finish-place={L},{S},{float(x):.0f},{float(y):.0f},{float(z):.0f},{marker // 2}"]
 
 
 OUT_OF_PLACE_MM = 20.0  # an end of an original-tower block sticking out this much: out of place
@@ -399,7 +558,7 @@ def scan_hiccup():
 def go_ok(s, args):
     """Operator, 2026-11-13: also no go when the twin moves the rest of the tower a lot (disturbance over ``--go-move``)."""
     return s.get("valid") and not s.get("hazard") and s["p_collapse"] <= args.go_collapse and s["p_place_fail"] <= args.go_place \
-        and s["p_slip"] <= args.go_slip and s.get("disturbance_mm", 0.0) <= args.go_move
+        and s["p_slip"] <= args.go_slip and s.get("disturbance_mm", 0.0) <= args.go_move and s.get("p_tip", 0.0) <= args.go_tip
 
 
 def main():
@@ -409,6 +568,10 @@ def main():
     ap.add_argument("--scan-tag", type=int, default=910)
     ap.add_argument("--workers", type=int, default=20)
     ap.add_argument("--forecast-particles", type=int, default=4)
+    ap.add_argument("--hand-max", type=float, default=HAND_START_MAX_C, help="a block starts only with the hand at or below this (C)")
+    ap.add_argument("--order", default="", help="comma-separated markers the operator vouches for, taken in this order before the twin's choice")
+    ap.add_argument("--go-tip", type=float, default=0.2, help="(2026-11-17, marker 45 tipped 21 deg after the 40 %% push) no go above this "
+                    "chance that the pushed block tips over the edge of the layer below")
     ap.add_argument("--probe-mm", type=float, default=10.0)
     ap.add_argument("--go-collapse", type=float, default=0.2)
     ap.add_argument("--go-place", type=float, default=0.35)
@@ -416,6 +579,9 @@ def main():
     ap.add_argument("--go-move", type=float, default=25.0,
                     help="largest forecast movement of the rest of the tower (mm + 2 x deg) for a go (operator, 2026-11-16: 15 -> 25; the twin "
                          "forecast 5-12 where the scans measured 0-8 mm, and every candidate of the taller tower read 17-20)")
+    ap.add_argument("--new-tower", action="store_true",
+                    help="a rebuilt tower: this build's living model (belief, no-go list, the operator's vouched list) is archived under "
+                         "live_model/archive_<time>/ and the run starts from the original calibration")
     ap.add_argument("--model", choices=["live", "original"], default="live",
                     help="live: the living model, updated by every probe across sessions; original: the calibration fit (backup), living model untouched")
     ap.add_argument("--surprise", type=float, default=25.0)
@@ -440,6 +606,19 @@ def main():
     # (--model original: a session from it, the living model untouched). Each session keeps a snapshot at its start and its own copy.
     import shutil
 
+    if args.new_tower:  # (operator, 2026-11-18: "when I run it on a new tower, it should be able to do everything autonomously")
+        arch = LIVE_MODEL.parent / f"archive_{time.strftime('%Y%m%d-%H%M%S')}"
+        moved = []
+        for f in ("belief.json", "no_go.json", "operator_go.json"):
+            if (LIVE_MODEL.parent / f).exists():
+                arch.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(LIVE_MODEL.parent / f), str(arch / f))
+                moved.append(f)
+        LIVE_MODEL.parent.mkdir(parents=True, exist_ok=True)
+        X.Belief.from_fit(EL.FIT, n=16, seed=1).save(LIVE_MODEL)
+        global OPERATOR_GO, OPERATOR_BLOCKS
+        OPERATOR_GO, OPERATOR_BLOCKS = set(), set()
+        EL.log(f"new tower: the last build's living model {moved} archived in {arch.name}; starting from the original calibration")
     if args.model == "original":
         EL.BELIEF_FILE = EL.SESSION / "belief_original.json"
         belief = X.Belief.from_fit(EL.FIT, n=16, seed=1)
@@ -454,6 +633,11 @@ def main():
         shutil.copy(LIVE_MODEL, EL.SESSION / f"belief_at_start_{time.strftime('%H%M%S')}.json")
     rng = np.random.default_rng(1)
     auto = EL.real_modules()
+    try:  # (2026-11-18) the operator's loose blocks, on the newest scan
+        if operator_loose_prior(belief, json.loads((Path(args.state) if args.state else auto.latest_state()).read_text()), EL.log):
+            belief.save(EL.BELIEF_FILE)
+    except Exception as exc:  # noqa: BLE001
+        EL.log(f"  belief: the operator's loose prior was not applied ({type(exc).__name__}: {exc})")
     tag = args.scan_tag
     log = EL.log
     EL.status("starting", "two-step extraction", session=args.session, extracted=[])
@@ -480,6 +664,7 @@ def main():
             log(f"  the scan missed stacked block(s) {sorted(int(k) for k in missing)} on top: kept from {prev_path.name}")
     state = json.loads(state_path.read_text())
     stacked, rejected, outcome = [], set(), "stopped"
+    op_order = [int(x) for x in args.order.split(",") if x.strip()]
     no_go_markers = set()
     setup_retries = {}  # marker -> setup failures retried
     # (operator, 2026-11-13) a block the twin said no go to after its probe stays out for the whole session, also across restarts: its probe
@@ -494,6 +679,7 @@ def main():
                 silent = min(r.get("residual") or [800.0]) >= 800.0 or r.get("observed_force_N") == 0.0
                 (failed_replay.add if silent else failed_replay.discard)(int(r["marker"]))
             if r.get("event") == "decision" and not r.get("go") and r.get("marker") is not None and int(r["marker"]) not in failed_replay \
+                    and int(r["marker"]) // 2 not in OPERATOR_BLOCKS \
                     and r.get("block_no_go", True) and int(r["marker"]) not in PLACING_ONLY_NO_GO:
                 rejected.add(int(r["marker"]) // 2)
                 no_go_markers.add(int(r["marker"]))
@@ -504,6 +690,8 @@ def main():
     if args.model == "live":
         try:
             for mk in json.loads(NO_GO_FILE.read_text()).get("markers", []):
+                if int(mk) // 2 in OPERATOR_BLOCKS:  # (2026-11-18) the operator vouches for this block (e.g. 18, the other end of no-go 19)
+                    continue
                 rejected.add(int(mk) // 2)
                 no_go_markers.add(int(mk))
         except (OSError, ValueError):
@@ -534,6 +722,18 @@ def main():
             log(f"  blocks missing after the push ({lost}): the tower may have collapsed; stopping")
             return text, 0, s1_path, json.loads(s1_path.read_text()), [], "collapse"
         s1 = json.loads(s1_path.read_text())
+        tilt, moved = tipped(s1, marker // 2), others_moved_mm(state, s1, marker // 2)
+        if tilt is not None and moved < 10.0:
+            # (2026-11-17, marker 45) the look flagged both neighbours 33 mm out; the scan showed them in place (< 1 mm) and the pushed block
+            # tipped 21 deg over the edge below it: its own points had landed in the neighbours' boxes. Take it out as it lies.
+            log(f"  rescan: the pushed block has tipped {tilt:.0f} deg and no other block moved more than {moved:.0f} mm (the look saw the "
+                f"tipped block itself): grasping it as it lies, pulling it along itself, levelling it, stacking")
+            plog = EL.SESSION / f"two_step_m{marker}_tipped_{time.strftime('%H%M%S')}.log"
+            EL.status("extracting", f"marker {marker}: the tipped block: grasp, pull along it, level, stack", marker=marker, last_phase="extracting")
+            proc = subprocess.Popen([PY, "-u", "franka/23_two_step.py", "--ip", "172.16.0.2", "--state", str(s1_path), "--marker", str(marker),
+                                     "--pull-only", "--tipped", "--no-neighbour-check"], cwd=ROOT, stdout=open(plog, "w"), stderr=subprocess.STDOUT)
+            EL.watch_camera(proc, plog)
+            return "tool returned\nplace: (the tool is back after the push)\n" + plog.read_text(), proc.returncode, s1_path, s1, [], None
         EL.status("imagining", f"marker {marker}: neighbour out after the push; twin: pull as is, or take it out first", marker=marker)
         t0 = time.time()
         plan = dragged_plan(pool, state, s1, marker, belief, args.forecast_particles, rng)
@@ -584,7 +784,7 @@ def main():
         plog = EL.SESSION / f"two_step_m{marker}_after_drag_{time.strftime('%H%M%S')}.log"
         EL.status("extracting", f"marker {marker}: grasp, pull and stack (after the dragged block)", marker=marker, last_phase="extracting")
         proc = subprocess.Popen([PY, "-u", "franka/23_two_step.py", "--ip", "172.16.0.2", "--state", str(cur_path), "--marker", str(marker),
-                                 "--pull-only", "--no-neighbour-check"], cwd=ROOT, stdout=open(plog, "w"), stderr=subprocess.STDOUT)
+                                 "--pull-only", "--no-neighbour-check", "--tool-grip", PULL_GRIP], cwd=ROOT, stdout=open(plog, "w"), stderr=subprocess.STDOUT)
         EL.watch_camera(proc, plog)
         ptext = plog.read_text()
         return "tool returned\nplace: (the tool is back after the push)\n" + ptext, proc.returncode, cur_path, cur, done, None
@@ -661,6 +861,16 @@ def main():
             t0 = time.time()
             r = reach(state_path, [forced] if forced is not None else cand)
             doable = [m for m in ([forced] if forced is not None else cand) if r.get(m, (False,))[0]]
+            if forced is None and op_order:
+                w0 = op_order[0]
+                ends = [m for m in (w0, w0 ^ 1) if m in cand]
+                if ends and not any(m in doable for m in ends):
+                    EL.status("planning", f"marker {w0}: the operator's block, its free path searched longer")
+                    t1 = time.time()
+                    r2 = reach_thorough(state_path, ends)
+                    r.update(r2)
+                    doable += [m for m in ends if r2.get(m, (False,))[0]]
+                    log(f"  operator's order: marker {w0}: thorough reach {({m: r2.get(m, (False, '?'))[0] for m in ends})} ({time.time() - t1:.0f} s)")
             if forced is not None and not doable:
                 log(f"  marker {forced} (out of place) is not within reach for the two-step either: stopping for the operator")
                 outcome = "dragged neighbour: the out-of-place block cannot be taken out"
@@ -687,11 +897,29 @@ def main():
             for m in order[:5]:
                 s = table[m]
                 log(f"   marker {m:3d} layer {state['blocks'][str(m // 2)]['layer']:2d}: risk {s['risk']:6.1f}  P(collapse) {s['p_collapse']:.2f}  "
-                    f"P(not placed) {s['p_place_fail']:.2f}  P(slip) {s['p_slip']:.2f}  tower moves {s.get('disturbance_mm', 0):.1f}  "
+                    f"P(not placed) {s['p_place_fail']:.2f}  P(slip) {s['p_slip']:.2f}  P(tip) {s.get('p_tip', 0):.2f}  tower moves {s.get('disturbance_mm', 0):.1f}  "
                     f"push {s['peak_force_N']:.1f} N  pull {s['pull_force_N']:.1f} N"
                     + ("  touches a misplaced block" if s.get("hazard") else ""))
             EL.record("forecast", round=rnd, extracted=stacked, table={str(m): v for m, v in table.items()}, state=state_path.name, mode="two-step")
             ok = [m for m in order if go_ok(table[m], args)]
+            while forced is None and op_order:
+                # (operator, 2026-11-18: "I can guarantee that the following are safe ... start with order") the operator's next block,
+                # by the marker named or the other end of its block, whatever the twin's ranking; the probe still has to confirm it loose
+                want = op_order[0]
+                bw = state["blocks"].get(str(want // 2))
+                if bw is None or bw["layer"] >= ORIGINAL_LAYERS:  # taken out already (it stands on the robot's stacked top now)
+                    log(f"  operator's order: marker {want}'s block is out of the original tower already: next")
+                    op_order.pop(0)
+                    continue
+                pick = next((m for m in (want, want ^ 1) if m in table and table[m].get("valid")), None)
+                if pick is None:
+                    log(f"  operator's order: marker {want} is not within reach for both steps (nor its other end {want ^ 1}): skipped")
+                    op_order.pop(0)
+                    continue
+                ok = [pick]
+                log(f"  operator's order: marker {pick} next (vouched loose; the twin had risk {table[pick]['risk']:.0f}, P(collapse) "
+                    f"{table[pick]['p_collapse']:.2f})")
+                break
             if forced is not None and not ok and order:
                 ok = order  # out of place: it is taken out anyway (the probe and the go rule after it still decide the push)
             if not ok:
@@ -704,13 +932,24 @@ def main():
             grip = "fingers" if "finger push" in why_r else ("side" if "side grasp of the tool" in why_r else "axial")
             log(f"chosen: marker {marker} (layer {b['layer']}, slot {b['slot']})" + {"side": ", the tool gripped from its side",
                                                                                      "fingers": ", pushed with the closed fingers (no tool)"}.get(grip, ""))
+        if marker is not None:
+            EL.status("planning", f"marker {marker}: where and how to set it down on top (twin)", marker=marker)
+            t0 = time.time()
+            pc = plan_placement(pool, state, marker // 2, belief, args.forecast_particles, rng)
+            if pc:
+                log(f"  placing (twin, {time.time() - t0:.0f} s): layer {pc['layer']} slot {pc['slot']}: set down {pc['gap_mm']:.0f} mm from the "
+                    f"neighbour, slid onto it and {pc['push_mm']:.0f} mm on; rests level {100 * pc['p_placed']:.0f} % (worst aim), neighbour moved "
+                    f"{pc['neighbour_moved_mm']:.1f} mm ({len(pc['options'])} set-downs tried)")
         if pending:
             logf = EL.SESSION / f"two_step_m{marker}_finish_{time.strftime('%H%M%S')}.log"
             EL.status("extracting", f"marker {marker}: already out; grasp, pull and stack", marker=marker, last_phase="extracting")
+            if not wait_cool_hand(log, args.hand_max):
+                outcome = "stopped by the operator"
+                break
             wait_for_quiet(log)
             before = set(auto.RUNS.glob("*"))
             proc = subprocess.Popen([PY, "-u", "franka/23_two_step.py", "--ip", "172.16.0.2", "--state", str(state_path), "--marker", str(marker),
-                                     "--pull-only", "--no-neighbour-check"], cwd=ROOT, stdout=open(logf, "w"), stderr=subprocess.STDOUT)
+                                     "--pull-only", "--no-neighbour-check", "--tool-grip", PULL_GRIP], cwd=ROOT, stdout=open(logf, "w"), stderr=subprocess.STDOUT)
             EL.watch_camera(proc, logf)
             text, rc = "tool returned\n" + logf.read_text(), proc.returncode
             go, checked, stop_now, block_no_go = True, True, None, False
@@ -718,6 +957,9 @@ def main():
             # ---- probe, holding the tool
             ddir = EL.SESSION / f"decision_m{marker}_{time.strftime('%H%M%S')}"
             logf = EL.SESSION / f"two_step_m{marker}_{time.strftime('%H%M%S')}.log"
+            if not wait_cool_hand(log, args.hand_max):
+                outcome = "stopped by the operator"
+                break
             wait_for_quiet(log)
             EL.status("probing", f"marker {marker} (layer {b['layer']}): tool, probe 10 mm", marker=marker, last_phase="probing")
             before = set(auto.RUNS.glob("*"))
@@ -746,6 +988,11 @@ def main():
             obs = (json.loads((run / "analysis.json").read_text()).get("contact_force_N") or 0.0) if (run / "analysis.json").exists() else 0.0
             out = pool.map(EL._replay_task, [(str(run), p) for p in belief.particles], chunksize=1)
             res = np.array([o[0] for o in out])
+            if marker // 2 in OPERATOR_BLOCKS and res.min() > args.surprise and obs >= 0.05:
+                bb = state["blocks"][str(marker // 2)]
+                if fit_block_deficit(pool, belief, run, bb["layer"], bb["slot"], log):
+                    out = pool.map(EL._replay_task, [(str(run), p) for p in belief.particles], chunksize=1)
+                    res = np.array([o[0] for o in out])
             meta = json.loads((run / "meta.json").read_text()) if (run / "meta.json").exists() else {}
             dead = bool(meta.get("force_dead"))
             missed = dead or (obs < 0.05 and res.min() >= 100.0)
@@ -772,14 +1019,28 @@ def main():
             log(f"probe 10 mm: {obs:.2f} N; best particle residual {res.min():.1f}; belief effective size {belief.ess():.1f}")
             EL.record("probe", marker=marker, observed_force_N=obs, forecast_force_N=[], residual=res.tolist(), ess=belief.ess(), run=run.name)
             EL.status("deciding", f"marker {marker}: probe {obs:.2f} N; imagining push, pull and stack with the updated belief", marker=marker)
+            # (operator, 2026-11-17: "it should get the best motion and placement from the simulation") the decision run also tries every
+            # free slot on top and set-downs 0/8/11/15 mm from a single neighbour with the held slide; the best goes to the robot
             after = imagine(pool, state, [marker], belief, args.forecast_particles, rng)[marker]
-            go = bool(go_ok(after, args) and res.min() <= args.surprise) and not missed
+            # (operator, 2026-11-17, marker 55: "very loose, I'm sure"; the probe met ~1 N, the twin expected ~0: residual 45) a marker the
+            # operator vouches for is not stopped by a surprising probe alone; every other check still applies
+            go = bool(go_ok(after, args) and (res.min() <= args.surprise or marker in OPERATOR_GO)) and not missed
+            if marker // 2 in OPERATOR_BLOCKS and not missed and not go:
+                # (operator, 2026-11-18) a vouched block: the operator's word stands for collapse and tower movement once the probe confirms
+                # it loose; the push direction (tip) and the grip (slip) are still the twin's
+                loose = obs <= OPERATOR_LOOSE_N
+                go = bool(loose and after.get("valid") and after.get("p_tip", 0.0) <= args.go_tip and after.get("p_slip", 1.0) <= args.go_slip)
+                log(f"  vouched by the operator: probe {obs:.2f} N {'confirms it loose' if loose else f'is MORE than {OPERATOR_LOOSE_N:.0f} N: not loose as expected'}"
+                    f" -> {'GO on the operator word' if go else 'no go (ask the operator)'}")
+                if not go:  # off the order for this session (not a no-go: the operator decides), the next one goes on
+                    op_order = [x for x in op_order if x // 2 != marker // 2]
+                    rejected.add(marker // 2)
             log(f"  after the update: risk {after.get('risk', float('nan')):.1f}, P(collapse) {after.get('p_collapse', 1):.2f}, "
-                f"P(not placed) {after.get('p_place_fail', 1):.2f}, tower moves {after.get('disturbance_mm', float('nan')):.1f} "
+                f"P(not placed) {after.get('p_place_fail', 1):.2f}, P(tip) {after.get('p_tip', 0):.2f}, tower moves {after.get('disturbance_mm', float('nan')):.1f} "
                 f"(limit {args.go_move:.0f}) -> {'GO' if go else 'no go'}")
             # (2026-11-14, marker 84) only a no go for the BLOCK (collapse, tower movement, a surprising probe) keeps it out for good; a no go
             # for the placing on top (P(not placed)) depends on the top, which changes with every stacked block: it stays a candidate
-            block_no_go = bool(not go and not missed and (after.get("p_collapse", 1) > args.go_collapse or after.get("disturbance_mm", 0) > args.go_move
+            block_no_go = bool(not go and not missed and marker // 2 not in OPERATOR_BLOCKS and (after.get("p_collapse", 1) > args.go_collapse or after.get("disturbance_mm", 0) > args.go_move
                                            or after.get("p_slip", 1) > args.go_slip or res.min() > args.surprise or not after.get("valid")))
             EL.record("decision", marker=marker, go=go, forecast={k: v for k, v in after.items() if k != "runs"}, block_no_go=block_no_go)
             if block_no_go and args.model == "live" and res.min() < 800.0:  # (a probe whose replay failed for every particle says nothing)
@@ -837,13 +1098,32 @@ def main():
             if (has_line(text, "place:") or "tool returned" in text) and not has_line(text, "grasped:"):  # (2026-11-14: also a stop in the look after the push)
                 log(f"  the robot stopped after the push, before the grasp ({next((ln.strip() for ln in reversed(text.splitlines()) if 'Error' in ln), '?')[-160:]}): "
                     f"grasp, pull and stack again (attempt {attempt + 1})")
-                cmd = [PY, "-u", "franka/23_two_step.py", "--ip", "172.16.0.2", "--state", str(state_path), "--marker", str(marker), "--pull-only"] + \
+                cmd = [PY, "-u", "franka/23_two_step.py", "--ip", "172.16.0.2", "--state", str(state_path), "--marker", str(marker), "--pull-only",
+                       "--tool-grip", PULL_GRIP] + \
                     (["--no-neighbour-check"] if checked else [])
+                if "not where it should be" in text or "not seen from above" in text:
+                    # (2026-11-17) the pushed block is not where the push should have left it (it may have tipped): a fresh scan first, and
+                    # the grasp planned from it, as it lies
+                    tag += 1
+                    s1_path, _ = EL.real_scan(auto, state_path, tag, args.min_twist, pushed={marker // 2})
+                    if s1_path is not None:
+                        carry_missed(state_path, s1_path)
+                        s1 = json.loads(s1_path.read_text())
+                        tilt = tipped(s1, marker // 2)
+                        log(f"  rescan: the pushed block is {'tipped %.0f deg' % tilt if tilt else 'level'}: grasp it as the scan shows it")
+                        state_path, state = s1_path, s1
+                        cmd = [PY, "-u", "franka/23_two_step.py", "--ip", "172.16.0.2", "--state", str(state_path), "--marker", str(marker),
+                               "--pull-only", "--no-neighbour-check", "--tool-grip", PULL_GRIP] + (["--tipped"] if tilt else [])
             elif has_line(text, "lowered:") and "STACKED" not in text:
-                log("  the robot stopped after the block was let go on top: lifting the open hand off and going home")
-                cmd = [PY, "-u", "franka/23_two_step.py", "--ip", "172.16.0.2", "--state", str(state_path), "--marker", str(marker), "--recover-home"]
+                log("  the robot stopped after the block was let go on top: pushing it in, aligning it and onto its neighbour, then home")
+                cmd = finish_place_cmd(text, state_path, marker)
             else:
                 break
+            if "gripper" in (last_err_text := next((ln for ln in reversed(text.splitlines()) if "Error" in ln), "")) and \
+                    ("hot" in last_err_text or "answer" in last_err_text):
+                # (2026-11-17) the hand was too hot to grasp, or dropped off: the operator cools it (Desk power off/on), then the retry
+                if not wait_cool_hand(log, args.hand_max):
+                    break
             logf = EL.SESSION / f"two_step_m{marker}_retry{attempt + 1}_{time.strftime('%H%M%S')}.log"
             last_err = next((ln.strip() for ln in reversed(text.splitlines()) if "Error" in ln), None)
             proc = subprocess.Popen(cmd, cwd=ROOT, stdout=open(logf, "w"), stderr=subprocess.STDOUT)
@@ -960,6 +1240,8 @@ def main():
         EL.status("round done", f"{len(stacked)} blocks pulled and stacked", extracted=stacked)
     pool.close()
     (EL.SESSION / "summary.json").write_text(json.dumps(dict(session=args.session, mode="two-step", stacked=stacked, count=len(stacked), outcome=outcome), indent=1))
+    if outcome == "stopped" and len(stacked) >= args.max_blocks:
+        outcome = f"max blocks ({args.max_blocks}) reached"  # (2026-11-17) the wrapper does not restart for more
     log(f"finished: {len(stacked)} blocks pulled and stacked, outcome '{outcome}'")
     EL.status("finished", f"{len(stacked)} blocks pulled and stacked, outcome '{outcome}'", extracted=stacked, outcome=outcome)
 

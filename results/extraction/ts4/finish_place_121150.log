@@ -1,0 +1,10 @@
+robot control: real-time (SCHED_FIFO)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+align: block ends at -79 / +78 mm along it (length seen 157 mm)
+align: the layer below is not clear beside the block: measured against the planned centre
+align: centred (-0.5 mm)
+confirm: block top at 707 mm (expected 715)
+confirm: 30 mm above the layer below (one layer is 31 mm)
+side check: 11.5 mm between the block and its neighbour (block edge 14 mm from where it was set down)
+push it sideways onto its neighbour: no motion behind the block's end
+FINISHED PLACING: layer 22 slot 0, confirmed
