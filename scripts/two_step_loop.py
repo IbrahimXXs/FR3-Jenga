@@ -30,6 +30,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import extract_loop as EL  # noqa: E402  (log, record, status, scans, robot processes, belief, replay)
 from fr_jenga import extraction as X  # noqa: E402
 
+BASE_MODEL = ROOT / "results" / "calibration" / "base_model" / "belief.json"  # (operator, 2026-11-18) the fixed model every session starts from
 LIVE_MODEL = ROOT / "results" / "calibration" / "live_model" / "belief.json"  # the living model (see main); the original fit is EL.FIT
 NO_GO_FILE = LIVE_MODEL.parent / "no_go.json"  # no-go markers of this tower build, across sessions
 from fr_jenga import twostep as T  # noqa: E402
@@ -610,8 +611,9 @@ def main():
     ap.add_argument("--new-tower", action="store_true",
                     help="a rebuilt tower (same blocks, same order): the last build's no-go and vouched lists are archived under "
                          "live_model/archive_<time>/; the living per-block belief carries over")
-    ap.add_argument("--model", choices=["live", "original"], default="live",
-                    help="live: the living model, updated by every probe across sessions; original: the calibration fit (backup), living model untouched")
+    ap.add_argument("--model", choices=["base", "live", "original"], default="base",
+                    help="base (default): a copy of the fixed base model (results/calibration/base_model), updated by this session's probes only; "
+                         "live: the living model, updated across sessions; original: the calibration fit (backup)")
     ap.add_argument("--surprise", type=float, default=25.0)
     ap.add_argument("--min-twist", type=float, default=30.0)
     ap.add_argument("--max-blocks", type=int, default=54)
@@ -646,11 +648,22 @@ def main():
                 moved.append(f)
         if LIVE_MODEL.exists():
             arch.mkdir(parents=True, exist_ok=True)
-            shutil.copy(LIVE_MODEL, arch / "belief.json")  # a copy for reference; the living model itself goes on
+            shutil.copy(LIVE_MODEL, arch / "belief.json")  # a copy for reference
         global OPERATOR_GO, OPERATOR_BLOCKS
         OPERATOR_GO, OPERATOR_BLOCKS = set(), set()
-        EL.log(f"new tower: this build's lists {moved} archived in {arch.name}; the living per-block belief carries over")
-    if args.model == "original":
+        EL.log(f"new tower: this build's lists {moved} archived in {arch.name}; the per-block model carries over (base model)")
+    if args.model == "base":
+        # (operator, 2026-11-18: "save it as the model that we will be using always in the new sessions ... the belief will be updated but
+        # only for that run") the session's own copy of the fixed base model; a restart in the same session goes on with it
+        EL.BELIEF_FILE = EL.SESSION / "belief.json"
+        if not EL.BELIEF_FILE.exists():
+            shutil.copy(BASE_MODEL, EL.BELIEF_FILE)
+            EL.log(f"belief: this session starts from the base model ({BASE_MODEL.relative_to(ROOT)}); its probes update only this session's copy")
+        else:
+            EL.log("belief: going on with this session's copy of the base model")
+        belief = X.Belief.load(EL.BELIEF_FILE)
+        shutil.copy(EL.BELIEF_FILE, EL.SESSION / f"belief_at_start_{time.strftime('%H%M%S')}.json")
+    elif args.model == "original":
         EL.BELIEF_FILE = EL.SESSION / "belief_original.json"
         belief = X.Belief.from_fit(EL.FIT, n=16, seed=1)
         belief.save(EL.BELIEF_FILE)
@@ -718,7 +731,7 @@ def main():
         pass
     # (2026-11-14: marker 97, no go twice on 2026-11-13 in ts2, was chosen first again in the new session ts3) no-go blocks are also kept
     # next to the living model, which belongs to this tower build: every session on it leaves them out (a rebuilt tower starts both afresh)
-    if args.model == "live":
+    if args.model in ("live", "base"):  # the no-go list belongs to the tower build, not to the belief
         try:
             for mk in json.loads(NO_GO_FILE.read_text()).get("markers", []):
                 if int(mk) // 2 in OPERATOR_BLOCKS:  # (2026-11-18) the operator vouches for this block (e.g. 18, the other end of no-go 19)
@@ -1085,7 +1098,7 @@ def main():
             block_no_go = bool(not go and not missed and marker // 2 not in OPERATOR_BLOCKS and (after.get("p_collapse", 1) > args.go_collapse or after.get("disturbance_mm", 0) > args.go_move
                                            or after.get("p_slip", 1) > args.go_slip or res.min() > args.surprise or not after.get("valid")))
             EL.record("decision", marker=marker, go=go, forecast={k: v for k, v in after.items() if k != "runs"}, block_no_go=block_no_go)
-            if block_no_go and args.model == "live" and res.min() < 800.0:  # (a probe whose replay failed for every particle says nothing)
+            if block_no_go and args.model in ("live", "base") and res.min() < 800.0:  # (a probe whose replay failed for every particle says nothing)
                 try:
                     known = json.loads(NO_GO_FILE.read_text())
                 except (OSError, ValueError):
