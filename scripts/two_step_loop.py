@@ -50,9 +50,9 @@ def _imagine2(a):
 
 
 def _place_task(a):
-    state, block, particle = a
+    state, block, particle = a[:3]
     try:
-        return T.imagine_place(state, block, particle, EL.BASE)
+        return T.imagine_place(state, block, particle, EL.BASE, only_slots=a[3] if len(a) > 3 else None)
     except Exception as exc:  # noqa: BLE001
         print(f"  placing forecast failed: {type(exc).__name__}: {exc}", flush=True)
         return None
@@ -64,8 +64,15 @@ def plan_placement(pool, state, block, belief, k, rng):
     pushed), each also 4 mm off in both directions (the robot's aim); the best worst-case set-down over ``k`` particles. Every robot run
     started after this gets it (environment FR_JENGA_PLACE); the robot follows it where its own look of the top agrees."""
     idx = belief.pick(k, rng)
-    out = pool.map(_place_task, [(state, block, belief.particles[i]) for i in idx], chunksize=1)
-    pc = T.summarize_place(out, belief.weights[idx])
+    # (2026-12-13: 86 s with two free slots) one process per (particle, free slot); the twin merges them by (slot, gap, push), same choice
+    others = [b for n, b in state["blocks"].items() if int(n) != int(block)]
+    top = max(b["layer"] for b in others)
+    have = {b["slot"] for b in others if b["layer"] == top}
+    free = [1] if len(have) >= 3 else [sl for sl in (1, 0, 2) if sl not in have]
+    tasks = [(state, block, belief.particles[i], [sl]) for i in idx for sl in free]
+    out = pool.map(_place_task, tasks, chunksize=1)
+    weights = np.repeat(belief.weights[idx], len(free))
+    pc = T.summarize_place(out, weights)
     if pc is None:
         os.environ.pop("FR_JENGA_PLACE", None)
         return None
@@ -92,7 +99,7 @@ def imagine(pool, state, markers, belief, k, rng, top=5, place_options=False):
 STATE_CACHE: dict = {}
 
 
-def reach(state_path, markers, procs=16):
+def reach(state_path, markers, procs=16, staged=True):
     """{marker: (ok, why)} from franka/23_two_step.py --reach, the markers split over ``procs`` processes. Cached per scan and planner code
     version (2026-11-13: every restart on an unchanged tower re-ran it for 90 s)."""
     code = max((ROOT / p).stat().st_mtime for p in ("franka/23_two_step.py", "franka/21_calibrate.py", "src/fr_jenga/survey.py",
@@ -117,6 +124,9 @@ def reach(state_path, markers, procs=16):
     for m in todo:
         by_block.setdefault(m // 2, []).append(m)
     fronts, backs = [], []
+    if not staged:  # (2026-12-13, layer-first: 6 faces) every face at once, one process each: the slowest single face, not two stages
+        by_block = {}
+        fronts = list(todo)
     for blk, ms in by_block.items():
         b = STATE_CACHE.get("blocks", {}).get(str(blk))
         f = X.front_marker(b) if b is not None else None
@@ -428,7 +438,7 @@ def layer_first_choice(pool, state, state_path, cand, belief, args, rng, layer_r
     for L in [int(x) for x in layer_rng.permutation(layers)]:
         ms = full[L]
         t0 = time.time()
-        r = reach(state_path, ms, procs=min(16, len(ms)))
+        r = reach(state_path, ms, procs=min(16, len(ms)), staged=False)
         doable = [m for m in ms if r.get(m, (False,))[0]]
         if not doable:
             log(f"  layer-first: layer {L} drawn: none of its faces {ms} is within reach for both steps ({time.time() - t0:.0f} s); left to the "
@@ -1316,7 +1326,9 @@ def main():
             log("  STOPPING: check the robot and the tower (the hand may hold the tool or a block); the log says where it stopped")
             outcome = "robot stopped"
             break
-        if go and not done:
+        if go and not done and "FINISHED PLACING" in text:
+            log("  the placement was finished after the stop (pushed in, aligned, confirmed): the scan counts it")
+        elif go and not done:
             log("  the sequence ended without stacking (see the log)")
         # ---- rescan (after a stack, and after a no-go: the probe moved the tower)
         tag += 1

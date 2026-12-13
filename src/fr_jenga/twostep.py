@@ -334,7 +334,7 @@ ROW_PUSHES = (0.0, 0.004, 0.008, 0.012)  # m: the held slide goes on this far pa
 ROW_PUSH_STOP_N = 10.0  # N: the row push stops on this (the robot's guard)
 
 
-def imagine_place(state: dict, block: int, particle, base, *, gaps=PLACE_GAPS, aim=PLACE_AIM_ERR, pushes=ROW_PUSHES) -> dict:
+def imagine_place(state: dict, block: int, particle, base, *, gaps=PLACE_GAPS, aim=PLACE_AIM_ERR, pushes=ROW_PUSHES, only_slots=None) -> dict:
     """(operator, 2026-11-17: "it should get the best motion and placement from the simulation") Where and how to set the next block down
     on top, once per round: block ``block`` (out of the tower by then) is set down on each free slot of the top layer (a full layer: the
     middle of a new one), next to a single neighbour ``gaps`` from it then slid onto it while still held (SLIDE_STOP_N), let go. Each
@@ -458,6 +458,8 @@ def imagine_place(state: dict, block: int, particle, base, *, gaps=PLACE_GAPS, a
 
     out = {}
     free = [1] if new_layer else [sl for sl in (1, 0, 2) if sl not in layers[L_top]]
+    if only_slots is not None:  # (2026-12-13) one process per (particle, slot): the same options, in parallel
+        free = [sl for sl in free if sl in only_slots]
     for sl in free:
         c_sl = np.array([0.0, 0.0, z_new]) + across * (sl - 1) * gap
         if mean_xy is not None:

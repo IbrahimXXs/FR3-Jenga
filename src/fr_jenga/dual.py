@@ -20,7 +20,7 @@ DT = 0.001  # s, libfranka control period
 FR3_QD_MAX = np.array([2.62, 2.62, 2.62, 2.62, 5.26, 4.18, 5.26])  # rad/s
 FR3_QDD_MAX = np.array([10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0])  # rad/s^2 (documented limit is higher)
 MAX_TRACKING_ERROR = 0.08  # rad between command and measurement before the run is aborted
-START_TOLERANCE = 0.01  # rad between the robot's pose and the trajectory start
+START_TOLERANCE = 0.025  # rad between the robot's pose and the trajectory start (faded out over 0.5 s; 0.01 refused a 0.018 rad sag in the align push, 2026-12-13)
 # libfranka example thresholds: contact above these stops the robot.
 COLLISION_TORQUE = [20.0, 20.0, 18.0, 18.0, 16.0, 14.0, 12.0]
 COLLISION_FORCE = [20.0, 20.0, 20.0, 25.0, 25.0, 25.0]
