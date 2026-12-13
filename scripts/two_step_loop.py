@@ -819,7 +819,9 @@ def main():
                 EL.status("finished", "new tower not in the calibration order", outcome="stopped by the operator")
                 return
     pool = get_context("spawn").Pool(args.workers)
-    prev_state = previous_state(state_path)  # the scan before (blocks moved since then are out of place)
+    # the scan before (blocks moved since then are out of place). (2026-12-13) A new tower has none: the newest earlier state is the OLD
+    # tower's last scan (block 9 tipped there), against which every block of the rebuild looks moved
+    prev_state = None if args.new_tower else previous_state(state_path)
 
     def neighbours_out(marker, text, state_path, state):
         """The robot saw a neighbour out of place after the push (NEIGHBOUR OUT; the tool is in its socket, the hand empty, the arm home).
