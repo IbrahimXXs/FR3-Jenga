@@ -1,0 +1,53 @@
+[15:45:41] belief: going on with this session's copy of the base model
+[15:45:41] start: TWO-STEP on the REAL ROBOT, session lf1213
+[15:45:41] tower: 54 blocks seen, top layer 19
+[15:45:41] session so far: 4 block(s) stacked; this run stops at 21 in all
+[15:45:41] layer-first: while allowed layers hold 3 blocks, one of them is drawn at random each round (seed from the clock)
+[15:45:41] block 42 (markers 84/85, layer 14) is out of place: 13 mm out, turned 13 deg: taking it out first, no choosing
+[15:47:41]   the drag of block 42 failed: RuntimeError: no drag of block 42 (markers 84/85) with a carry to the top: not touching it
+[15:47:59]   no drag plans for block 42: taking it out with the two-step instead (marker 84)
+[15:48:37] round 1: 1 of 82 candidate blocks are within the robot's reach for both steps (37 s)
+[15:48:57] round 1: imagined in 21 s; best five:
+[15:48:57]    marker  85 layer 14: risk  106.6  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 6.6  push 0.8 N  pull 0.7 N  touches a misplaced block
+[15:48:57] chosen: marker 85 (layer 14, slot 2), the tool gripped from its side
+[15:50:01]   placing (twin, 63 s): layer 19 slot 0: set down 8 mm from the neighbour, slid onto it and 4 mm on; rests level 100 % (worst aim), neighbour moved 5.6 mm (26 set-downs tried)
+[15:50:01]   hand 47 C: ok
+[15:51:53] probe 10 mm: 0.22 N; best particle residual 0.0; belief effective size 16.0
+[15:52:14]   after the update: risk 6.5, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 6.5 (limit 25) -> GO
+[15:53:57]   after the push: neighbour(s) out of place [(-1, [], 0.0)]: rescanning
+[15:53:57] re-scan -> scan-data-954 (about 5-25 minutes)
+[15:58:27] tower check: twist -7.1 deg, yaw 133.5 deg, worst tilt 2.1 deg, worst unpushed move 0.9 mm, blocks 54
+[15:58:30]   rescan: moved a lot []; pulling marker 85 as it is: P(collapse) 0.00 -> pull (no neighbour out a lot; 3 s)
+[16:01:19]   the stacked block is in the scan's tower model (state_242.json)
+[16:01:19] re-scan -> scan-data-955 (about 5-25 minutes)
+[16:06:00] tower check: twist -4.2 deg, yaw 133.9 deg, worst tilt 2.0 deg, worst unpushed move 4.3 mm, blocks 54
+[16:06:00]   scan: blocks missing []; marker 85's block is in layer 19; problems []
+[16:06:00] STACKED: marker 85 is now on top (layer 19); 5 of 21 so far in this session
+[16:09:08]   layer-first: layer 4 drawn: no reachable block passes the go rule (188 s): another full layer
+[16:10:54]   layer-first: layer 9 drawn at random from 10 full layers [2, 4, 5, 6, 7, 8, 9, 11, 12, 16]: marker 55 is the first reachable face that passes the go rule (105 s; 2 reachable faces seen)
+[16:10:54] round 2: imagined in 0 s; best five:
+[16:10:54]    marker  55 layer  9: risk    5.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 5.8  push 4.0 N  pull 0.9 N
+[16:10:54] chosen: marker 55 (layer 9, slot 0)
+[16:10:54]   placing (twin, 0 s): layer 19 slot 2: set down 8 mm from the neighbour, slid onto it and 4 mm on; rests level 100 % (worst aim), neighbour moved 6.2 mm (13 set-downs tried)
+[16:10:54]   hand 47 C: ok
+[16:14:11] probe 10 mm: 0.42 N; best particle residual 0.3; belief effective size 16.0
+[16:14:53]   after the update: risk 7.0, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 7.0 (limit 25) -> GO
+[16:21:31]   the stacked block is in the scan's tower model (state_244.json)
+[16:21:31] re-scan -> scan-data-956 (about 5-25 minutes)
+[16:25:29] tower check: twist -4.3 deg, yaw 134.1 deg, worst tilt 2.0 deg, worst unpushed move 1.5 mm, blocks 54
+[16:25:29]   scan: blocks missing []; marker 55's block is in layer 19; problems []
+[16:25:29] STACKED: marker 55 is now on top (layer 19); 6 of 21 so far in this session
+[16:26:57]   layer-first: layer 6 drawn at random from 9 full layers [2, 4, 5, 6, 7, 8, 11, 12, 16]: marker 37 is the first reachable face that passes the go rule (88 s; 1 reachable faces seen)
+[16:26:57] round 3: imagined in 0 s; best five:
+[16:26:57]    marker  37 layer  6: risk   13.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 13.1  push 10.8 N  pull 1.4 N
+[16:26:57] chosen: marker 37 (layer 6, slot 2)
+[16:26:57]   placing (twin, 0 s): layer 20 slot 1: set down 0 mm from the neighbour, slid onto it and 0 mm on; rests level 100 % (worst aim), neighbour moved 0.0 mm (1 set-downs tried)
+[16:26:57]   hand 51 C (a block starts at 50 C or less; it cools only unpowered): OPERATOR: in Franka Desk switch End Effector power OFF for ~10 min, then ON and Franka Hand -> Reinitialize. Waiting.
+[16:27:27]   hand back at 49 C after 1 min: going on
+[16:30:13] probe 10 mm: 0.58 N; best particle residual 46.2; belief effective size 16.0
+[16:31:16]   after the update: risk 9.3, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 9.3 (limit 25) -> no go
+[16:31:53] re-scan -> scan-data-957 (about 5-25 minutes)
+[16:36:11] tower check: twist -4.5 deg, yaw 133.9 deg, worst tilt 2.3 deg, worst unpushed move 3.2 mm, blocks 54
+[16:36:11]   scan: blocks missing []; marker 37's block is in layer 6; problems []
+/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 12 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

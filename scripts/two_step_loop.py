@@ -1472,10 +1472,59 @@ def main():
             outcome = "collapse"
             state_path, state = new_path, new
             break
+        # (2026-12-13) original-tower blocks that the pull brought out onto the robot's stack with the target (found in this same scan)
+        carried = [int(k) for k, bb in new["blocks"].items() if int(k) != marker // 2 and bb["layer"] >= ORIGINAL_LAYERS
+                   and k in state["blocks"] and state["blocks"][k]["layer"] < ORIGINAL_LAYERS]
         if go and moved_up:
             stacked.append(marker // 2)
             EL.record("stacked", blocks=[int(marker // 2)], how="two-step", marker=int(marker))
             log(f"STACKED: marker {marker} is now on top (layer {nb['layer']}); {before_run + len(stacked)} of {args.max_blocks} so far in this session")
+            # (operator, 2026-12-13: marker 50's pull brought block 29 out on top of it; both were set down together, 29 lying across 50)
+            # blocks carried out with the target: on the robot's stack now, in the original tower before. From this very scan (no other):
+            # each is lifted off by an end and set down in a free top slot (--restack), recorded where it was put; then the target's own
+            # placement is finished if it could not be confirmed under it
+            for cb in carried:
+                cbb = new["blocks"][str(cb)]
+                log(f"  block {cb} (markers {'/'.join(map(str, cbb.get('sticker_ids', [])))}) came out with marker {marker} and lies on the stack "
+                    f"(layer {cbb['layer']}, turned {cbb.get('yaw_deg', 0.0):.0f} deg): lifting it off and setting it down in a free top slot")
+                EL.status("extracting", f"block {cb}: carried out with marker {marker}: restack", marker=marker, last_phase="extracting")
+                rlog = EL.SESSION / f"restack_b{cb}_{time.strftime('%H%M%S')}.log"
+                wait_for_quiet(log)
+                proc = subprocess.Popen([PY, "-u", "franka/23_two_step.py", "--ip", "172.16.0.2", "--state", str(new_path), "--restack", str(cb)],
+                                        cwd=ROOT, stdout=open(rlog, "w"), stderr=subprocess.STDOUT)
+                EL.watch_camera(proc, rlog)
+                rtext = rlog.read_text()
+                if proc.returncode != 0 or "RESTACK DONE" not in rtext:
+                    err = next((ln.strip() for ln in reversed(rtext.splitlines()) if "Error" in ln), "see " + rlog.name)
+                    log(f"  STOPPING: block {cb} could not be restacked ({err[-200:]}); it lies on the stack (operator)")
+                    outcome = "carried block: could not be restacked"
+                    break
+                if record_placed(new, cb, rtext, f"carried out with marker {marker}, restacked by the robot"):
+                    new_path.write_text(json.dumps(new, indent=1))
+                stacked.append(cb)
+                EL.record("stacked", blocks=[int(cb)], how="carried along, restacked", marker=int(marker))
+                log(f"STACKED: block {cb} (carried along) set down {'but NOT confirmed' if 'not confirmed' in rtext else 'and confirmed'}; "
+                    f"{before_run + len(stacked)} of {args.max_blocks} so far in this session")
+            if carried and outcome != "carried block: could not be restacked" and "NOT confirmed" in text:
+                # the target was set down under the carried block: push it in, align and confirm now that it is free
+                cmd_f = finish_place_cmd(text, new_path, marker)
+                flog = EL.SESSION / f"finish_m{marker}_{time.strftime('%H%M%S')}.log"
+                wait_for_quiet(log)
+                proc = subprocess.Popen(cmd_f, cwd=ROOT, stdout=open(flog, "w"), stderr=subprocess.STDOUT)
+                EL.watch_camera(proc, flog)
+                ftext = flog.read_text()
+                fin = "FINISHED PLACING" in ftext and "NOT confirmed" not in ftext
+                log(f"  marker {marker}'s own placement finished now that it is free: {'confirmed' if fin else 'not confirmed (see ' + flog.name + ')'}")
+                if proc.returncode != 0:
+                    outcome = "carried block: the target's placement could not be finished"
+            if outcome.startswith("carried block"):
+                state_path, state = new_path, new
+                break
+        elif go and carried:
+            log(f"  blocks {carried} came out with marker {marker} onto the stack, but marker {marker} itself is not on top: stopping for the operator")
+            outcome = "carried block: the target is not on the stack"
+            state_path, state = new_path, new
+            break
         elif go and retry_block:
             pass  # a setup failure before the push: the same block again after this rescan
         elif go:

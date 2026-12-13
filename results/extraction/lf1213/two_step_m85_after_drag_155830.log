@@ -1,0 +1,29 @@
+robot control: real-time (SCHED_FIFO)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+  top look: layer 19 slot 0: surface at 582 mm (free; a block's top is at 621 mm)
+  top look: layer 19 slot 1: surface at 613 mm (taken; a block's top is at 621 mm)
+  top look: layer 19 slot 2: surface at 581 mm (free; a block's top is at 621 mm)
+place height: 605 mm from the scan (depth gave 597 mm)
+place: layer 19 slot 0, centre [406.0, -47.0, 605.0] mm
+set-down: 8 mm from the neighbour, then 4 mm past the touch: the twin's best
+grasp: hand tilted 10 deg outward, pads 20 mm from the far end
+far end marker 84: the block is 64 mm out (expected 67), -1 mm sideways, end face centre at 441 mm (scan 447)
+gripper temperature 47 C
+grasped: width 49.6 mm
+  force guard [pull the block out]: 4.1 N in the first 50 ms, 4.7 N in 300 ms, peak 12.8 N at 5.38 s (sample 5371), limit 35.0 N, wrench from robot
+pulled out
+  force guard [lower onto the tower]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 1.5 N at 0.94 s (sample 938), limit 6.0 N, wrench from robot
+lowered: reached the place height
+  force guard [slide the held block onto its neighbour and 4 mm on]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 0.9 N at 0.84 s (sample 832), limit 10.0 N, wrench from robot
+held slide: 14 of 14 mm towards the neighbour
+  force guard [push the block in]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 1.6 N at 0.86 s (sample 857), limit 10.0 N, wrench from robot
+push the block in: 36 of 36 mm
+align: block ends at -73 / +84 mm along it (length seen 157 mm)
+align: the layer below is not clear beside the block: measured against the planned centre
+  force guard [align: push 6 mm in from the gripped end]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 2.3 N at 0.85 s (sample 846), limit 10.0 N, wrench from robot
+align: push 6 mm in from the gripped end: 6 of 6 mm
+confirm: block top at 613 mm (expected 620)
+confirm: 30 mm above the layer below (one layer is 31 mm)
+side check: the neighbour's top is not seen
+STACKED: layer 19 slot 0, confirmed
+TWO-STEP DONE

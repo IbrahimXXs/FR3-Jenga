@@ -1,0 +1,2 @@
+[13:52:25] AUTO: unattended two-step extraction, session lf1213 (at most 5 automatic restarts)
+[13:52:29] AUTO: the hand state cannot be read or it may hold something (e.Idle", "homed": true, "gripper_width": 0.14384077489376068, "is_grasped": false, "max_width": 0.07980038970708847, "hand": "unknown", "error": "gripper width 144 mm: the hand needs homing (--home)"}): stopping for the operator

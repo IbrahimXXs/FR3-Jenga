@@ -1,0 +1,15 @@
+{
+ "markers": [
+  97,
+  19
+ ],
+ "why": [
+  "2026-11-13 12:30 and 12:57 ts2: no go after the probe, twice",
+  "2026-11-14 11:58 ts3: no go after the probe (5.72 N, best residual 2.7)"
+ ],
+ "removed": [
+  "84 (2026-11-14 14:53 ts3: no go after the probe (0.36 N, best residual 0.0)): only P(not placed) failed, a twin placing artefact (fixed 2026-11-14 15:00)",
+  "17 (2026-11-16 17:14 ts4: no go after the probe (0.00 N, best residual 400.0)): the probe touched nothing (0.00 N, residual 400): no information about the block (2026-11-16)",
+  "55 (2026-11-17 14:33 ts4: no go after the probe (0.95 N, best residual 45.0)): operator 2026-11-17: 'very loose, I'm sure'; the probe met ~1 N along the push (only the twin's surprise, residual 45, said no)"
+ ]
+}

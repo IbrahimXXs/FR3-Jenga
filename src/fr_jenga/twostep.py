@@ -625,6 +625,12 @@ def imagine_drag(state: dict, block: int | None, direction, particle, base, *, t
         ([state["blocks"][str(int(then_marker) // 2)]["layer"]] if then_marker is not None else [])
     spec = PushSpec(target=first or second, direction=d0, tip_start=np.array([0.0, 0.0, 3.0]), s=np.array([0.0, 1e-4]), t=np.array([0.0, 0.001]))
     sim = PushSim(scene, spec, freeze_below=max(0, min(layers) - 2), keep_dynamic=X.sticking_out_layers(state))
+    try:  # (2026-12-13, block 29 lying on the robot's stack: "contact 0 is between two static bodies") overlapping frozen blocks: all free
+        mujoco.mj_resetData(sim.model, sim.data)
+        mujoco.mj_forward(sim.model, sim.data)
+        mujoco.mj_step(sim.model, sim.data)
+    except Exception:  # noqa: BLE001
+        sim = PushSim(scene, spec, freeze_below=0, keep_dynamic=X.sticking_out_layers(state))
     m, dt = sim.model, sim.data
     step = m.opt.timestep
     idx = {nm: i for i, nm in enumerate(sim.names)}

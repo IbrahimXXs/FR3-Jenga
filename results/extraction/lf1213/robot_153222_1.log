@@ -1,0 +1,2 @@
+robot control: normal priority (no real-time permission)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)

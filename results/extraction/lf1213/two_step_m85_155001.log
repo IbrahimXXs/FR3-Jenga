@@ -1,0 +1,22 @@
+robot control: real-time (SCHED_FIFO)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+no look at the far face before the push: the check after it compares with the scan
+marker 200 [0.4, -2.1, 0.0] mm from the saved placement: the tool is in its socket
+side grasp: hand coming in along [-1.0, 0.05, 0.0], fingers closing along [-0.05, -1.0, 0.0]
+gripper temperature 47 C
+handle gripped from the side at 29.3 mm, 30 N (TCP 225.8 mm high)
+[20261213-155101] marker 85: stroke 40 mm after a 100 mm approach line, hand roll 330 deg (side grasp)
+  force guard [push]: 2.2 N in the first 50 ms, 2.2 N in 300 ms, peak 2.5 N at 0.51 s (sample 502), limit 17.0 N, wrench from robot
+  done: peak force deviation 2.5 N, tracking 0.0006 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261213-155101-m85
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261213-155101-m85; holding the tool and waiting for the decision
+decision: PUSH, PULL AND STACK
+[20261213-155214] marker 85: stroke 110 mm after a 100 mm approach line, hand roll 330 deg (side grasp)
+  force guard [push]: 2.1 N in the first 50 ms, 2.1 N in 300 ms, peak 2.5 N at 18.38 s (sample 18369), limit 17.0 N, wrench from robot
+  done: peak force deviation 2.5 N, tracking 0.0007 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261213-155214-m85
+pushed 40 % out
+  force guard [insert]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 6.6 N at 7.19 s (sample 7142), limit 6.0 N, wrench from robot
+side insertion 1: seated (TCP [189.4, 353.1, 225.7] mm, handle centre [189.2, 353.0, 225.8])
+the tool is back in its socket (side grasp)
+tool returned: the tool is back in its socket, the hand is empty
+neighbour check: no look pose with the usual margin from the tower: a full rescan instead
+NEIGHBOUR OUT: [{"block": -1, "markers": [], "layer": -1, "slot": -1, "area_cm2": 0.0, "out_mm": 0.0, "note": "no look pose: rescan"}]

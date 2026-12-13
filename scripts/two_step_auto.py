@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PY = sys.executable
 IP = "172.16.0.2"
 STOP_FOR_GOOD = ("stopped by the operator", "collapse", "no scan", "no safe candidate", "nothing reachable",
-                 "dragged neighbour", "max blocks")  # (2026-11-17) --max-blocks reached: done, never a restart for more  # a dragged neighbour that could not be taken out: the target stays half out, never restart past it
+                 "dragged neighbour", "max blocks", "carried block")  # (2026-12-13) a block carried out on top that could not be restacked  # (2026-11-17) --max-blocks reached: done, never a restart for more  # a dragged neighbour that could not be taken out: the target stays half out, never restart past it
 
 
 import resource as _resource
@@ -100,6 +100,14 @@ def main() -> None:
         time.sleep(30)
     if fc.returncode == 0:
         log(f"force estimate: alive{'' if time.time() - t_fc < 1 else f' (after {(time.time() - t_fc) / 60:.1f} min)'}")
+    # (2026-12-13) a new Claude session started without the real-time permission (granted by sudo prlimit to the old process; the realtime
+    # group needs a new login): every robot run went at normal priority for hours, load limit 10, one timing reflex. Say it loudly.
+    if _resource.getrlimit(_resource.RLIMIT_RTPRIO)[0] <= 0:
+        log("WARNING: no real-time permission (ulimit -r is 0): the robot control runs at normal priority (timing reflexes under load). "
+            "OPERATOR: sudo prlimit --pid <PID of the claude process> --rtprio=99:99 --memlock=unlimited:unlimited, then restart this run "
+            "(or log out and in once: the realtime group then applies)")
+    else:
+        log("real-time permission: yes (the robot control runs SCHED_FIFO)")
     while True:
         wait_for_quiet(log)
         t0 = time.time()

@@ -1236,6 +1236,101 @@ class TwoStep(Calibrator):
             raise RuntimeError("no carry to the top slot with the block in the hand; the block is held level just outside the tower")
         return self.carry_and_place(carry, drop, layer, slot, centre)
 
+    def restack_top(self, bid):
+        """(2026-12-13, block 29: carried out on top of marker 50 and set down with it, lying across it as a 'layer 21', turned 23 deg) A
+        block lying loose on the robot's stack: the place is planned from the scan WITHOUT it (the top layer and its free slots); it is
+        grasped by an end that overhangs the block under it (nothing under the fingers), lifted straight up 3 cm off what it rests on, then
+        carried and set down as usual (held slide, push in, align, side push, confirm)."""
+        b = self.state["blocks"][str(int(bid))]
+        Rb = self.block_rotation(b)
+        centre = np.asarray(b["position_base_m"], float)
+        sb = b["scene_block"]
+        self.stroke_world.set_tool_state("standing")
+        for w in (self.world, self.stroke_world, self.grip_world):
+            w.set_gripper(0.08)
+        self.stroke_world_for(sb)  # the fingers go round it
+        gid = self.grip_world.model.geom(sb + "_geom").id
+        self.grip_world.model.geom_contype[gid] = 0  # and the free moves near it do not treat it as the tower
+        # the place: the scan without this block
+        saved = self.state["blocks"].pop(str(int(bid)))
+        try:
+            others = list(self.state["blocks"].values())
+            top = max(o["layer"] for o in others)
+            have = {int(o["slot"]) for o in others if o["layer"] == top}
+            if len(have) >= 3:
+                layer, slot = top + 1, 1
+            else:
+                pc = self.place_choice
+                slot = int(pc["slot"]) if pc and int(pc.get("layer", -1)) == top and int(pc["slot"]) not in have else \
+                    next(sl for sl in (1, 0, 2) if sl not in have)
+                layer = top
+            centre_slot = self.slot_centre(layer, slot)
+            same = [o["position_base_m"][2] for o in others if o["layer"] == layer]
+            below = [o["position_base_m"][2] for o in others if o["layer"] == layer - 1]
+            h = self.state["tower"]["layer_height_m"]
+            centre_slot[2] = float(np.median(same)) if same else float(np.median(below)) + h
+            self.place_taken = set() if layer > top else have
+            print(f"restack: block {bid} lies on the stack; its place from the scan without it: layer {layer} slot {slot}, centre "
+                  f"{np.round(1000 * centre_slot, 0).tolist()} mm", flush=True)
+            print(f"place: layer {layer} slot {slot}, centre {np.round(1000 * centre_slot, 0).tolist()} mm", flush=True)  # for the driver's record
+            drop, _ = self.drop_point(layer, slot, centre_slot)
+        finally:
+            self.state["blocks"][str(int(bid))] = saved
+        rng = np.random.default_rng(0)
+        home = np.array([0, -0.3, 0, -2.0, 0, 1.8, 0.785])
+        seeds = [self.arm.q, home, *[home + rng.normal(0, 0.6, 7) for _ in range(40)]]
+        best = None
+        for sgn_end in (1.0, -1.0):  # either end
+            a = sgn_end * Rb[:, 0]
+            n = np.array([a[0], a[1], 0.0]) / np.linalg.norm(a[:2])
+            face = centre + a * extraction.BLOCK_LENGTH / 2
+            for tilt in (0, 10, 20, 30):
+                for g_in in (G_IN, 0.020):
+                    for sgn in (1.0, -1.0):
+                        R = self.grasp_rotation(n, tilt, sgn)
+                        grasp = face - n * g_in + np.array([0, 0, Z_UP])
+                        q_g = next((q for q in (self.tcp_ik(grasp, R, sd) for sd in seeds) if q is not None and not self.stroke_world.collisions(q)), None)
+                        if q_g is None:
+                            continue
+                        down_rev = self.tcp_line(grasp, grasp - R[:, 2] * 0.06, R, R, q_g)
+                        if down_rev is None or not self.arm_clear(down_rev) or self.grip_world.collisions(down_rev[-1]):
+                            continue
+                        up = self.tcp_line(grasp, grasp + np.array([0, 0, 0.03]), R, R, q_g)  # off what it rests on
+                        if up is None or not self.arm_clear(up):
+                            continue
+                        carry = self.plan_carry(2 * int(bid), grasp + np.array([0, 0, 0.03]), n, R, g_in, 0.0, layer, drop, up[-1])
+                        if carry is None:
+                            continue
+                        path = self.grip_plan(self.arm.q, down_rev[-1], "to above the block on the stack")
+                        if path is None:
+                            continue
+                        best = (R, g_in, path, down_rev[::-1], up, carry, tilt, n)
+                        break
+                    if best:
+                        break
+                if best:
+                    break
+            if best:
+                break
+        if best is None:
+            raise RuntimeError(f"restack: no grasp, lift and carry for block {bid}: not touching it")
+        R, g_in, path, down, up, carry, tilt, n = best
+        print(f"restack: grasp by its end, hand tilted {tilt} deg, pads {1000 * g_in:.0f} mm in", flush=True)
+        self.arm_open()
+        self.run(path, "to above the block on the stack", validate=False)
+        self.move_line(down, 0.02, 0.05, "down around it")
+        if self.live:
+            res = self.arm.grasp(BLOCK_W, speed=0.04, force=GRASP_FORCE, eps_inner=0.008, eps_outer=0.008)
+            if not res["success"] or not 0.040 < res["width"] < 0.058:
+                self.arm.set_gripper(0.08)
+                raise RuntimeError(f"restack: grasp failed ({res}); fingers opened again, the block is where it was")
+            print(f"grasped: width {1000 * res['width']:.1f} mm", flush=True)
+        self.world.set_gripper(BLOCK_W)
+        self.move_line(up, 0.02, 0.05, "lift it off the stack")
+        # the carry again from where the arm really is (it may sit a little off the plan); the planned one if that fails
+        carry = self.plan_carry(2 * int(bid), self.tcp_now(), n, R, g_in, 0.0, layer, drop, self.arm.q) or carry
+        return self.carry_and_place(carry, drop, layer, slot, centre_slot)
+
     def plan_drag(self, bid, directions, layer, drop):
         """(operator, 2026-11-13) A block that came out with another one (dragged) is taken out along whatever direction is safest, not
         necessarily its own axis: ``directions`` = [(unit xy, travel m)] best first (from twostep.imagine_drag). The fingers close across it
@@ -2119,6 +2214,8 @@ def main():
                                                               "with the placing force guard, to see whether it trips with nothing touching")
     ap.add_argument("--recover-home", action="store_true",
                     help="the block was let go on top and the run stopped: lift the open hand off and go home (refuses if the fingers hold something)")
+    ap.add_argument("--restack", type=int, help="state block number of a block lying loose on the robot's stack (carried out with another "
+                                                "one, 2026-12-13): lift it off by an overhanging end, set it down in a free top slot (the hand must be empty)")
     ap.add_argument("--drag", type=int, help="state block number of a block dragged out with another one: take it out along --drag-dirs and stack "
                                              "it (no tool; the hand must be empty)")
     ap.add_argument("--drag-dirs", default="", help="'dx,dy,travel_m;...' best first (from twostep.imagine_drag)")
@@ -2306,6 +2403,14 @@ def main():
             flagged = ts.neighbour_check(a.marker, 0.0)
             ts.goto(np.array(ts.pick["q_pre"]), "home above the tool")
             print(f"NEIGHBOUR LOOK: {json.dumps(flagged)}", flush=True)
+            return
+        if a.restack is not None:
+            width = ts.arm.real_state()["gripper_width"] if ts.live else 0.075
+            if width is not None and 0.005 < width < 0.060:
+                raise RuntimeError(f"the fingers are at {1000 * width:.0f} mm: they may hold something; not moving")
+            ok = ts.restack_top(a.restack)
+            ts.goto(np.array(ts.pick["q_pre"]), "home above the tool")
+            print("RESTACK DONE" + ("" if ok else " (stacking not confirmed)"), flush=True)
             return
         if a.drag is not None:
             width = ts.arm.real_state()["gripper_width"] if ts.live else 0.075

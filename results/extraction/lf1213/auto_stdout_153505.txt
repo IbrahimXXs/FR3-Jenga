@@ -1,0 +1,4 @@
+[15:35:05] AUTO: unattended two-step extraction, session lf1213 (at most 5 automatic restarts)
+[15:35:06] AUTO: force estimate: alive
+[15:41:13] AUTO: the loop ended: dragged neighbour: the out-of-place block cannot be taken out ([15:41:12]   marker 84 (out of place) is not within reach for the two-step either: stopping for the operator)
+[15:41:13] AUTO: 'dragged neighbour: the out-of-place block cannot be taken out' is about the tower or the plan, not a robot hiccup: not restarting

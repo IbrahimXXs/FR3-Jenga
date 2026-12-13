@@ -1,0 +1,44 @@
+robot control: normal priority (no real-time permission)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+far face seen before the push (28 cm, 35 deg down)
+marker 200 [-0.0, -2.1, 0.0] mm from the saved placement: the tool is in its socket
+side grasp: hand coming in along [-0.99, 0.13, 0.0], fingers closing along [-0.13, -0.99, 0.0]
+gripper temperature 47 C
+handle gripped from the side at 29.3 mm, 30 N (TCP 225.8 mm high)
+[20261213-151942] marker 82: stroke 40 mm after a 100 mm approach line, hand roll 180 deg (side grasp)
+  force guard [push]: 3.4 N in the first 50 ms, 3.5 N in 300 ms, peak 4.2 N at 8.04 s (sample 8029), limit 17.0 N, wrench from robot
+  done: peak force deviation 4.2 N, tracking 0.0007 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261213-151942-m82
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261213-151942-m82; holding the tool and waiting for the decision
+decision: PUSH, PULL AND STACK
+[20261213-152055] marker 82: stroke 94 mm after a 100 mm approach line, hand roll 180 deg (side grasp)
+  force guard [push]: 3.5 N in the first 50 ms, 3.5 N in 300 ms, peak 4.6 N at 9.84 s (sample 9829), limit 17.0 N, wrench from robot
+  done: peak force deviation 4.6 N, tracking 0.0007 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261213-152055-m82
+pushed 40 % out
+  force guard [insert]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 6.4 N at 7.18 s (sample 7116), limit 6.0 N, wrench from robot
+side insertion 1: seated (TCP [189.4, 353.1, 225.8] mm, handle centre [189.2, 353.0, 225.8])
+the tool is back in its socket (side grasp)
+tool returned: the tool is back in its socket, the hand is empty
+neighbour check (before/after): 14070 pixels came nearer; no neighbour out of place
+  top look: layer 18 slot 0: surface at 582 mm (taken; a block's top is at 589 mm)
+  top look: layer 18 slot 1: surface at 582 mm (taken; a block's top is at 589 mm)
+  top look: layer 18 slot 2: surface at 582 mm (taken; a block's top is at 589 mm)
+place height: 603 mm from the scan (depth gave 597 mm)
+place: layer 19 slot 1 (a new layer), centre [373.0, -7.0, 603.0] mm
+grasp: hand tilted 10 deg outward, pads 20 mm from the far end
+far end marker 83: the block is 61 mm out (expected 58), -7 mm sideways, end face centre at 411 mm (scan 419)
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 2375, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 2361, in main
+    ok = ts.pull_tipped(a.marker) if a.tipped else ts.pull_and_stack(a.marker)
+                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 920, in pull_and_stack
+    self.move_line(down, 0.02, 0.05, "down around the block")
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 158, in move_line
+    return self.run_line(spl, 0.0, L, v, a, label)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 859, in run_line
+    self.arm.run([], label, tower=True, force_limit=None, traj=Trajectory(spl(s_t), [0, len(s_t) - 1]), validate=False)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 493, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: down around the block: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["cartesian_reflex"]

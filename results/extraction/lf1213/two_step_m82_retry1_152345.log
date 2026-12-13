@@ -1,0 +1,59 @@
+robot control: normal priority (no real-time permission)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+look at the far face (28 cm, 35 deg down): the arm starts inside the padded tower zone: planning in the gripper's world (look at the far face (28 cm, 35 deg down): no collision-free path (start in coll)
+neighbour check: 19584 depth points near layers 12..15, 219 not explained by the scan; no neighbour out of place
+  top look: layer 18 slot 0: surface at 582 mm (taken; a block's top is at 589 mm)
+  top look: layer 18 slot 1: surface at 582 mm (taken; a block's top is at 589 mm)
+  top look: layer 18 slot 2: surface at 582 mm (taken; a block's top is at 589 mm)
+place height: 603 mm from the scan (depth gave 598 mm)
+place: layer 19 slot 1 (a new layer), centre [373.0, -7.0, 603.0] mm
+grasp: hand tilted 10 deg outward, pads 20 mm from the far end
+far end marker 83: the block is 61 mm out (expected 58), -7 mm sideways, end face centre at 412 mm (scan 419)
+gripper temperature 49 C
+grasped: width 50.1 mm
+  force guard [pull the block out]: 1.8 N in the first 50 ms, 2.2 N in 300 ms, peak 3.9 N at 4.88 s (sample 4873), limit 35.0 N, wrench from robot
+pulled out
+  force guard [lower onto the tower]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 2.2 N at 7.48 s (sample 7472), limit 6.0 N, wrench from robot
+lowered: reached the place height
+  force guard [push the block in]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 1.7 N at 0.86 s (sample 852), limit 10.0 N, wrench from robot
+push the block in: 36 of 36 mm
+align: block ends at -78 / +83 mm along it (length seen 161 mm)
+align: layer below from -76 to +93 mm: the block sits -6.0 mm off its middle
+  force guard [align: push 6 mm in from the other end]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 1.1 N at 0.86 s (sample 854), limit 10.0 N, wrench from robot
+align: push 6 mm in from the other end: 6 of 6 mm
+confirm: block top at 614 mm (expected 619)
+confirm: 31 mm above the layer below (one layer is 31 mm)
+STACKED: layer 19 slot 1, confirmed
+TWO-STEP DONE

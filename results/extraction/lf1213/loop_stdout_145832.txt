@@ -1,0 +1,63 @@
+[14:58:32] belief: going on with this session's copy of the base model
+[14:58:32] start: TWO-STEP on the REAL ROBOT, session lf1213
+[14:58:32] tower: 54 blocks seen, top layer 18
+[14:58:32] session so far: 2 block(s) stacked; this run stops at 21 in all
+[14:58:32] layer-first: while allowed layers hold 3 blocks, one of them is drawn at random each round (seed from the clock)
+[15:00:59]   layer-first: layer 10 drawn at random from 13 full layers [2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16]: 5 of 6 faces reachable, 2 pass the go rule (147 s)
+[15:00:59] round 1: imagined in 0 s; best five:
+[15:00:59]    marker  62 layer 10: risk    9.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 9.0  push 1.6 N  pull 1.0 N
+[15:00:59]    marker  63 layer 10: risk    9.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 9.3  push 1.6 N  pull 1.0 N
+[15:00:59]    marker  64 layer 10: risk   40.9  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 40.9  push 8.8 N  pull 1.2 N
+[15:00:59]    marker  65 layer 10: risk   43.9  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 43.9  push 8.4 N  pull 1.3 N
+[15:00:59]    marker  61 layer 10: risk  181.4  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 81.4  push 11.2 N  pull 1.4 N
+[15:00:59] chosen: marker 62 (layer 10, slot 1), the tool gripped from its side
+[15:01:49]   placing (twin, 51 s): layer 18 slot 0: set down 15 mm from the neighbour, slid onto it and 4 mm on; rests level 100 % (worst aim), neighbour moved 4.4 mm (13 set-downs tried)
+[15:01:50]   hand 47 C: ok
+[15:01:50] machine load 11.0 (limit 10; other users' jobs): the robot waits so its control is not starved (timing reflexes); 0 min so far
+[15:05:20] probe 10 mm: 0.41 N; best particle residual 0.0; belief effective size 10.8
+[15:05:57]   after the update: risk 9.3, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 9.3 (limit 25) -> GO
+[15:10:50]   the stacked block is in the scan's tower model (state_237.json)
+[15:10:50] re-scan -> scan-data-952 (about 5-25 minutes)
+[15:11:15] scan failed:
+tower keep-out: 19 levels high
+viewpoints planned for the tower of state_237.json: 54 blocks, top layer 18
+robot control: normal priority (no real-time permission)
+planning the tour...
+23 viewpoints, about 2.9 min
+
+0/23 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-952
+/Documents/FR3-Jenga/franka/14_capture_scan.py", line 142, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 493, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: start -> view 1: ControlException: Motion finished commanded, but the robot is still moving! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+control_command_success_rate: 1
+
+[15:11:23] re-scan -> scan-data-952 (about 5-25 minutes), attempt 2
+[15:15:22] tower check: twist -1.0 deg, yaw 134.7 deg, worst tilt 2.0 deg, worst unpushed move 1.5 mm, blocks 54
+[15:15:22]   scan: blocks missing []; marker 62's block is in layer 18; problems []
+[15:15:22] STACKED: marker 62 is now on top (layer 18); 1 so far
+[15:17:30]   layer-first: layer 13 drawn at random from 12 full layers [2, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 16]: 6 of 6 faces reachable, 2 pass the go rule (128 s)
+[15:17:30] round 2: imagined in 0 s; best five:
+[15:17:30]    marker  82 layer 13: risk    4.7  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 4.7  push 3.2 N  pull 1.3 N
+[15:17:30]    marker  83 layer 13: risk    4.9  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 4.9  push 2.8 N  pull 1.3 N
+[15:17:30]    marker  81 layer 13: risk   38.6  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 38.6  push 9.0 N  pull 1.3 N
+[15:17:30]    marker  79 layer 13: risk   53.4  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 53.4  push 7.2 N  pull 1.2 N
+[15:17:30]    marker  78 layer 13: risk   98.9  P(collapse) 0.44  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 54.7  push 8.4 N  pull 1.3 N
+[15:17:30] chosen: marker 82 (layer 13, slot 2), the tool gripped from its side
+[15:17:31]   placing (twin, 1 s): layer 19 slot 1: set down 0 mm from the neighbour, slid onto it and 0 mm on; rests level 100 % (worst aim), neighbour moved 0.0 mm (1 set-downs tried)
+[15:17:31]   hand 48 C: ok
+[15:17:31] machine load 11.0 (limit 10; other users' jobs): the robot waits so its control is not starved (timing reflexes); 0 min so far
+[15:20:32] probe 10 mm: 0.50 N; best particle residual 0.3; belief effective size 16.0
+[15:20:55]   after the update: risk 4.8, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 4.8 (limit 25) -> GO
+[15:23:45]   the robot stopped after the push, before the grasp (RuntimeError: down around the block: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["cartesian_reflex"]): grasp, pull and stack again (attempt 1)
+[15:26:26]   the stacked block is in the scan's tower model (state_239.json)
+[15:26:26] re-scan -> scan-data-953 (about 5-25 minutes)
+[15:30:27] tower check: twist -7.5 deg, yaw 133.5 deg, worst tilt 2.1 deg, worst unpushed move 16.2 mm, blocks 54
+[15:30:27]   scan: blocks missing []; marker 82's block is in layer 19; problems []
+[15:30:27] STACKED: marker 82 is now on top (layer 19); 2 so far
+[15:30:27] block 42 (markers 84/85, layer 14) is out of place: 13 mm out, turned 13 deg: taking it out first, no choosing
+[15:32:22]   the drag of block 42 failed: RuntimeError: no drag of block 42 (markers 84/85) with a carry to the top: not touching it
+[15:32:39]   no drag plans for block 42: taking it out with the two-step instead (marker 84)
+/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

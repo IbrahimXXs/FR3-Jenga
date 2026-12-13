@@ -1,0 +1,9 @@
+robot control: normal priority (no real-time permission)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+align: block ends at -80 / +80 mm along it (length seen 160 mm)
+align: layer below from -85 to +74 mm: the block sits +5.5 mm off its middle
+  force guard [push it in 6 mm from the end that sticks out]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 1.0 N at 0.99 s (sample 984), limit 10.0 N, wrench from robot
+push it in 6 mm from the end that sticks out: 5 of 6 mm
+confirm: block top at 582 mm (expected 591)
+confirm: 30 mm above the layer below (one layer is 31 mm)
+FINISHED PLACING: layer 18 slot 1, confirmed
