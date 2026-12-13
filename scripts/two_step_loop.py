@@ -864,6 +864,10 @@ def main():
                 # nothing either; a live reading is never exactly zero
                 silent = min(r.get("residual") or [800.0]) >= 800.0 or r.get("observed_force_N") == 0.0
                 (failed_replay.add if silent else failed_replay.discard)(int(r["marker"]))
+            if r.get("event") == "no_go_lifted" and r.get("marker") is not None:  # (2026-12-13) a session no-go taken back
+                rejected.discard(int(r["marker"]) // 2)
+                no_go_markers.discard(int(r["marker"]))
+                continue
             if r.get("event") == "decision" and not r.get("go") and r.get("marker") is not None and int(r["marker"]) not in failed_replay \
                     and int(r["marker"]) // 2 not in OPERATOR_BLOCKS \
                     and r.get("block_no_go", True) and int(r["marker"]) not in PLACING_ONLY_NO_GO:
@@ -1084,8 +1088,18 @@ def main():
             else:
                 EL.status("planning", f"round {rnd}: which of {len(cand)} blocks the robot can push and pull", round=rnd, extracted=stacked)
                 t0 = time.time()
-                r = reach(state_path, [forced] if forced is not None else cand)
-                doable = [m for m in ([forced] if forced is not None else cand) if r.get(m, (False,))[0]]
+                # (2026-12-13, block 42 knocked out of place: its sticking-out end 84 had no push line, its other end 85 had one) a forced block
+                # is taken from either end, the thorough reach if neither passes the quick one
+                fends = [forced, forced ^ 1] if forced is not None else None
+                r = reach(state_path, fends if fends else cand)
+                doable = [m for m in (fends if fends else cand) if r.get(m, (False,))[0]]
+                if fends and not doable:
+                    EL.status("planning", f"block {forced // 2} (out of place): both ends, the free path searched longer")
+                    t1 = time.time()
+                    r2 = reach_thorough(state_path, fends)
+                    r.update(r2)
+                    doable = [m for m in fends if r2.get(m, (False,))[0]]
+                    log(f"  out of place: block {forced // 2}: thorough reach {({m: r2.get(m, (False, '?'))[0] for m in fends})} ({time.time() - t1:.0f} s)")
                 if forced is None and op_order:
                     w0 = op_order[0]
                     ends = [m for m in (w0, w0 ^ 1) if m in cand]
@@ -1097,7 +1111,7 @@ def main():
                         doable += [m for m in ends if r2.get(m, (False,))[0]]
                         log(f"  operator's order: marker {w0}: thorough reach {({m: r2.get(m, (False, '?'))[0] for m in ends})} ({time.time() - t1:.0f} s)")
                 if forced is not None and not doable:
-                    log(f"  marker {forced} (out of place) is not within reach for the two-step either: stopping for the operator")
+                    log(f"  block {forced // 2} (out of place) is not within reach for the two-step from either end ({forced}, {forced ^ 1}): stopping for the operator")
                     outcome = "dragged neighbour: the out-of-place block cannot be taken out"
                     break
                 log(f"round {rnd}: {len(doable)} of {len(cand)} candidate blocks are within the robot's reach for both steps ({time.time() - t0:.0f} s)")
@@ -1249,7 +1263,15 @@ def main():
             after = imagine(pool, state, [marker], belief, args.forecast_particles, rng)[marker]
             # (operator, 2026-11-17, marker 55: "very loose, I'm sure"; the probe met ~1 N, the twin expected ~0: residual 45) a marker the
             # operator vouches for is not stopped by a surprising probe alone; every other check still applies
-            go = bool(go_ok(after, args) and (res.min() <= args.surprise or marker in OPERATOR_GO)) and not missed
+            # (2026-12-13, marker 37: 0.58 N, residual 46, forecast risk 9.3 -> no go on the surprise alone; as 55 on 11-17) the surprise rule
+            # is there for a block FIRMER than the model thinks; one looser than every particle expected is the safe side (the forecast
+            # assumed it firmer): it does not stop the block
+            tf = np.array([o[1] for o in out], float)
+            looser = bool(np.isfinite(tf).any() and obs < np.nanmin(tf))
+            if res.min() > args.surprise and looser:
+                log(f"  the probe ({obs:.2f} N) is looser than every particle expected (twin {np.nanmin(tf):.2f}-{np.nanmax(tf):.2f} N): the surprise "
+                    "does not count against it")
+            go = bool(go_ok(after, args) and (res.min() <= args.surprise or marker in OPERATOR_GO or looser)) and not missed
             if marker // 2 in OPERATOR_BLOCKS and not missed and not go:
                 # (operator, 2026-11-18) a vouched block: the operator's word stands for collapse and tower movement once the probe confirms
                 # it loose; the push direction (tip) and the grip (slip) are still the twin's
@@ -1266,7 +1288,7 @@ def main():
             # (2026-11-14, marker 84) only a no go for the BLOCK (collapse, tower movement, a surprising probe) keeps it out for good; a no go
             # for the placing on top (P(not placed)) depends on the top, which changes with every stacked block: it stays a candidate
             block_no_go = bool(not go and not missed and marker // 2 not in OPERATOR_BLOCKS and (after.get("p_collapse", 1) > args.go_collapse or after.get("disturbance_mm", 0) > args.go_move
-                                           or after.get("p_slip", 1) > args.go_slip or res.min() > args.surprise or not after.get("valid")))
+                                           or after.get("p_slip", 1) > args.go_slip or (res.min() > args.surprise and not looser) or not after.get("valid")))
             EL.record("decision", marker=marker, go=go, forecast={k: v for k, v in after.items() if k != "runs"}, block_no_go=block_no_go)
             if block_no_go and args.model in ("live", "base") and res.min() < 800.0:  # (a probe whose replay failed for every particle says nothing)
                 try:
