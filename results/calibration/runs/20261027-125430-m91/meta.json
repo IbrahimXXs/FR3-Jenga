@@ -1,0 +1,25 @@
+{
+ "marker": 91,
+ "block": "block_14_2",
+ "layer": 14,
+ "slot": 2,
+ "push_mm": 20.0,
+ "speed_mm_s": 4.0,
+ "stroke_mm": 50.0,
+ "face_now": [
+  0.49200853060823746,
+  0.016790503868602834,
+  0.4508848573894418
+ ],
+ "d": [
+  0.6458984948381526,
+  -0.7634232995958461,
+  -0.0
+ ],
+ "hand_roll_deg": 180,
+ "status": "ok",
+ "max_tracking_error_rad": 0.0007432992815068484,
+ "max_force_deviation_N": 4.082871962874628,
+ "state_file": "results/scan-data-3/reconstruction/tower_state.json",
+ "time": "20261027-125430"
+}

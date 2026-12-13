@@ -1,0 +1,26 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+marker 200 [0.9, -1.9, -0.1] mm from the saved placement: the tool is in its socket
+side grasp: hand coming in along [-1.0, -0.05, -0.0], fingers closing along [0.05, -1.0, 0.0]
+handle gripped from the side at 29.5 mm, 60 N (TCP 225.8 mm high)
+[20261116-140004] marker 84: stroke 40 mm after a 200 mm approach line, hand roll 240 deg (side grasp)
+  done: peak force deviation 3.8 N, tracking 0.0008 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261116-140004-m84
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261116-140004-m84; holding the tool and waiting for the decision
+decision: PUSH, PULL AND STACK
+[20261116-140157] marker 84: stroke 86 mm after a 100 mm approach line, hand roll 270 deg (side grasp)
+  done: peak force deviation 4.3 N, tracking 0.0009 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261116-140157-m84
+pushed 40 % out
+above the socket: stopped (tor_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity", "communication_constraints_violation"]); planning again from here at 0.070 of the joint speed (attempt 2)
+above the socket: stopped (tor_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity", "communication_constraints_violation"]); planning again from here at 0.049 of the joint speed (attempt 3)
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1745, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1726, in main
+    ts.step4_return()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 251, in step4_return
+    self.side_return()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 498, in side_return
+    res = self.arm.run([], "insert", tower=True, force_limit=6.0, force_stop_ok=True, traj=Trajectory(spl(s_t), [0, len(s_t) - 1]),
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 392, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: insert: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity", "communication_constraints_violation"]

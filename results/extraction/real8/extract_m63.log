@@ -1,0 +1,9 @@
+live grasp: cube [288.9, 377.5, 224.1] mm; stored plan differs by 0.121 rad
+handle turned 4.6 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261110-123104] marker 63: stroke 188 mm after a 100 mm approach line, hand roll 180 deg
+  extraction: 188 mm stroke, 4 mm/s then 12 mm/s from 106 mm, 34 s, peak joint speed 0.023 rad/s
+  done: peak force deviation 5.9 N, tracking 0.0012 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261110-123104-m63
+to above the socket: stopped by a timing reflex (borted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]); planning again from here (attempt 2)
+
+--- stderr ---

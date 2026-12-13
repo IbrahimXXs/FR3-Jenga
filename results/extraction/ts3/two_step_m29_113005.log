@@ -1,0 +1,18 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1392, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1343, in main
+    ts.step2_tool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 214, in step2_tool
+    super().step2_tool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 715, in step2_tool
+    found = self.locate(200, TOOL_MARKER_MM, self.T_fc_raw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 374, in locate
+    nrm = np.linalg.svd(X - C)[2][2]
+          ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/site-packages/numpy/linalg/_linalg.py", line 1841, in svd
+    u, s, vh = gufunc(a, signature=signature)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

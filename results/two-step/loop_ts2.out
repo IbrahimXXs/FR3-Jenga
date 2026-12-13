@@ -1,0 +1,14 @@
+[11:33:17] start: TWO-STEP on the REAL ROBOT, session ts2
+[11:33:17] tower: 54 blocks seen, top layer 17
+[11:33:41] round 1: 43 of 45 candidate blocks are within the robot's reach for both steps (24 s)
+[11:39:45] round 1: imagined in 364 s; best five:
+[11:39:45]    marker  91 layer 15: risk    9.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 1.2 N  pull 0.7 N
+[11:39:45]    marker  67 layer 11: risk    9.4  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 1.4 N  pull 0.7 N
+[11:39:45]    marker  55 layer  9: risk    9.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 0.8 N  pull 0.7 N
+[11:39:45]    marker  89 layer 14: risk    9.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 1.1 N  pull 0.7 N
+[11:39:45]    marker  63 layer 10: risk    9.9  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 3.3 N  pull 0.8 N
+[11:39:45] chosen: marker 91 (layer 15, slot 2)
+[11:39:50]   the robot process ended before the probe: eError: to a viewpoint above the tool: no collision-free path (start in collision with ['keep_out_0 / fr3_link5_collision'], goal in collision with []); start q [0.8052, 1.1412, 0.1098, -1.0849, -1.2405, 0.7952, -1.5894]
+[11:39:54]   the fingers are open (79 mm): the hand holds no tool, nothing to put back
+/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

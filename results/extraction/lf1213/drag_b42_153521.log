@@ -1,0 +1,18 @@
+robot control: real-time (SCHED_FIFO)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+  top look: layer 19 slot 0: surface at 584 mm (free; a block's top is at 620 mm)
+  top look: layer 19 slot 1: surface at 614 mm (taken; a block's top is at 620 mm)
+  top look: layer 19 slot 2: surface at 583 mm (free; a block's top is at 620 mm)
+place height: 604 mm from the scan (depth gave 598 mm)
+place: layer 19 slot 0, centre [406.0, -46.0, 604.0] mm
+set-down: the layer below reaches +7 mm past the slot's outer side: set down 15 mm from the neighbour
+  drag search failed: {'grasp pose': 768}
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 2375, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 2315, in main
+    ok = ts.drag_and_stack(a.drag, dirs)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1320, in drag_and_stack
+    raise RuntimeError(f"no drag of block {bid} (markers {2 * bid}/{2 * bid + 1}) with a carry to the top: not touching it")
+RuntimeError: no drag of block 42 (markers 84/85) with a carry to the top: not touching it

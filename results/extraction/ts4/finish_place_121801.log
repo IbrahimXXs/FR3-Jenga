@@ -1,0 +1,14 @@
+robot control: real-time (SCHED_FIFO)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+align: block ends at -79 / +80 mm along it (length seen 159 mm)
+align: the layer below is not clear beside the block: measured against the planned centre
+align: centred (+0.5 mm)
+confirm: block top at 707 mm (expected 715)
+confirm: 30 mm above the layer below (one layer is 31 mm)
+side check: 12.0 mm between the block and its neighbour (block edge 13 mm from where it was set down)
+push it sideways onto its neighbour: the hand leaned 20 deg along the block (a vertical hand does not reach)
+  force guard [push it sideways onto its neighbour]: 2.3 N in the first 50 ms, 3.3 N in 300 ms, peak 4.7 N at 0.58 s (sample 579), limit 10.0 N, wrench from robot
+push it sideways onto its neighbour: 13 of 13 mm
+confirm: block top at 708 mm (expected 715)
+confirm: 29 mm above the layer below (one layer is 31 mm)
+FINISHED PLACING: layer 22 slot 0, confirmed

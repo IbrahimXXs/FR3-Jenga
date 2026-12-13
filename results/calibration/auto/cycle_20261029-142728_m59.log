@@ -1,0 +1,21 @@
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python franka/21_calibrate.py --ip 172.16.0.2 --state /home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_120.json --experiments 59:15.0:4.0
+live grasp: cube [294.0, 375.7, 224.1] mm; stored plan differs by 0.109 rad
+handle turned 0.0 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261029-142646] marker 59: stroke 45 mm after a 100 mm approach line, hand roll 90 deg
+ te.py", line 459, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 334, in sequence
+    self.experiment(marker, push_mm, speed)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 276, in experiment
+    self.capture(out / "before.npz")
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 245, in capture
+    c, dp = self.cam.read_rgbd()
+            ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+
+--- stderr ---
+no complete run was produced (see the output above)

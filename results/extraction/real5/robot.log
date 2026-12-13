@@ -1,0 +1,12 @@
+[12:13:10] probe failed:
+_calibrate.py", line 536, in main
+    cal.sequence(parse_experiments(args.experiments) if args.experiments else [(args.extract, 0.0, 4.0)])
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 378, in sequence
+    self.measure_tip()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 270, in measure_tip
+    raise RuntimeError(f"the rod sits too far off in the hand (tip pixel {px.tolist()}, nominal {REF_TIP_PX.tolist()}): put the tool back and grasp it again")
+RuntimeError: the rod sits too far off in the hand (tip pixel [665.0, 451.0], nominal [663.0, 503.0]): put the tool back and grasp it again
+
+no complete run was produced (see the output above)
+
+[12:13:32]   (no output)

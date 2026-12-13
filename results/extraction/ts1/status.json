@@ -1,0 +1,10 @@
+{
+ "phase": "finished",
+ "detail": "0 blocks pulled and stacked, outcome 'nothing reachable'",
+ "time": "17:12:09",
+ "pid": 1191520,
+ "session": "ts1",
+ "extracted": [],
+ "round": 1,
+ "outcome": "nothing reachable"
+}

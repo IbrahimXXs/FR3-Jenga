@@ -1,0 +1,32 @@
+{
+ "tip_px": null,
+ "tip_cam_mm": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "marker": 73,
+ "block": "block_12_2",
+ "layer": 12,
+ "slot": 2,
+ "push_mm": 60.8,
+ "speed_mm_s": 6.0,
+ "extract": false,
+ "stroke_mm": 90.8,
+ "face_now": [
+  0.509403669898501,
+  0.013014046850073221,
+  0.390030195811978
+ ],
+ "d": [
+  0.6010482473346574,
+  -0.7992127403738859,
+  -0.0
+ ],
+ "hand_roll_deg": 90,
+ "status": "ok",
+ "max_tracking_error_rad": 0.0,
+ "max_force_deviation_N": 0.0,
+ "state_file": "results/calibration/states/state_166.json",
+ "time": "20261112-152820"
+}

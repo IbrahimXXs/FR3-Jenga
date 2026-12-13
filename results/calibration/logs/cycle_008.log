@@ -1,0 +1,27 @@
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python franka/21_calibrate.py --ip 172.16.0.2 --state results/calibration/states/state_007.json --experiments 72:20.0:4.0
+live grasp: cube [299.8, 374.1, 224.1] mm; stored plan differs by 0.120 rad
+handle turned 2.4 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261027-135045] marker 72: stroke 50 mm, hand roll 180 deg
+  done: peak force deviation 4.2 N, tracking 0.0007 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261027-135045-m72
+ 
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python scripts/calibration_analyze_run.py /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261027-135045-m72
+rod travel 49.9 mm; bias 2.31 N (sd 0.09); force at the end of the push 2.53 N -> contact 0.22 N
+marker  along-push[mm]  lateral[mm]  vertical[mm]  frame sd[mm]
+   36          0.27        -0.01         -0.13       0.30
+   38          0.04         0.06         -0.11       0.24
+   41         -0.42        -0.28         -0.05       0.73
+   49          0.32        -0.10         -0.13       0.57
+   50         -0.12        -0.09          0.08       0.51
+   52          0.11         0.16         -0.07       0.68
+   60         -0.59        -0.27          0.05       0.60
+   63         -0.87        -0.08          0.09       0.63
+   64         -0.06         0.15         -0.12       0.45
+   74         -0.61         0.03         -0.10       0.58
+   76         -0.65        -0.25         -0.16       1.04
+   93         -0.20         0.06         -0.28       0.50
+   94          0.71         0.27          0.11       0.71
+
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python scripts/calibration_update_state.py /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261027-135045-m72 results/calibration/states/state_008.json
+pushed block 36: contact at 32.1 mm of rod travel, shifted 17.8 mm along the push; 5 other blocks shifted by their markers -> results/calibration/states/state_008.json
+

@@ -1,0 +1,29 @@
+[11:46:38] re-scan -> scan-data-401 (about 5-25 minutes)
+[11:48:29] scan failed:
+.00001 rad)
+view 15/24 captured (8 frames, q drift 0.00000 rad)
+view 16/24 captured (8 frames, q drift 0.00000 rad)
+view 17/24 captured (8 frames, q drift 0.00001 rad)
+view 18/24 captured (8 frames, q drift 0.00002 rad)
+
+18/24 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-401
+in()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 100, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: view 18 -> view 19: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+[11:48:51] could not move back above the tool socket:
+camera delivered no first frame; starting the pipeline again (1/2)
+camera delivered no first frame; starting the pipeline again (2/2)
+Jenga/camera/hardware.py", line 70, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 70, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 59, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000
+

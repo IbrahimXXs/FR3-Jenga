@@ -1,0 +1,24 @@
+planning the tour...
+20 viewpoints, about 2.2 min
+view 1/20 captured (8 frames, q drift 0.00002 rad)
+view 2/20 captured (8 frames, q drift 0.00001 rad)
+view 3/20 captured (8 frames, q drift 0.00001 rad)
+view 4/20 captured (8 frames, q drift 0.00002 rad)
+view 5/20 captured (8 frames, q drift 0.00002 rad)
+view 6/20 captured (8 frames, q drift 0.00001 rad)
+view 7/20 captured (8 frames, q drift 0.00002 rad)
+view 8/20 captured (8 frames, q drift 0.00000 rad)
+view 9/20 captured (8 frames, q drift 0.00000 rad)
+view 10/20 captured (8 frames, q drift 0.00002 rad)
+view 11/20 captured (8 frames, q drift 0.00001 rad)
+
+11/20 views saved to results/scan-data-1002
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 166, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 108, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: view 11 -> view 12: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+scan exit 1

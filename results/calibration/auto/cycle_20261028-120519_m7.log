@@ -1,0 +1,22 @@
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python franka/21_calibrate.py --ip 172.16.0.2 --state results/calibration/states/state_037.json --experiments 7:10.0:4.0
+live grasp: cube [294.0, 375.7, 224.1] mm; stored plan differs by 0.709 rad
+handle turned 42.3 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261028-120416] marker 7: stroke 40 mm after a 250 mm approach line, hand roll 0 deg
+   aborted: push: ControlException: Motion finished commanded, but the robot is still moving! ["joint_motion_generator_acceleration_discontinuity"]
+control_command_success_rate: 1
+ Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 454, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 448, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 333, in sequence
+    self.experiment(marker, push_mm, speed)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 317, in experiment
+    raise RuntimeError(status)
+RuntimeError: aborted: push: ControlException: Motion finished commanded, but the robot is still moving! ["joint_motion_generator_acceleration_discontinuity"]
+control_command_success_rate: 1
+
+
+--- stderr ---
+no complete run was produced (see the output above)

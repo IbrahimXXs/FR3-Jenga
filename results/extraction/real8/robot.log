@@ -1,0 +1,536 @@
+[12:32:41] re-scan -> scan-data-461 (about 5-25 minutes)
+[12:36:08] tower check: twist -5.3 deg, yaw 129.9 deg, worst tilt 2.4 deg, worst unpushed move 21.9 mm, blocks 53
+[12:44:58] probe failed:
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/scripts/plan_tool_pick.py", line 38, in build_world
+    world = SurveyWorld(replace(base, scene=scene, planning=planning, hand=hand if hand is not None else base.hand), Path(tempfile.mkdtemp()), marker_ids=marker_ids)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/survey.py", line 269, in __init__
+    m.id = marker_ids[(m.block, m.end)]
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+KeyError: ('block_10_1', 'A')
+
+[12:44:59]   (no output)
+[12:54:04] extraction failed:
+wang/Documents/FR3-Jenga/franka/21_calibrate.py", line 428, in probe_then_extract
+    self.step4_return()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 866, in step4_return
+    self.run([self.arm.q, qs[0]], "align above the socket", speed=0.05, validate=False)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 514, in run
+    return self.arm.run(path, label_text, tower=tower, on_tick=self.on_tick, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: align above the socket: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["cartesian_reflex"]
+
+[12:54:26]   retreat along the log: camera delivered no first frame; starting the pipeline again (2/2)
+[12:54:55]   camera delivered no first frame; starting the pipeline again (1/2)
+[12:54:55] re-scan -> scan-data-481 (about 5-25 minutes)
+[12:55:42] scan failed:
+ift 0.00003 rad)
+view 2/24 captured (8 frames, q drift 0.00001 rad)
+view 3/24 captured (8 frames, q drift 0.00002 rad)
+view 4/24 captured (8 frames, q drift 0.00002 rad)
+view 5/24 captured (8 frames, q drift 0.00002 rad)
+
+5/24 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-481
+main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 100, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: view 5 -> view 6: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+[12:55:57] re-scan -> scan-data-481 (about 5-25 minutes), attempt 2
+[12:59:20] tower check: twist -5.5 deg, yaw 129.8 deg, worst tilt 2.5 deg, worst unpushed move 1.5 mm, blocks 52
+[13:08:06] probe failed:
+xtract
+    self.step2_tool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 659, in step2_tool
+    found = self.locate(200, TOOL_MARKER_MM, self.T_fc_raw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 313, in locate
+    color, depth = self.cam.read_rgbd()
+                   ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+[13:08:08]   (no output)
+[13:13:54] re-scan -> scan-data-501 (about 5-25 minutes)
+[13:17:50] tower check: twist -10.7 deg, yaw 128.0 deg, worst tilt 2.6 deg, worst unpushed move 60.0 mm, blocks 51
+[13:22:39] probe failed:
+= D405(depth=True, fps=15)  # half the USB load of 30 fps; the views are static
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 34, in __init__
+    profile = self._start()
+              ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 70, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 70, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 59, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000
+
+[13:23:01]   camera delivered no first frame; starting the pipeline again (2/2)
+[13:27:13] extraction failed:
+e/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 600, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 592, in main
+    cal.probe_then_extract(int(marker), float(probe_mm), float(speed), Path(args.decision_dir))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 427, in probe_then_extract
+    self.experiment(marker, 0.0, speed, extract=True)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 380, in experiment
+    raise RuntimeError(status)
+RuntimeError: aborted: push: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity", "communication_constraints_violation"]
+
+[13:27:21]   retreat along the log: backing out along the logged path: 43.7 mm of hand travel, 137 samples, robot 0.0001 rad from the last one
+[13:27:25]   (no output)
+[13:30:14] re-scan -> scan-data-521 (about 5-25 minutes)
+[13:33:47] tower check: twist -12.3 deg, yaw 127.3 deg, worst tilt 2.7 deg, worst unpushed move 0.0 mm, blocks 51
+[13:37:15] probe failed:
+xtract
+    self.step2_tool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 659, in step2_tool
+    found = self.locate(200, TOOL_MARKER_MM, self.T_fc_raw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 313, in locate
+    color, depth = self.cam.read_rgbd()
+                   ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+[13:37:34]   camera delivered no first frame; starting the pipeline again (2/5)
+[13:48:55] probe failed:
+then_extract
+    run = self.experiment(marker, probe_mm, speed)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 324, in experiment
+    self.capture(out / "before.npz")
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 291, in capture
+    c, dp = self.cam.read_rgbd()
+            ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+[13:49:28]   no RealSense camera on the bus yet; waiting
+[13:53:54] probe failed:
+owang/Documents/FR3-Jenga/franka/21_calibrate.py", line 600, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 592, in main
+    cal.probe_then_extract(int(marker), float(probe_mm), float(speed), Path(args.decision_dir))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 412, in probe_then_extract
+    run = self.experiment(marker, probe_mm, speed)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 314, in experiment
+    raise RuntimeError(f"marker {marker}: no collision-free straight stroke")
+RuntimeError: marker 83: no collision-free straight stroke
+
+[13:53:59]   retreat: no straight retreat found from the real pose: not moving
+[13:54:21]   (no output)
+[14:04:40] probe failed:
+brate.py", line 320, in experiment
+    self.run(self.plan(self.arm.q, qs_full[0], f"to the waypoint in front of marker {marker}", seed=6), "to the waypoint")
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 514, in run
+    return self.arm.run(path, label_text, tower=tower, on_tick=self.on_tick, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: to the waypoint: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_acceleration_discontinuity"]
+
+[14:04:47]   retreat: no straight retreat found from the real pose: not moving
+[14:05:36]   to above the socket: stopped by a timing reflex (borted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]); planning again from here (attempt 2)
+[14:14:02] re-scan -> scan-data-551 (about 5-25 minutes)
+[14:17:37] tower check: twist -12.3 deg, yaw 127.3 deg, worst tilt 2.5 deg, worst unpushed move 0.8 mm, blocks 50
+[14:21:46] probe failed:
+dware.py", line 40, in __init__
+    profile = self._start()
+              ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  [Previous line repeated 2 more times]
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 65, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000
+
+[14:21:47]   (no output)
+[14:26:06] probe failed:
+xtract
+    self.step2_tool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 659, in step2_tool
+    found = self.locate(200, TOOL_MARKER_MM, self.T_fc_raw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 313, in locate
+    color, depth = self.cam.read_rgbd()
+                   ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+[14:27:12]   camera delivered no first frame; starting the pipeline again (5/5)
+[14:30:18] probe failed:
+ line 601, in main
+    cal.probe_then_extract(int(marker), float(probe_mm), float(speed), Path(args.decision_dir))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 413, in probe_then_extract
+    run = self.experiment(marker, probe_mm, speed)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 330, in experiment
+    raise RuntimeError(f"the tool has turned in the hand: rod tip at pixel {tip_px.tolist()}, expected {np.round(ref, 0).tolist()} +- {TIP_PX_TOL:.0f}; not pushing")
+RuntimeError: the tool has turned in the hand: rod tip at pixel [678.0, 504.0], expected [663.0, 503.0] +- 10; not pushing
+
+[14:31:21]   retreat: align above the socket: stopped by a timing reflex (borted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]); planning again from here (attempt 2)
+[14:35:46] probe failed:
+xtract
+    self.step2_tool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 659, in step2_tool
+    found = self.locate(200, TOOL_MARKER_MM, self.T_fc_raw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 313, in locate
+    color, depth = self.cam.read_rgbd()
+                   ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+[14:36:19]   camera delivered no first frame; starting the pipeline again (3/5)
+[14:40:28] extraction failed:
+ mm/s; 28 s, peak joint speed 0.41 of the limit, peak joint acceleration 4.69 rad/s^2
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 633, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 625, in main
+    cal.probe_then_extract(int(marker), float(probe_mm), float(speed), Path(args.decision_dir))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 452, in probe_then_extract
+    self.experiment(marker, 0.0, speed, extract=True)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 368, in experiment
+    raise RuntimeError("the extraction trajectory is too fast for the joints")
+RuntimeError: the extraction trajectory is too fast for the joints
+
+[14:40:34]   retreat: no straight retreat found from the real pose: not moving
+[14:40:38]   marker-200 viewpoint: largest joint change from the pose above the socket 0.13 rad (stored viewpoint 0.80 rad); q [0.973, -0.351, -0.147, -2.34, -0.064, 1.977, 0.087]
+[14:49:15] probe failed:
+then_extract
+    run = self.experiment(marker, probe_mm, speed)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 345, in experiment
+    self.capture(out / "before.npz")
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 312, in capture
+    c, dp = self.cam.read_rgbd()
+            ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+[14:51:00]   retreat: backing out 100 mm along a straight line from the real pose
+[14:55:56] re-scan -> scan-data-621 (about 5-25 minutes)
+[15:01:25] reconstruction failed:
+24 views, markers per view: [15, 15, 20, 23, 33, 21, 21, 20, 22, 26, 29, 27, 29, 35, 8, 11, 13, 32, 21, 16, 23, 26, 25, 24]
+92 markers fitted, 49 blocks, 0 moved during the scan
+91 markers fitted, 49 blocks, 1 moved during the scan
+91 markers fitted, 49 blocks, 1 moved during the scan
+reconstructed 49/54 blocks in 31.6 s; missing blocks [22, 29, 31, 35, 52]
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/scripts/reconstruct_tower.py", line 282, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/scripts/reconstruct_tower.py", line 172, in main
+    twin_config, marker_ids, block_names = to_survey_config(rec, config)
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/reconstruct_export.py", line 112, in to_survey_config
+    nom = nominal[name]
+          ~~~~~~~^^^^^^
+KeyError: 'block_-2_0'
+
+[15:07:35] re-scan -> scan-data-631 (about 5-25 minutes)
+[15:12:33] tower check: twist -13.9 deg, yaw 127.3 deg, worst tilt 2.4 deg, worst unpushed move 0.0 mm, blocks 48
+[15:15:52] probe failed:
+xtract
+    self.step2_tool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 659, in step2_tool
+    found = self.locate(200, TOOL_MARKER_MM, self.T_fc_raw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 313, in locate
+    color, depth = self.cam.read_rgbd()
+                   ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+[15:16:58]   the fingers are open (80 mm): the hand holds no tool, nothing to put back
+[15:33:23] probe failed:
+dware.py", line 40, in __init__
+    profile = self._start()
+              ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  [Previous line repeated 2 more times]
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 65, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000
+
+[15:33:25]   (no output)
+[15:38:50] re-scan -> scan-data-651 (about 5-25 minutes)
+[15:43:02] tower check: twist -13.5 deg, yaw 127.8 deg, worst tilt 2.4 deg, worst unpushed move 46.2 mm, blocks 47
+[15:47:05] probe failed:
+xtract
+    self.step2_tool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 659, in step2_tool
+    found = self.locate(200, TOOL_MARKER_MM, self.T_fc_raw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 313, in locate
+    color, depth = self.cam.read_rgbd()
+                   ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+[15:47:37]   the fingers are open (80 mm): the hand holds no tool, nothing to put back
+[15:56:31] extraction failed:
+ 458, in probe_then_extract
+    self.step4_return()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 899, in step4_return
+    self.run([self.arm.q, q_pre], "lift off", speed=0.05, validate=False)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 514, in run
+    return self.arm.run(path, label_text, tower=tower, on_tick=self.on_tick, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: lift off: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+[15:57:36]   retreat along the log: camera delivered no first frame; starting the pipeline again (5/5)
+[15:57:48]   the fingers are open (65 mm): the hand holds no tool, nothing to put back
+[15:57:48] re-scan -> scan-data-661 (about 5-25 minutes)
+[15:59:30] scan failed:
+line again (2/5)
+view 5/24 captured (8 frames, q drift 0.00000 rad)
+view 6/24 captured (8 frames, q drift 0.00002 rad)
+view 7/24 captured (8 frames, q drift 0.00001 rad)
+view 8/24 captured (8 frames, q drift 0.00000 rad)
+
+8/24 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-661
+main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 100, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: view 8 -> view 9: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+[16:00:01] re-scan -> scan-data-661 (about 5-25 minutes), attempt 2
+[16:01:40] scan failed:
+.00001 rad)
+view 11/24 captured (8 frames, q drift 0.00001 rad)
+view 12/24 captured (8 frames, q drift 0.00001 rad)
+view 13/24 captured (8 frames, q drift 0.00003 rad)
+view 14/24 captured (8 frames, q drift 0.00002 rad)
+
+14/24 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-661
+FR3-Jenga/franka/14_capture_scan.py", line 100, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: view 14 -> view 15: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity", "communication_constraints_violation"]
+
+[16:02:11] re-scan -> scan-data-661 (about 5-25 minutes), attempt 3
+[16:05:50] tower check: twist -13.4 deg, yaw 127.8 deg, worst tilt 2.5 deg, worst unpushed move 3.2 mm, blocks 46
+[16:09:12] probe failed:
+xtract
+    self.step2_tool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 659, in step2_tool
+    found = self.locate(200, TOOL_MARKER_MM, self.T_fc_raw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 313, in locate
+    color, depth = self.cam.read_rgbd()
+                   ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+[16:10:05]   the fingers are open (80 mm): the hand holds no tool, nothing to put back
+[16:13:43] probe failed:
+nts/FR3-Jenga/franka/21_calibrate.py", line 291, in measure_tip
+    px = [rod_tip_pixel(*self.cam.read_rgbd()) for _ in range(8)]
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 291, in <listcomp>
+    px = [rod_tip_pixel(*self.cam.read_rgbd()) for _ in range(8)]
+                         ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+[16:14:10]   camera delivered no first frame; starting the pipeline again (3/5)
+[16:17:49] probe failed:
+dware.py", line 40, in __init__
+    profile = self._start()
+              ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  [Previous line repeated 2 more times]
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 65, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000
+
+[16:18:54]   camera delivered no first frame; starting the pipeline again (5/5)
+[16:19:58] probe failed:
+ocuments/FR3-Jenga/franka/20_demo.py", line 221, in __init__
+    self.cam = LiveCamera()
+               ^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 72, in __init__
+    self.cam = D405(depth=True, fps=15)  # half the USB load of 30 fps; the views are static
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 41, in __init__
+    intr = profile.get_stream(rs.stream.color).as_video_stream_profile().get_intrinsics()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: map_device_descriptor Cannot open '/dev/video0 Last Error: No such file or directory
+
+[16:20:07]   (no output)
+[16:31:15] extraction stopped:
+tatic
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 40, in __init__
+    profile = self._start()
+              ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  [Previous line repeated 2 more times]
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 65, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000
+
+[16:31:26]   the fingers are open (65 mm): the hand holds no tool, nothing to put back
+[16:31:26] re-scan -> scan-data-701 (about 5-25 minutes)
+[16:32:10] extraction stopped:
+RealSense D405 does not offer 1280x720 colour; see rs-enumerate-devices -c
+
+[16:32:11]   (no output)
+[12:47:14] re-scan -> scan-data-711 (about 5-25 minutes)
+[12:51:38] tower check: twist -12.7 deg, yaw 128.2 deg, worst tilt 2.6 deg, worst unpushed move 0.0 mm, blocks 45
+[12:55:14] probe failed:
+nts/FR3-Jenga/franka/21_calibrate.py", line 291, in measure_tip
+    px = [rod_tip_pixel(*self.cam.read_rgbd()) for _ in range(8)]
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 291, in <listcomp>
+    px = [rod_tip_pixel(*self.cam.read_rgbd()) for _ in range(8)]
+                         ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+[12:55:47]   no RealSense camera on the bus yet; waiting
+[15:52:43] extraction stopped:
+found in the image: planning with the nominal tip
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 661, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 655, in main
+    cal.sequence(parse_experiments(args.experiments) if args.experiments else [(args.extract, 0.0, 4.0)])
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 449, in sequence
+    self.experiment(marker, push_mm, speed, extract=getattr(self.args, "extract", None) == marker)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 335, in experiment
+    raise RuntimeError(f"marker {marker}: no collision-free straight stroke")
+RuntimeError: marker 33: no collision-free straight stroke
+
+[15:53:05]   marker-200 viewpoint: largest joint change from the pose above the socket 0.13 rad (stored viewpoint 0.80 rad); q [0.973, -0.351, -0.147, -2.34, -0.064, 1.977, 0.087]
+[15:53:05] re-scan -> scan-data-731 (about 5-25 minutes)
+[15:58:23] tower check: twist -12.4 deg, yaw 128.3 deg, worst tilt 2.4 deg, worst unpushed move 2.4 mm, blocks 45
+[13:13:50] extraction stopped:
+ate.py", line 671, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 665, in main
+    cal.sequence(parse_experiments(args.experiments) if args.experiments else [(args.extract, 0.0, 4.0)])
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 459, in sequence
+    self.experiment(marker, push_mm, speed, extract=getattr(self.args, "extract", None) == marker)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 364, in experiment
+    raise RuntimeError(f"the tool has turned in the hand: rod tip at pixel {tip_px.tolist()}, expected {np.round(ref, 0).tolist()} +- {tol:.0f}; not pushing")
+RuntimeError: the tool has turned in the hand: rod tip at pixel [664.0, 502.0], expected [637.0, 507.0] +- 10; not pushing
+
+[13:13:55]   RuntimeError: to above the socket: no collision-free path (start in collision with ['keep_out_154 / fh_tool_rod', 'keep_out_155 / fh_tool_rod', 'keep_out_156 / fh_tool_rod', 'keep_out_157 / fh_tool_rod'], goal in collision with []); start q [0.7643, -1.1816, -1.9184, -2.5151, 0.5159, 2.321, -1.5217]
+[13:17:59] extraction stopped:
+usage: 21_calibrate.py [-h] [--ip IP] [--dry-run] [--state STATE]
+                       [--experiments EXPERIMENTS] [--look] [--return-tool]
+                       [--check-tool] [--retreat-log RETREAT_LOG]
+                       [--retreat RETREAT] [--probe-extract PROBE_EXTRACT]
+                       [--decision-dir DECISION_DIR] [--tip-cam-mm TIP_CAM_MM]
+                       [--go-pre] [--plan-only] [--stroke-mm STROKE_MM]
+                       [--front-only] [--extract EXTRACT] [--tool-in-hand]
+                       [--output OUTPUT]
+21_calibrate.py: error: argument --tip-cam-mm: expected one argument
+
+[13:18:03]   RuntimeError: to above the socket: no collision-free path (start in collision with ['keep_out_154 / fh_tool_rod', 'keep_out_155 / fh_tool_rod', 'keep_out_156 / fh_tool_rod', 'keep_out_157 / fh_tool_rod'], goal in collision with []); start q [0.7643, -1.1816, -1.9184, -2.5151, 0.5159, 2.321, -1.5216]
+[13:20:52] re-scan -> scan-data-761 (about 5-25 minutes)
+[13:24:17] tower check: twist -11.7 deg, yaw 129.2 deg, worst tilt 2.5 deg, worst unpushed move 3.1 mm, blocks 44
+[14:05:06] re-scan -> scan-data-771 (about 5-25 minutes)
+[14:08:32] tower check: twist -11.3 deg, yaw 130.1 deg, worst tilt 2.5 deg, worst unpushed move 0.0 mm, blocks 44
+[14:12:40] probe failed:
+e 518, in probe_then_extract
+    run = self.experiment(marker, probe_mm, speed)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 359, in experiment
+    self.arm.run([], "approach line", tower=True, force_limit=None, traj=Trajectory(spl_b(s_in), [0, len(s_in) - 1]), validate=False)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: approach line: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+[14:12:41]   retreat: 21_calibrate.py: error: argument --tip-cam-mm: expected one argument
+[14:13:08]   marker-200 viewpoint: largest joint change from the pose above the socket 0.13 rad (stored viewpoint 0.80 rad); q [0.973, -0.351, -0.147, -2.34, -0.064, 1.977, 0.087]
+[14:19:57] re-scan -> scan-data-772 (about 5-25 minutes)
+[14:20:20] scan failed:
+planning the tour...
+24 viewpoints, about 2.5 min
+
+0/24 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-772
+ main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 100, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: start -> view 1: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+[14:20:28] re-scan -> scan-data-772 (about 5-25 minutes), attempt 2
+[14:23:58] tower check: twist -11.2 deg, yaw 130.2 deg, worst tilt 2.6 deg, worst unpushed move 0.8 mm, blocks 44
+[14:30:31] extraction failed:
+Documents/FR3-Jenga/franka/21_calibrate.py", line 745, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 737, in main
+    cal.probe_then_extract(int(marker), float(probe_mm), float(speed), Path(args.decision_dir))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 561, in probe_then_extract
+    self.experiment(marker, 0.0, speed, extract=True)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 483, in experiment
+    raise RuntimeError(status)
+RuntimeError: aborted: push: ControlException: Motion finished commanded, but the robot is still moving! ["cartesian_reflex", "joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+control_command_success_rate: 1
+
+[14:30:36]   retreat along the log: the robot is 0.0306 rad away from the last logged pose: not moving
+[14:30:43]   retreat: no straight retreat found from the real pose: not moving
+[14:30:48]   RuntimeError: to above the socket: no collision-free path (start in collision with ['block_07_2_geom / fh_tool_rod', 'block_08_0_geom / fh_tool_rod', 'block_08_1_geom / fh_tool_rod', 'block_08_2_geom / fh_tool_rod'], goal in collision with []); start q [0.8242, -1.4424, -1.74, -2.796, 0.4095, 2.8021, -1.3357]

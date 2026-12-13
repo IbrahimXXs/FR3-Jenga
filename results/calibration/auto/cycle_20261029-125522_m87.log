@@ -1,0 +1,29 @@
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python franka/21_calibrate.py --ip 172.16.0.2 --state /home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_094.json --experiments 87:10.0:4.0
+live grasp: cube [294.0, 375.7, 224.1] mm; stored plan differs by 0.109 rad
+handle turned 0.1 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261029-125411] marker 87: stroke 40 mm after a 100 mm approach line, hand roll 180 deg
+  done: peak force deviation 6.3 N, tracking 0.0011 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261029-125411-m87
+ 
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python scripts/calibration_analyze_run.py /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261029-125411-m87
+rod travel 39.2 mm; bias 2.68 N (sd 0.08); force at the end of the push 7.01 N -> contact 4.33 N
+marker  along-push[mm]  lateral[mm]  vertical[mm]  frame sd[mm]
+   49         -0.03        -0.05          0.11       0.72
+   51          0.12        -0.13          0.06       0.19
+   53         -0.05        -0.13         -0.03       0.76
+   61         -0.19        -0.05          0.17       0.43
+   63          0.26        -0.09          0.04       0.48
+   65          0.34         0.13         -0.07       0.41
+   73          0.61        -0.05         -0.06       0.61
+   75          0.46         0.05          0.02       0.36
+   77          0.20         0.09          0.02       0.54
+   85          0.28         0.06          0.04       0.64
+   89          0.18        -0.05          0.05       0.24
+   97          8.69        -5.90          0.36       0.94
+  101          0.29        -5.58          0.01       0.22
+
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python scripts/calibration_update_state.py /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261029-125411-m87 /home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_095.json
+pushed block 43: contact at 31.9 mm of rod travel, shifted 7.4 mm along the push; 3 other blocks shifted by their markers -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_095.json
+
+
+--- stderr ---

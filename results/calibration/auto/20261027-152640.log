@@ -1,0 +1,63 @@
+[15:26:40] start: state state_025.json, layers [6, 5], up to 110 minutes
+[15:26:40] layer 6: twist +3.5 deg, side order [2, 0] by torque
+[15:26:40] layer 6 slot 1: marker 38 (block 19), 10 mm
+[15:27:30] cycle failed:
+plan differs by 0.111 rad
+handle turned 0.1 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+ Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 398, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 392, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 333, in sequence
+    self.experiment(marker, push_mm, speed)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 265, in experiment
+    raise RuntimeError(f"marker {marker}: no collision-free straight stroke")
+RuntimeError: marker 38: no collision-free straight stroke
+
+no complete run was produced (see the output above)
+
+[15:27:30] putting the tool back
+[15:27:54] marker 38 cannot be pushed in a straight line in this tower: skipping that block
+[15:27:54] layer 6 slot 2: marker 41 (block 20), 10 mm
+[15:28:43] cycle failed:
+plan differs by 0.112 rad
+handle turned 0.1 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+ Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 398, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 392, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 333, in sequence
+    self.experiment(marker, push_mm, speed)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 265, in experiment
+    raise RuntimeError(f"marker {marker}: no collision-free straight stroke")
+RuntimeError: marker 41: no collision-free straight stroke
+
+no complete run was produced (see the output above)
+
+[15:28:43] putting the tool back
+[15:29:08] marker 41 cannot be pushed in a straight line in this tower: skipping that block
+[15:29:08] layer 6 slot 0: marker 36 (block 18), 10 mm
+[15:30:49]   contact force 2.28 N; new state state_026.json
+[15:30:49] layer 5: twist +3.5 deg, side order [0, 2] by torque
+[15:30:49] layer 5 slot 1: marker 32 (block 16), 10 mm
+[15:31:11] cycle failed:
+ome/yuhaowang/miniconda3/envs/fr-jenga/bin/python franka/21_calibrate.py --ip 172.16.0.2 --state /home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_026.json --experiments 32:10.0:4.0
+ Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 398, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 392, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 330, in sequence
+    self.step2_tool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 633, in step2_tool
+    raise RuntimeError("marker 200 was not seen above the tool")
+RuntimeError: marker 200 was not seen above the tool
+
+no complete run was produced (see the output above)
+
+[15:31:11] putting the tool back
+[15:31:40] stopping

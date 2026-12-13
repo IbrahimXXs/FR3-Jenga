@@ -1,0 +1,7 @@
+[10:46:20] start: TWO-STEP on the REAL ROBOT, session ts4
+[10:46:20] re-scan -> scan-data-930 (about 5-25 minutes)
+[10:51:46] tower check: twist -2.0 deg, yaw 134.4 deg, worst tilt 2.1 deg, worst unpushed move 0.0 mm, blocks 54
+[10:51:46] blocks with a no go earlier in this session (left out): markers [19, 97]
+[10:51:46] tower: 54 blocks seen, top layer 22
+[10:51:46] stop requested by the operator
+[10:51:46] finished: 0 blocks pulled and stacked, outcome 'stopped by the operator'

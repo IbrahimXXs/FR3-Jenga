@@ -1,0 +1,56 @@
+[16:06:16] start: REAL ROBOT, state state_157.json, 47 blocks, session real8, reachable markers 24
+[16:08:43] outside the calibrated domain: block 38 (layer 12) turned 38 deg / 84 mm along its axis; block 45 (layer 15) turned 15 deg / 42 mm along its axis; block 46 (layer 15) turned 15 deg / 2 mm along its axis; block 50 (layer 16) turned 26 deg / 37 mm along its axis; 10 candidates touching them get the collapse cost (blocks [33, 34, 40, 41, 43, 44, 45, 46, 48, 49])
+[16:08:43] round 8: 24 candidates imagined in 147 s; best five:
+[16:08:43]    marker  33 block 16 layer  5 slot 1: risk   66.4  P(collapse) 0.00  P(force>14 N) 0.29  P(not out) 0.75  disturbance  27.8  peak  12.8 N
+[16:08:43]    marker  73 block 36 layer 12 slot 2: risk   68.4  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  28.4  peak   6.6 N
+[16:08:43]    marker  19 block  9 layer  3 slot 0: risk   91.9  P(collapse) 0.00  P(force>14 N) 1.00  P(not out) 1.00  disturbance  21.9  peak  20.3 N
+[16:08:43]    marker  55 block 27 layer  9 slot 0: risk  103.2  P(collapse) 0.25  P(force>14 N) 0.71  P(not out) 0.47  disturbance  38.3  peak  14.0 N
+[16:08:43]    marker  83 block 41 layer 13 slot 2: risk  118.8  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  18.8  peak   4.5 N
+[16:08:43] chosen: marker 33 (block 16, layer 5, slot 1)
+[16:09:12] probe failed:
+xtract
+    self.step2_tool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 659, in step2_tool
+    found = self.locate(200, TOOL_MARKER_MM, self.T_fc_raw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 313, in locate
+    color, depth = self.cam.read_rgbd()
+                   ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+[16:10:05]   the fingers are open (80 mm): the hand holds no tool, nothing to put back
+[16:10:05]   the probe stopped because of the camera: the block stays a candidate
+[16:12:30] outside the calibrated domain: block 38 (layer 12) turned 38 deg / 84 mm along its axis; block 45 (layer 15) turned 15 deg / 42 mm along its axis; block 46 (layer 15) turned 15 deg / 2 mm along its axis; block 50 (layer 16) turned 26 deg / 37 mm along its axis; 10 candidates touching them get the collapse cost (blocks [33, 34, 40, 41, 43, 44, 45, 46, 48, 49])
+[16:12:30] round 8: 24 candidates imagined in 146 s; best five:
+[16:12:30]    marker  55 block 27 layer  9 slot 0: risk   56.4  P(collapse) 0.00  P(force>14 N) 0.46  P(not out) 0.46  disturbance  24.4  peak  12.2 N
+[16:12:30]    marker  73 block 36 layer 12 slot 2: risk   71.9  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  31.9  peak   6.6 N
+[16:12:30]    marker  33 block 16 layer  5 slot 1: risk   78.6  P(collapse) 0.00  P(force>14 N) 0.28  P(not out) 1.00  disturbance  30.3  peak  13.2 N
+[16:12:30]    marker  19 block  9 layer  3 slot 0: risk   95.2  P(collapse) 0.00  P(force>14 N) 1.00  P(not out) 1.00  disturbance  25.2  peak  19.7 N
+[16:12:30]    marker  91 block 45 layer 15 slot 0: risk  129.1  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.27  disturbance  18.5  peak   1.6 N
+[16:12:30] chosen: marker 55 (block 27, layer 9, slot 0)
+[16:13:43] probe failed:
+nts/FR3-Jenga/franka/21_calibrate.py", line 291, in measure_tip
+    px = [rod_tip_pixel(*self.cam.read_rgbd()) for _ in range(8)]
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 291, in <listcomp>
+    px = [rod_tip_pixel(*self.cam.read_rgbd()) for _ in range(8)]
+                         ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+[16:14:10]   camera delivered no first frame; starting the pipeline again (3/5)
+the tool could not be put back: stopping
+camera delivered no first frame; starting the pipeline again (1/5)
+camera delivered no first frame; starting the pipeline again (2/5)
+camera delivered no first frame; starting the pipeline again (3/5)
+^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 75, in _start
+    self.pipeline.stop()
+RuntimeError: stop() cannot be called before start()
+

@@ -1,0 +1,53 @@
+[13:09:38] start: REAL ROBOT, state state_141.json, 52 blocks, session real8, reachable markers 38
+[13:09:38] reusing the forecast of 32 candidates from /tmp/claude-1003/-home-yuhaowang-Documents-FR3-Jenga/d606b578-d350-43f2-97dc-5032660f3cc5/scratchpad/real8_log_copy2.jsonl (same scan, same belief); imagining 0 more
+[13:09:38] round 3: 32 candidates imagined in 0 s; best five:
+[13:09:38]    marker  71 block 35 layer 11 slot 2: risk   18.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  18.2  peak   6.1 N
+[13:09:38]    marker  33 block 16 layer  5 slot 1: risk   21.8  P(collapse) 0.00  P(force>14 N) 0.17  P(not out) 0.00  disturbance  16.8  peak  12.9 N
+[13:09:38]    marker  73 block 36 layer 12 slot 2: risk   26.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.27  disturbance  15.4  peak   5.8 N
+[13:09:38]    marker  55 block 27 layer  9 slot 0: risk   29.8  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  29.8  peak  10.9 N
+[13:09:38]    marker  45 block 22 layer  7 slot 1: risk   30.8  P(collapse) 0.00  P(force>14 N) 0.42  P(not out) 0.00  disturbance  18.3  peak  14.6 N
+[13:09:38] chosen: marker 71 (block 35, layer 11, slot 2)
+[13:11:36] probe 10 mm: observed force 3.29 N, forecast 1.10 +- 1.28 N; best particle residual 1.5, median 13.1
+[13:11:36]   belief updated: effective sample size 16.0 of 16
+[13:11:58]   after the update: marker  71 block 35 layer 11 slot 2: risk   17.9  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  17.9  peak   9.4 N
+[13:11:58] extracting marker 71 (slow, then three times faster after half way)
+[13:13:54] re-scan -> scan-data-501 (about 5-25 minutes)
+[13:17:50] tower check: twist -10.7 deg, yaw 128.0 deg, worst tilt 2.6 deg, worst unpushed move 60.0 mm, blocks 51
+[13:17:50]   scan: blocks gone [35]; problems ['an unpushed block moved 60 mm']
+[13:18:51]   reach recomputed: 33 faces admit the full stroke
+[13:18:51] warning (not stopping): an unpushed block moved 60 mm
+[13:18:51] extracted so far: 3 [31, 29, 35]
+[13:22:11] round 4: 29 candidates imagined in 200 s; best five:
+[13:22:11]    marker  83 block 41 layer 13 slot 2: risk   18.9  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  18.9  peak   5.3 N
+[13:22:11]    marker  33 block 16 layer  5 slot 1: risk   22.8  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  22.8  peak  10.4 N
+[13:22:11]    marker  95 block 47 layer 15 slot 2: risk   28.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  28.2  peak   2.6 N
+[13:22:11]    marker  45 block 22 layer  7 slot 1: risk   30.1  P(collapse) 0.00  P(force>14 N) 0.25  P(not out) 0.00  disturbance  22.6  peak  12.8 N
+[13:22:11]    marker  85 block 42 layer 14 slot 2: risk   39.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  39.2  peak   3.0 N
+[13:22:11] chosen: marker 83 (block 41, layer 13, slot 2)
+[13:22:39] probe failed:
+= D405(depth=True, fps=15)  # half the USB load of 30 fps; the views are static
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 34, in __init__
+    profile = self._start()
+              ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 70, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 70, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 59, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000
+
+[13:23:01]   camera delivered no first frame; starting the pipeline again (2/2)
+the tool could not be put back: stopping
+camera delivered no first frame; starting the pipeline again (1/2)
+camera delivered no first frame; starting the pipeline again (2/2)
+le "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 70, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 59, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000
+

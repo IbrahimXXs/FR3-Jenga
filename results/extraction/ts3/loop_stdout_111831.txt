@@ -1,0 +1,27 @@
+[11:18:31] start: TWO-STEP on the REAL ROBOT, session ts3
+[11:18:31] re-scan -> scan-data-912 (about 5-25 minutes)
+[11:22:51] tower check: twist +2.1 deg, yaw -43.8 deg, worst tilt 2.1 deg, worst unpushed move 0.0 mm, blocks 54
+[11:22:51] blocks with a no go earlier in this session (left out): markers [97]
+[11:22:51] tower: 54 blocks seen, top layer 20
+[11:24:14] round 1: 27 of 36 candidate blocks are within the robot's reach for both steps (82 s)
+[11:27:55] round 1: imagined in 221 s; best five:
+[11:27:55]    marker  23 layer  3: risk    9.7  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 9.7  push 1.4 N  pull 1.1 N
+[11:27:55]    marker  29 layer  4: risk   10.7  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 10.7  push 3.2 N  pull 1.2 N
+[11:27:55]    marker  73 layer 12: risk   11.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 11.1  push 1.0 N  pull 0.9 N
+[11:27:55]    marker  47 layer  7: risk   15.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 15.1  push 8.9 N  pull 1.3 N
+[11:27:55]    marker  33 layer  5: risk   28.7  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 14.4  push 13.1 N  pull 1.4 N
+[11:27:55] chosen: marker 23 (layer 3, slot 0)
+[11:29:28]   the robot process ended before the probe: RuntimeError: to the waypoint: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["cartesian_reflex"]
+[11:29:35]   retreat: RuntimeError: retreat: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["cartesian_reflex"]
+[11:30:05]   marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+[11:30:05]   reach: the same scan and planner were checked already: using that result
+[11:30:05] round 1: 26 of 35 candidate blocks are within the robot's reach for both steps (0 s)
+[11:30:05] round 1: the same tower state and belief were imagined already in this session: using that forecast
+[11:30:05] round 1: imagined in 0 s; best five:
+[11:30:05]    marker  29 layer  4: risk   10.7  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 10.7  push 3.2 N  pull 1.2 N
+[11:30:05]    marker  73 layer 12: risk   11.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 11.1  push 1.0 N  pull 0.9 N
+[11:30:05]    marker  47 layer  7: risk   15.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 15.1  push 8.9 N  pull 1.3 N
+[11:30:05]    marker  33 layer  5: risk   28.7  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 14.4  push 13.1 N  pull 1.4 N
+[11:30:05] chosen: marker 29 (layer 4, slot 2)
+/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

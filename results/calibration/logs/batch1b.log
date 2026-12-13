@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 268, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 262, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 216, in sequence
+    self.step2_tool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 637, in step2_tool
+    raise RuntimeError(f"the tool is not where it should be (off by {np.round(off, 1).tolist()} mm)")
+RuntimeError: the tool is not where it should be (off by [-147.4, 176.5, -187.8] mm)
+ERROR conda.cli.main_run:execute(149): `conda run python franka/21_calibrate.py --ip 172.16.0.2 --state results/scan-data-3/reconstruction/tower_state.json --experiments 93:20:4,69:20:4` failed. (See above for error)
+marker 93: layer 14 slot 1, live face [528.7, 47.6, 451.8] mm, -0.6 mm along the push axis from the reconstruction (25 frames, 42 px)
+marker 69: layer 11 slot 1, live face [528.9, -60.0, 354.8] mm, -1.9 mm along the push axis from the reconstruction (25 frames, 43 px)

@@ -1,0 +1,46 @@
+[11:41:28] start: state state_034.json, layers [3, 1, 15, 16], up to 600 minutes
+[11:41:42] re-scan -> scan-data-19 (about 5-25 minutes)
+[11:45:22] tower check: twist -5.2 deg, yaw 132.0 deg, worst tilt 2.3 deg, worst unpushed move 0.0 mm, blocks 54
+[11:45:22] layer 3: twist -5.2 deg, side order [0, 2] by torque
+[11:45:22] layer 3 slot 2: marker 23 (block 11), 10 mm
+[11:48:45]   contact force 0.94 N; new state state_036.json
+[11:48:45] layer 1: twist -5.2 deg, side order [0, 2] by torque
+[11:48:45] layer 1 slot 1: marker 9 (block 4), 10 mm
+[11:52:01]   contact force 0.58 N; new state state_037.json
+[11:52:01] layer 1 slot 0: marker 7 (block 3), 10 mm
+[11:52:22] cycle failed:
+home/yuhaowang/miniconda3/envs/fr-jenga/bin/python franka/21_calibrate.py --ip 172.16.0.2 --state /home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_037.json --experiments 7:10.0:4.0
+ Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 454, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 448, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 330, in sequence
+    self.step2_tool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 636, in step2_tool
+    raise RuntimeError("marker 200 was not seen above the tool")
+RuntimeError: marker 200 was not seen above the tool
+
+no complete run was produced (see the output above)
+
+[11:52:22] putting the tool back
+[11:52:29]   the fingers are open (80 mm): the hand holds no tool, nothing to put back
+[11:52:29] the tool is back; trying this block once more
+[11:52:44] cycle failed:
+home/yuhaowang/miniconda3/envs/fr-jenga/bin/python franka/21_calibrate.py --ip 172.16.0.2 --state /home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_037.json --experiments 7:10.0:4.0
+ Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 454, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 448, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 330, in sequence
+    self.step2_tool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 636, in step2_tool
+    raise RuntimeError("marker 200 was not seen above the tool")
+RuntimeError: marker 200 was not seen above the tool
+
+no complete run was produced (see the output above)
+
+[11:52:44] putting the tool back
+[11:52:51]   the fingers are open (80 mm): the hand holds no tool, nothing to put back
+[11:52:51] two cycles failed in a row: stopping

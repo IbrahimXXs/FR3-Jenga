@@ -1,0 +1,29 @@
+[16:18:57] start: REAL ROBOT, state state_157.json, 47 blocks, session real8, reachable markers 24
+[16:18:57] reusing the forecast of 24 candidates from /tmp/claude-1003/-home-yuhaowang-Documents-FR3-Jenga/d606b578-d350-43f2-97dc-5032660f3cc5/scratchpad/real8_log_copy8.jsonl (same scan, same belief); imagining 0 more
+[16:18:57] outside the calibrated domain: block 38 (layer 12) turned 38 deg / 84 mm along its axis; block 45 (layer 15) turned 15 deg / 42 mm along its axis; block 46 (layer 15) turned 15 deg / 2 mm along its axis; block 50 (layer 16) turned 26 deg / 37 mm along its axis; 0 candidates touching them get the collapse cost (blocks [])
+[16:18:57] round 8: 24 candidates imagined in 0 s; best five:
+[16:18:57]    marker  55 block 27 layer  9 slot 0: risk   56.4  P(collapse) 0.00  P(force>14 N) 0.46  P(not out) 0.46  disturbance  24.4  peak  12.2 N
+[16:18:57]    marker  73 block 36 layer 12 slot 2: risk   71.9  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  31.9  peak   6.6 N
+[16:18:57]    marker  33 block 16 layer  5 slot 1: risk   78.6  P(collapse) 0.00  P(force>14 N) 0.28  P(not out) 1.00  disturbance  30.3  peak  13.2 N
+[16:18:57]    marker  19 block  9 layer  3 slot 0: risk   95.2  P(collapse) 0.00  P(force>14 N) 1.00  P(not out) 1.00  disturbance  25.2  peak  19.7 N
+[16:18:57]    marker  91 block 45 layer 15 slot 0: risk  129.1  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.27  disturbance  18.5  peak   1.6 N
+[16:18:57] chosen: marker 55 (block 27, layer 9, slot 0)
+[16:19:58] probe failed:
+ocuments/FR3-Jenga/franka/20_demo.py", line 221, in __init__
+    self.cam = LiveCamera()
+               ^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 72, in __init__
+    self.cam = D405(depth=True, fps=15)  # half the USB load of 30 fps; the views are static
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 41, in __init__
+    intr = profile.get_stream(rs.stream.color).as_video_stream_profile().get_intrinsics()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: map_device_descriptor Cannot open '/dev/video0 Last Error: No such file or directory
+
+[16:20:07]   (no output)
+the tool could not be put back: stopping
+line 41, in __init__
+    intr = profile.get_stream(rs.stream.color).as_video_stream_profile().get_intrinsics()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: map_device_descriptor Cannot open '/dev/video6 Last Error: No such file or directory
+

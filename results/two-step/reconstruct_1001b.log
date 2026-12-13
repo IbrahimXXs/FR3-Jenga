@@ -1,0 +1,149 @@
+13 views, markers per view: [23, 22, 9, 8, 6, 9, 12, 22, 26, 26, 26, 22, 39]
+94 markers fitted, 54 blocks, 0 moved during the scan
+94 markers fitted, 54 blocks, 0 moved during the scan
+94 markers fitted, 54 blocks, 0 moved during the scan
+reconstructed 54/54 blocks in 13.2 s; missing blocks []
+{
+ "marker_pair_distance_error_mm": {
+  "n": 40,
+  "mean": -0.5648479431402648,
+  "std": 1.2485714318891974,
+  "max_abs": 3.600583557682141
+ },
+ "reprojection_rms_px": {
+  "median": 0.621407062498456,
+  "max": 1.2583040581211777
+ },
+ "height_residual_mm": 0.9184351950803381,
+ "tilt_deg": {
+  "max": 2.6735219469717952
+ },
+ "block_confidence": {
+  "high": 37,
+  "medium": 17,
+  "low": 0
+ },
+ "layer_height_mm": 31.22136693618598,
+ "markers_per_block": {
+  "1": 14,
+  "2": 40
+ },
+ "views_per_marker_median": 3.0,
+ "sigma_xy_mm_median": 0.1963090819431536,
+ "layer_counts": {
+  "0": 3,
+  "1": 3,
+  "2": 3,
+  "3": 3,
+  "4": 3,
+  "5": 3,
+  "6": 3,
+  "7": 3,
+  "8": 3,
+  "9": 3,
+  "10": 3,
+  "11": 3,
+  "12": 3,
+  "13": 3,
+  "14": 3,
+  "15": 3,
+  "16": 3,
+  "17": 3
+ },
+ "neighbour_gap_mm": {
+  "mean": 1.1004249970143125,
+  "std": 1.3419308664369656,
+  "min": -2.164417336862984
+ },
+ "parity_agreement": 1.0,
+ "lattice_offset_from_table_mm": -0.23930530815305082,
+ "moved_during_scan": {},
+ "hand_eye_correction": {
+  "translation_mm": [
+   1.7052480320054542,
+   -1.160244788606608,
+   -6.8963647606892104
+  ],
+  "rotation_deg": 0.5245728679923584,
+  "matrix": [
+   [
+    0.9999584154690415,
+    -0.004148576112579667,
+    -0.008121369889478383,
+    0.0017052480320054542
+   ],
+   [
+    0.00414200708045813,
+    0.9999910811152334,
+    -0.0008255103464216894,
+    -0.0011602447886066081
+   ],
+   [
+    0.008124722148420032,
+    0.0007918372463759406,
+    0.9999666803867948,
+    -0.006896364760689211
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ]
+ },
+ "sticker_size_mm": 19.06423504457237,
+ "sticker_size_scale": 0.9532117522286186,
+ "block_length_mm": 151.4852484699326,
+ "split_half_repeatability": {
+  "blocks": 54,
+  "xy_median_mm": 1.2748937686045039,
+  "xy_p90_mm": 2.204444739596988,
+  "xy_max_mm": 112.85893625255534,
+  "yaw_median_deg": 0.2940707244308371,
+  "over_5mm": [
+   16
+  ],
+  "hand_eye_correction_halves_mm": [
+   [
+    2.94,
+    -1.04,
+    -7.41
+   ],
+   [
+    1.65,
+    -0.86,
+    -8.33
+   ]
+  ]
+ },
+ "physical_projection": {
+  "z_shift_mm": {
+   "median": 0.6295781139591117,
+   "max": 2.0987421572002187
+  },
+  "xy_shift_mm": {
+   "median": 0.11844709498669656,
+   "max": 2.7493740806239275,
+   "blocks_moved": 28
+  }
+ },
+ "settle_test": {
+  "seconds": 1.5,
+  "max_drift_mm": 0.4495624569850304,
+  "mean_drift_mm": 0.2572440285470964,
+  "max_rotation_deg": 0.02474888125080201,
+  "stable": true,
+  "worst_block": "block_00_2"
+ },
+ "twin_fidelity": {
+  "real_detections": 250,
+  "same_id_same_place": 238,
+  "wrong_id_there": 0,
+  "not_found_in_twin": 12,
+  "fraction_correct": 0.952,
+  "median_centre_shift_px": 6.045250415802002
+ }
+}
+
+results in results/scan-data-1001/reconstruction

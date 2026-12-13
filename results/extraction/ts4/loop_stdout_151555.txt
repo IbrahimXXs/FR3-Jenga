@@ -1,0 +1,35 @@
+[15:15:55] start: TWO-STEP on the REAL ROBOT, session ts4
+[15:15:55] re-scan -> scan-data-937 (about 5-25 minutes)
+[15:20:49]   the scan's height lattice slipped (pitch 29.34 mm, was 31.06; table +3.8 mm, was +0.9; empty layers [9]): fitting again with the previous globals
+[15:21:08]   refit: pitch 31.06 mm, table +1.0 mm, layers 0-23
+[15:21:08] tower check: twist -2.1 deg, yaw 132.8 deg, worst tilt 2.2 deg, worst unpushed move 0.0 mm, blocks 54
+[15:21:08] blocks with a no go earlier in this session (left out): markers [19, 97]
+[15:21:08] tower: 54 blocks seen, top layer 23
+[15:27:33] round 1: 24 of 54 candidate blocks are within the robot's reach for both steps (385 s)
+[15:31:29] round 1: imagined in 236 s; best five:
+[15:31:29]    marker  17 layer  2: risk   19.7  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 12.2  push 12.5 N  pull 1.3 N
+[15:31:29]    marker  88 layer 14: risk   40.6  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 40.6  push 11.6 N  pull 2.0 N
+[15:31:29]    marker  29 layer  4: risk   55.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 25.8  push 16.5 N  pull 1.4 N
+[15:31:29]    marker  67 layer 11: risk   63.5  P(collapse) 0.25  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 38.5  push 10.8 N  pull 1.5 N
+[15:31:29]    marker  13 layer  2: risk   79.3  P(collapse) 0.25  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 24.3  push 18.7 N  pull 1.2 N
+[15:31:29] chosen: marker 17 (layer 2, slot 0), the tool gripped from its side
+[15:32:45]   placing (twin, 76 s): layer 23 slot 2: set down 8 mm from the neighbour, slid onto it and 4 mm on; rests level 100 % (worst aim), neighbour moved 5.9 mm (26 set-downs tried)
+[15:32:45]   hand 47 C: ok
+[15:36:05] probe 10 mm: 4.94 N; best particle residual 2.8; belief effective size 8.7
+[15:37:46]   after the update: risk 10.4, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 10.4 (limit 25) -> GO
+[15:42:58]   the stacked block is in the scan's tower model (state_218.json)
+[15:42:58] re-scan -> scan-data-938 (about 5-25 minutes)
+[15:48:18]   the scan's height lattice slipped (pitch 30.00 mm, was 31.06; table -11.6 mm, was +1.0; empty layers [3]): fitting again with the previous globals
+[15:48:36]   refit: pitch 31.06 mm, table +0.0 mm, layers 0-23
+[15:48:36] tower check: twist -2.6 deg, yaw 133.2 deg, worst tilt 1.8 deg, worst unpushed move 4.2 mm, blocks 54
+[15:48:36]   scan: blocks missing []; marker 17's block is in layer 23; problems []
+[15:48:36] STACKED: marker 17 is now on top (layer 23); 1 so far
+[15:54:35] round 2: 25 of 52 candidate blocks are within the robot's reach for both steps (359 s)
+[15:58:11] round 2: imagined in 216 s; best five:
+[15:58:11]    marker  88 layer 14: risk   90.8  P(collapse) 0.36  P(not placed) 0.38  P(slip) 0.00  P(tip) 0.00  tower moves 39.9  push 11.7 N  pull 1.7 N
+[15:58:11]    marker  13 layer  2: risk   93.3  P(collapse) 0.64  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 24.2  push 13.2 N  pull 1.4 N
+[15:58:11]    marker  67 layer 11: risk  112.6  P(collapse) 0.74  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 38.8  push 10.6 N  pull 1.5 N
+[15:58:11]    marker  29 layer  4: risk  155.1  P(collapse) 0.84  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 40.7  push 18.8 N  pull 1.9 N
+[15:58:11]    marker  27 layer  4: risk  985.3  P(collapse) 1.00  P(not placed) 0.20  P(slip) 0.00  P(tip) 0.00  tower moves 847.3  push 26.0 N  pull 1.8 N
+[15:58:11] no block passes the go rule in the twin (collapse, placement, grip): stopping here rather than gamble
+[15:58:11] finished: 1 blocks pulled and stacked, outcome 'no safe candidate'

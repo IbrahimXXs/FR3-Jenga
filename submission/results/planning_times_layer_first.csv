@@ -1,0 +1,10 @@
+session,layer,total_s,variant,chosen
+lf1213,15,29,"all faces, then judge",True
+lf1213,12,303,"all faces, then judge",True
+lf1213,3,165,"all faces, then judge",True
+lf1213,10,147,"all faces, then judge",True
+lf1213,13,128,"all faces, then judge",True
+lf1213,4,188,first reachable go,False
+lf1213,9,105,first reachable go,True
+lf1213,6,88,first reachable go,True
+lf1213,8,188,first reachable go,True

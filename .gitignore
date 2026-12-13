@@ -10,3 +10,10 @@ MUJOCO_LOG.TXT
 
 # raw frames of a scan dataset (hundreds of MB); dataset.json, handeye.json and reconstruction/ are kept
 results/scan-data-*/images/
+results/tool-view/points_base.npy
+results/demo-*/
+# submission: large local inputs and build products
+Resources/
+submission/video/build/
+.DS_Store
+results/sim_baselines/*/run.log

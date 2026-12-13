@@ -1,6 +1,7 @@
 """RealSense D405 and FR3 state access for the camera scripts."""
 
 import multiprocessing as mp
+import os
 import sys
 import time
 
@@ -17,6 +18,12 @@ class D405:
 
         self.rs = rs
         devices = list(rs.context().query_devices())
+        for _ in range(15):  # just after a USB re-enumeration (hub dropout, re-plug) the camera can be missing for a few seconds
+            if devices:
+                break
+            print("no RealSense camera on the bus yet; waiting", flush=True)
+            time.sleep(2.0)
+            devices = list(rs.context().query_devices())
         if not devices:
             sys.exit("No RealSense camera found. Check the USB-C cable (use a USB 3 port and cable), then run\n"
                      "  rs-enumerate-devices -s     and     lsusb | grep -i 8086")
@@ -54,37 +61,36 @@ class D405:
                 self.align = rs.align(rs.stream.color)
                 self.depth_scale = profile.get_device().first_depth_sensor().get_depth_scale()
             for _ in range(15):  # let auto-exposure settle
-                self.pipeline.wait_for_frames(5000)
+                try:
+                    self.pipeline.wait_for_frames(5000)
+                except RuntimeError:
+                    # The first start after the camera re-enumerates (cable re-plugged or a dropout) can deliver no frame at all; starting the
+                    # pipeline again works (2026-10-29, three times). Only this start-up case is retried, and with a plain pipeline stop/start,
+                    # never a hardware reset: a stream that stalls while running still raises (see read()).
+                    # 2026-11-10: after a hub re-enumeration the frames only came after about 30 s, so wait longer each time (2+4+8+8+8 s)
+                    if getattr(self, "_start_attempts", 0) >= 5:
+                        raise
+                    self._start_attempts = getattr(self, "_start_attempts", 0) + 1
+                    print(f"camera delivered no first frame; starting the pipeline again ({self._start_attempts}/5)", flush=True)
+                    self.pipeline.stop()
+                    time.sleep(min(2.0 * 2 ** (self._start_attempts - 1), 8.0))
+                    return self._start()
             return profile
         sys.exit(f"{self.name} does not offer {self.size[0]}x{self.size[1]} colour; see rs-enumerate-devices -c")
 
     def read(self):
-        """Next colour frame; if the stream stalls (cable flexing with the arm), restart it up to 3 times."""
-        for attempt in range(4):
+        """Next colour frame. A stalled stream is NOT restarted or reset here: on this machine a camera restart or hardware
+        reset while streaming made the xHCI controller die (2026-10-27: keyboard, mouse, Wi-Fi and Ethernet on the same
+        controller went with it). Wait once more, then raise; the operator re-plugs the camera."""
+        for attempt in range(2):
             try:
                 frames = self.pipeline.wait_for_frames(3000)
                 return np.asanyarray(frames.get_color_frame().get_data())
             except RuntimeError:
-                if attempt == 3:
-                    raise
-                print(f"camera stalled; restarting the stream ({attempt + 1}/3)", flush=True)
-                self.reconnects += 1
-                try:
-                    self.pipeline.stop()
-                except RuntimeError:
-                    pass
+                if attempt == 1:
+                    raise RuntimeError("the camera stream stalled; not restarting it automatically (re-plug the camera, check lsusb -t shows 5000M)")
+                print("camera stalled; waiting once more (no automatic restart)", flush=True)
                 time.sleep(1.0)
-                if attempt >= 1:  # a plain restart did not help: reset the camera itself (what replugging does)
-                    try:
-                        for dev in self.rs.context().query_devices():
-                            dev.hardware_reset()
-                    except RuntimeError:
-                        pass
-                    time.sleep(8.0)
-                try:
-                    self._start()
-                except RuntimeError:
-                    pass
 
     def read_latest(self):
         """Newest colour frame without queueing behind older ones (for live video while something else is slow)."""
@@ -164,6 +170,13 @@ class RobotState:
         self.stop = mp.Event()
         self.process = mp.Process(target=_robot_worker, args=(ip, freedrive, self.shared, self.stop), daemon=True)
         self.process.start()
+        try:  # keep the 1 kHz control loop on its own core (see fr_jenga.dual.DualArm._isolate_control_core)
+            cores = sorted(os.sched_getaffinity(0))
+            if len(cores) >= 4:
+                os.sched_setaffinity(self.process.pid, {cores[-1]})
+                os.sched_setaffinity(0, set(cores[:-1]))
+        except (AttributeError, OSError):
+            pass
         t0 = time.time()
         while self.shared[0] == 0:
             if not self.process.is_alive() or time.time() - t0 > 10:

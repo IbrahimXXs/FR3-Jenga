@@ -1,0 +1,9 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+live grasp: cube [189.2, 353.0, 224.1] mm; stored plan differs by 0.031 rad
+handle turned 2.1 deg from the first pick-up (the hand follows it)
+rod tip pixel after the pick-up [659.5, 529.5] (information only; the stroke uses the nominal tip)
+[20261114-115340] marker 19: stroke 40 mm after a 100 mm approach line, hand roll 180 deg
+  rod tip at pixel [664.0, 503.0] (nominal [663.0, 503.0], limit +-45)
+  done: peak force deviation 8.5 N, tracking 0.0012 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261114-115340-m19
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261114-115340-m19; holding the tool and waiting for the decision
+decision: do not extract

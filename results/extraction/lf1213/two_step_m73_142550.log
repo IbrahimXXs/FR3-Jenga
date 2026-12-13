@@ -1,0 +1,26 @@
+robot control: normal priority (no real-time permission)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+far face seen before the push (32 cm, 80 deg down)
+marker 200 [2.2, 3.4, 0.1] mm from the saved placement: the tool is in its socket
+side grasp: hand coming in along [0.94, -0.35, 0.0], fingers closing along [0.35, 0.94, 0.0]
+gripper temperature 46 C
+handle gripped from the side at 29.3 mm, 30 N (TCP 225.8 mm high)
+[20261213-142728] marker 73: stroke 40 mm after a 100 mm approach line, hand roll 330 deg (side grasp)
+  force guard [push]: 2.3 N in the first 50 ms, 2.3 N in 300 ms, peak 3.0 N at 8.35 s (sample 8344), limit 17.0 N, wrench from robot
+  done: peak force deviation 3.0 N, tracking 0.0006 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261213-142728-m73
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261213-142728-m73; holding the tool and waiting for the decision
+decision: PUSH, PULL AND STACK
+[20261213-142842] marker 73: stroke 99 mm after a 100 mm approach line, hand roll 330 deg (side grasp)
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 2375, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 2345, in main
+    ts.experiment(a.marker, 1000 * (push_m + PUSH_SHORTFALL), 6.0)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 960, in experiment
+    self.run_line(spl_b, 0.0, idx * push19.STEP, 0.03, 0.1, "approach line")
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 859, in run_line
+    self.arm.run([], label, tower=True, force_limit=None, traj=Trajectory(spl(s_t), [0, len(s_t) - 1]), validate=False)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 493, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: approach line: ControlException: Motion finished commanded, but the robot is still moving! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+control_command_success_rate: 0.46

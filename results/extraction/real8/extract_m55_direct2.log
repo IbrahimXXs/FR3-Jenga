@@ -1,0 +1,7 @@
+marker-200 viewpoint: largest joint change from the pose above the socket 0.13 rad (stored viewpoint 0.80 rad); q [0.973, -0.351, -0.147, -2.34, -0.064, 1.977, 0.087]
+live grasp: cube [294.0, 375.7, 224.1] mm; stored plan differs by 0.110 rad
+handle turned 0.4 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261110-163752] marker 55: stroke 222 mm after a 100 mm approach line, hand roll 0 deg
+  extraction: 222 mm stroke, 4 mm/s until 106 mm, then a snap at 1.2 m/s^2 up to 260 mm/s, braking at 1.6 m/s^2; 27 s, peak joint speed 0.34 of the limit, peak joint acceleration 5.82 rad/s^2
+  done: peak force deviation 8.0 N, tracking 0.0041 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261110-163752-m55

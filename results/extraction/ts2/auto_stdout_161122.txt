@@ -1,0 +1,3 @@
+[16:11:22] AUTO: unattended two-step extraction, session ts2 (at most 5 automatic restarts)
+[16:14:31] AUTO: the loop ended: stopped by the operator (stopped by the operator)
+[16:14:31] AUTO: the operator asked to stop: not restarting

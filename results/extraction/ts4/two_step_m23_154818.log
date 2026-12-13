@@ -1,0 +1,17 @@
+robot control: real-time (SCHED_FIFO)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+marker 200 [0.8, -1.8, -0.3] mm from the saved placement: the tool is in its socket
+side grasp: hand coming in along [-1.0, -0.06, -0.0], fingers closing along [0.06, -1.0, 0.0]
+handle gripped from the side at 29.5 mm, 60 N (TCP 225.8 mm high)
+[20261116-154915] marker 23: stroke 40 mm after a 300 mm approach line, hand roll 90 deg (side grasp)
+  done: peak force deviation 6.0 N, tracking 0.0011 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261116-154915-m23
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261116-154915-m23; holding the tool and waiting for the decision
+decision: PUSH, PULL AND STACK
+[20261116-155247] marker 23: stroke 93 mm after a 300 mm approach line, hand roll 90 deg (side grasp)
+  done: peak force deviation 2.4 N, tracking 0.0006 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261116-155247-m23
+pushed 40 % out
+side insertion 1: seated (TCP [189.4, 353.1, 223.8] mm, handle centre [189.2, 353.0, 225.8])
+the tool is back in its socket (side grasp)
+tool returned: the tool is back in its socket, the hand is empty
+neighbour check: 21802 depth points near layers 2..5, 602 not explained by the scan; block 14 (markers 28/29, layer 4) 68 mm out of place (2.4 cm2)
+NEIGHBOUR OUT: [{"block": 14, "markers": [28, 29], "layer": 4, "slot": 0, "area_cm2": 2.4, "out_mm": 68.4}]

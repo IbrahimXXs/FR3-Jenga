@@ -1,0 +1,8 @@
+marker-200 viewpoint: largest joint change from the pose above the socket 0.13 rad (stored viewpoint 0.80 rad); q [0.973, -0.351, -0.147, -2.34, -0.064, 1.977, 0.087]
+live grasp: cube [294.0, 375.7, 224.1] mm; stored plan differs by 0.138 rad
+handle turned 7.5 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261111-160155] marker 19: stroke 40 mm after a 100 mm approach line, hand roll 0 deg
+  done: peak force deviation 8.9 N, tracking 0.0016 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261111-160155-m19
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261111-160155-m19; holding the tool and waiting for the decision
+decision: do not extract

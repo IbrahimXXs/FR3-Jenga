@@ -1,0 +1,27 @@
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python franka/21_calibrate.py --ip 172.16.0.2 --state results/calibration/states/state_012.json --experiments 52:10.0:4.0
+live grasp: cube [299.8, 374.0, 224.1] mm; stored plan differs by 0.121 rad
+handle turned 2.7 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261027-140047] marker 52: stroke 40 mm, hand roll 180 deg
+  done: peak force deviation 12.2 N, tracking 0.0022 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261027-140047-m52
+ 
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python scripts/calibration_analyze_run.py /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261027-140047-m52
+rod travel 37.9 mm; bias 1.56 N (sd 0.10); force at the end of the push 10.79 N -> contact 9.23 N
+marker  along-push[mm]  lateral[mm]  vertical[mm]  frame sd[mm]
+   13         -0.02         0.54         -0.01       0.80
+   14          0.24         3.69          0.02       0.51
+   17          1.66         3.66          0.15       0.48
+   25         -0.72         3.59         -0.11       0.40
+   26          0.27         3.92          0.23       0.38
+   28          3.22         3.66         -0.19       0.42
+   36         -0.28         3.78         -0.27       0.29
+   38          0.57         3.82          0.15       0.28
+   41          2.03         3.85         -0.07       0.36
+   49         -1.65         3.88          0.14       0.78
+   50         -0.39         3.56         -0.09       0.55
+   60          0.89         6.18         -0.10       0.64
+   63         -1.92         5.43          0.08       0.83
+
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python scripts/calibration_update_state.py /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261027-140047-m52 results/calibration/states/state_013.json
+pushed block 26: contact at 31.2 mm of rod travel, shifted 6.7 mm along the push; 12 other blocks shifted by their markers -> results/calibration/states/state_013.json
+

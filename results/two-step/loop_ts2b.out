@@ -1,0 +1,16 @@
+[11:42:45] start: TWO-STEP on the REAL ROBOT, session ts2
+[11:42:45] tower: 54 blocks seen, top layer 17
+[11:43:08] round 1: 43 of 45 candidate blocks are within the robot's reach for both steps (24 s)
+[11:43:08] round 1: the same tower state and belief were imagined already in this session: using that forecast
+[11:43:08] round 1: imagined in 0 s; best five:
+[11:43:08]    marker  91 layer 15: risk    9.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 1.2 N  pull 0.7 N
+[11:43:08]    marker  67 layer 11: risk    9.4  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 1.4 N  pull 0.7 N
+[11:43:08]    marker  55 layer  9: risk    9.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 0.8 N  pull 0.7 N
+[11:43:08]    marker  89 layer 14: risk    9.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 1.1 N  pull 0.7 N
+[11:43:08]    marker  63 layer 10: risk    9.9  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  push 3.3 N  pull 0.8 N
+[11:43:08] chosen: marker 91 (layer 15, slot 2)
+[11:45:29] probe 10 mm: 0.31 N; best particle residual 0.3; belief effective size 14.6
+[11:45:38]   after the update: risk 7.4, P(collapse) 0.00, P(not placed) 0.00 -> GO
+[11:47:52]   the robot process stopped: RuntimeError: no straight descent/pull to the block as seen
+[11:47:52]   STOPPING: check the robot and the tower (the hand may hold the tool or a block); the log says where it stopped
+[11:47:52] finished: 0 blocks pulled and stacked, outcome 'robot stopped'

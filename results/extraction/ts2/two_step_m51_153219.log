@@ -1,0 +1,14 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+live grasp: cube [189.2, 353.0, 224.1] mm; stored plan differs by 0.051 rad
+handle turned 3.5 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261113-153313] marker 51: stroke 40 mm after a 100 mm approach line, hand roll 90 deg
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1103, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1078, in main
+    run = ts.experiment(a.marker, a.probe_mm, 4.0)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 480, in experiment
+    raise RuntimeError(f"the tool has turned in the hand: rod tip at pixel {tip_px.tolist()}, expected {np.round(ref, 0).tolist()} +- {tol:.0f}; not pushing")
+RuntimeError: the tool has turned in the hand: rod tip at pixel [663.0, 563.0], expected [663.0, 503.0] +- 45; not pushing

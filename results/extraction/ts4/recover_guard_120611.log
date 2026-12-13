@@ -1,0 +1,13 @@
+robot control: real-time (SCHED_FIFO)
+WARNING: the robot's force estimate O_F_ext_hat_K is exactly zero (a controller fault, seen after a reflex on 2026-11-16): the force is computed from the joint torque estimate instead
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 2089, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1968, in main
+    print("lifted:", ts.lift_off(), flush=True)
+                     ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1626, in lift_off
+    raise RuntimeError("no straight line off the placed block: the open hand is still around it")
+RuntimeError: no straight line off the placed block: the open hand is still around it
+ERROR conda.cli.main_run:execute(149): `conda run python -u franka/23_two_step.py --ip 172.16.0.2 --state results/calibration/states/state_209.json --recover-home --guard-test` failed. (See above for error)

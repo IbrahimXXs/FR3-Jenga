@@ -1,0 +1,37 @@
+[14:25:41] start: REAL ROBOT, state state_147.json, 50 blocks, session real8, reachable markers 27
+[14:25:41] reusing the forecast of 27 candidates from /tmp/claude-1003/-home-yuhaowang-Documents-FR3-Jenga/d606b578-d350-43f2-97dc-5032660f3cc5/scratchpad/real8_log_copy5.jsonl (same scan, same belief); imagining 0 more
+[14:25:41] round 5: 27 candidates imagined in 0 s; best five:
+[14:25:41]    marker  83 block 41 layer 13 slot 2: risk   10.8  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  10.8  peak   6.6 N
+[14:25:41]    marker  55 block 27 layer  9 slot 0: risk   27.5  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  27.5  peak   8.4 N
+[14:25:41]    marker  95 block 47 layer 15 slot 2: risk   28.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  28.2  peak   2.9 N
+[14:25:41]    marker  85 block 42 layer 14 slot 2: risk   49.3  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.28  disturbance  38.2  peak   3.4 N
+[14:25:41]    marker  33 block 16 layer  5 slot 1: risk   55.4  P(collapse) 0.00  P(force>14 N) 0.73  P(not out) 0.20  disturbance  25.3  peak  14.2 N
+[14:25:41] chosen: marker 83 (block 41, layer 13, slot 2)
+[14:26:06] probe failed:
+xtract
+    self.step2_tool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 659, in step2_tool
+    found = self.locate(200, TOOL_MARKER_MM, self.T_fc_raw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 313, in locate
+    color, depth = self.cam.read_rgbd()
+                   ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+[14:27:12]   camera delivered no first frame; starting the pipeline again (5/5)
+the tool could not be put back: stopping
+camera delivered no first frame; starting the pipeline again (1/5)
+camera delivered no first frame; starting the pipeline again (2/5)
+camera delivered no first frame; starting the pipeline again (3/5)
+camera delivered no first frame; starting the pipeline again (4/5)
+camera delivered no first frame; starting the pipeline again (5/5)
+camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  [Previous line repeated 2 more times]
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 65, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000
+

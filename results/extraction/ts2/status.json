@@ -1,0 +1,11 @@
+{
+ "phase": "extracting",
+ "detail": "marker 71: push 40 %, tool back, grasp, pull, stack",
+ "time": "16:57:59",
+ "pid": 2056161,
+ "session": "ts2",
+ "extracted": [],
+ "round": 1,
+ "marker": 71,
+ "last_phase": "extracting"
+}

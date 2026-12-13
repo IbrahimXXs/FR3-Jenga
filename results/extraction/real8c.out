@@ -1,0 +1,47 @@
+[12:48:09] start: REAL ROBOT, state state_139.json, 53 blocks, session real8, reachable markers 39
+[12:48:09] reusing the forecast of 26 candidates from /tmp/claude-1003/-home-yuhaowang-Documents-FR3-Jenga/d606b578-d350-43f2-97dc-5032660f3cc5/scratchpad/real8_log_copy.jsonl (same scan, same belief); imagining 7 more
+[12:49:38] round 2: 33 candidates imagined in 89 s; best five:
+[12:49:38]    marker  59 block 29 layer  9 slot 2: risk   16.5  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  16.5  peak   5.3 N
+[12:49:38]    marker  71 block 35 layer 11 slot 2: risk   18.5  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  18.5  peak   4.8 N
+[12:49:38]    marker  33 block 16 layer  5 slot 1: risk   24.0  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  24.0  peak   9.1 N
+[12:49:38]    marker  73 block 36 layer 12 slot 2: risk   28.9  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.27  disturbance  17.9  peak   3.8 N
+[12:49:38]    marker  55 block 27 layer  9 slot 0: risk   30.5  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  30.5  peak   7.8 N
+[12:49:38] chosen: marker 59 (block 29, layer 9, slot 2)
+[12:51:47] probe 10 mm: observed force 0.80 N, forecast 0.47 +- 0.10 N; best particle residual 0.5, median 1.7
+[12:51:47]   belief updated: effective sample size 10.3 of 16
+[12:52:36]   after the update: marker  59 block 29 layer  9 slot 2: risk   15.7  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  15.7  peak   4.7 N
+[12:52:36] extracting marker 59 (slow, then three times faster after half way)
+[12:54:04] extraction failed:
+wang/Documents/FR3-Jenga/franka/21_calibrate.py", line 428, in probe_then_extract
+    self.step4_return()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 866, in step4_return
+    self.run([self.arm.q, qs[0]], "align above the socket", speed=0.05, validate=False)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 514, in run
+    return self.arm.run(path, label_text, tower=tower, on_tick=self.on_tick, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: align above the socket: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["cartesian_reflex"]
+
+[12:54:26]   retreat along the log: camera delivered no first frame; starting the pipeline again (2/2)
+[12:54:55]   camera delivered no first frame; starting the pipeline again (1/2)
+[12:54:55] re-scan -> scan-data-481 (about 5-25 minutes)
+[12:55:42] scan failed:
+ift 0.00003 rad)
+view 2/24 captured (8 frames, q drift 0.00001 rad)
+view 3/24 captured (8 frames, q drift 0.00002 rad)
+view 4/24 captured (8 frames, q drift 0.00002 rad)
+view 5/24 captured (8 frames, q drift 0.00002 rad)
+
+5/24 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-481
+main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 100, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: view 5 -> view 6: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+[12:55:57] re-scan -> scan-data-481 (about 5-25 minutes), attempt 2
+[12:59:20] tower check: twist -5.5 deg, yaw 129.8 deg, worst tilt 2.5 deg, worst unpushed move 1.5 mm, blocks 52
+[12:59:20]   scan: blocks gone [29]; problems []
+[12:59:20] extracted so far: 2 [31, 29]

@@ -1,0 +1,21 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+live grasp: cube [189.2, 353.0, 224.1] mm; stored plan differs by 0.024 rad
+handle turned 1.6 deg from the first pick-up (the hand follows it)
+rod tip pixel after the pick-up [669.5, 524.5] (information only; the stroke uses the nominal tip)
+[20261113-160550] marker 51: stroke 40 mm after a 100 mm approach line, hand roll 90 deg
+  rod tip at pixel [668.0, 501.0] (nominal [663.0, 503.0], limit +-45)
+  done: peak force deviation 3.3 N, tracking 0.0008 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261113-160550-m51
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261113-160550-m51; holding the tool and waiting for the decision
+decision: PUSH, PULL AND STACK
+[20261113-160739] marker 51: stroke 91 mm after a 100 mm approach line, hand roll 0 deg
+  rod tip at pixel [670.5, 504.0] (nominal [663.0, 503.0], limit +-45)
+   aborted: push: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["self_collision_avoidance_violation"]
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1103, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1090, in main
+    ts.experiment(a.marker, 1000 * PUSH_FRACTION * extraction.BLOCK_LENGTH, 6.0)  # on along the same line, to 40 % out
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 613, in experiment
+    raise RuntimeError(status)
+RuntimeError: aborted: push: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["self_collision_avoidance_violation"]

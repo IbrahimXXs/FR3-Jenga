@@ -1,0 +1,42 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+  top look: layer 21 slot 0: surface at 644 mm (free; a block's top is at 684 mm)
+  top look: layer 21 slot 1: surface at 676 mm (taken; a block's top is at 684 mm)
+  top look: layer 21 slot 2: surface at 644 mm (free; a block's top is at 684 mm)
+place height: 668 mm from the scan (depth gave 661 mm)
+place: layer 21 slot 0, centre [338.0, 21.0, 668.0] mm
+drag grasp: direction [-0.097, 0.995], hand top-bottom, -20 deg across, pads +64 mm from its middle, drag 83 mm
+grasped: width 32.2 mm
+dragged out
+lowering stopped 46 mm above the end of the line (force estimate deviated by 15.9 N (limit 6.0 N)): not letting go; settling, then lowering on
+lowering stopped 46 mm above the end of the line (force estimate deviated by 6.5 N (limit 6.0 N)): not letting go; settling, then lowering on
+lowering stopped 44 mm above the end of the line (force estimate deviated by 6.0 N (limit 6.0 N)): not letting go; settling, then lowering on
+lowering stopped 41 mm above the end of the line (force estimate deviated by 6.1 N (limit 6.0 N)): not letting go; settling, then lowering on
+the block rests on its neighbour: lifting it and setting it down further from it
+still stopped 62 mm high after a 20 mm move: not letting go
+still stopped 69 mm high after a 30 mm move: not letting go
+still stopped 76 mm high after a 40 mm move: not letting go
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 887, in carry_and_place
+    print(f"lowered: {self.guarded_lower(lower)}", flush=True)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 941, in guarded_lower
+    raise RuntimeError("the lowering keeps stopping above the tower: the block is still in the hand")
+RuntimeError: the lowering keeps stopping above the tower: the block is still in the hand
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1556, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1498, in main
+    ok = ts.drag_and_stack(a.drag, dirs)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 878, in drag_and_stack
+    return self.carry_and_place(plan, drop, layer, slot, centre)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 898, in carry_and_place
+    shift = self.replace_held(away[:2], above_end=float(self.tcp_now()[2] - end[2]))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 976, in replace_held
+    raise RuntimeError("the block still rests on a neighbour after every shift: it is still in the hand")
+RuntimeError: the block still rests on a neighbour after every shift: it is still in the hand

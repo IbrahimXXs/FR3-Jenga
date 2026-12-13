@@ -1,0 +1,149 @@
+26 views, markers per view: [6, 11, 15, 16, 26, 40, 20, 7, 37, 17, 10, 8, 21, 21, 24, 17, 9, 26, 27, 27, 9, 27, 27, 27, 34, 35]
+107 markers fitted, 54 blocks, 0 moved during the scan
+107 markers fitted, 54 blocks, 0 moved during the scan
+107 markers fitted, 54 blocks, 0 moved during the scan
+reconstructed 54/54 blocks in 25.3 s; missing blocks []
+{
+ "marker_pair_distance_error_mm": {
+  "n": 53,
+  "mean": 0.34285354183632877,
+  "std": 0.9326684542189019,
+  "max_abs": 2.7388083029495913
+ },
+ "reprojection_rms_px": {
+  "median": 1.5689365062744614,
+  "max": 2.687096804469255
+ },
+ "height_residual_mm": 1.0303660224955076,
+ "tilt_deg": {
+  "max": 2.1413615413597284
+ },
+ "block_confidence": {
+  "high": 53,
+  "medium": 1,
+  "low": 0
+ },
+ "layer_height_mm": 31.087896776557432,
+ "markers_per_block": {
+  "1": 1,
+  "2": 53
+ },
+ "views_per_marker_median": 5.0,
+ "sigma_xy_mm_median": 0.07831613219485042,
+ "layer_counts": {
+  "0": 3,
+  "1": 3,
+  "2": 3,
+  "3": 3,
+  "4": 3,
+  "5": 3,
+  "6": 3,
+  "7": 3,
+  "8": 3,
+  "9": 3,
+  "10": 3,
+  "11": 3,
+  "12": 3,
+  "13": 3,
+  "14": 3,
+  "15": 3,
+  "16": 3,
+  "17": 3
+ },
+ "neighbour_gap_mm": {
+  "mean": 1.4962971197915893,
+  "std": 2.1544385401073862,
+  "min": -1.9875531700482703
+ },
+ "parity_agreement": 1.0,
+ "lattice_offset_from_table_mm": 2.9495606801118703,
+ "moved_during_scan": {},
+ "hand_eye_correction": {
+  "translation_mm": [
+   0.8698338982022733,
+   -1.746374521565049,
+   -6.588339396312383
+  ],
+  "rotation_deg": 0.7551939831794663,
+  "matrix": [
+   [
+    0.9999133882185284,
+    -0.004578178368286394,
+    -0.012339219755340889,
+    0.0008698338982022733
+   ],
+   [
+    0.004586926122014495,
+    0.9999892482989151,
+    0.0006807314609090525,
+    -0.001746374521565049
+   ],
+   [
+    0.012335970577689512,
+    -0.0007372715909655734,
+    0.9999236372146163,
+    -0.006588339396312383
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ]
+ },
+ "sticker_size_mm": 18.994002629306234,
+ "sticker_size_scale": 0.9497001314653116,
+ "block_length_mm": 153.0775998136713,
+ "split_half_repeatability": {
+  "blocks": 54,
+  "xy_median_mm": 0.7890544418724198,
+  "xy_p90_mm": 1.909131205311139,
+  "xy_max_mm": 79.43815851690452,
+  "yaw_median_deg": 0.5146590067944345,
+  "over_5mm": [
+   53
+  ],
+  "hand_eye_correction_halves_mm": [
+   [
+    0.26,
+    -2.07,
+    -6.25
+   ],
+   [
+    1.0,
+    -1.91,
+    -7.04
+   ]
+  ]
+ },
+ "physical_projection": {
+  "z_shift_mm": {
+   "median": 2.9581485153751252,
+   "max": 4.919812318926575
+  },
+  "xy_shift_mm": {
+   "median": 0.218223765685434,
+   "max": 2.68503526340224,
+   "blocks_moved": 36
+  }
+ },
+ "settle_test": {
+  "seconds": 1.5,
+  "max_drift_mm": 0.4489095601799087,
+  "mean_drift_mm": 0.2635638746762141,
+  "max_rotation_deg": 0.03249464836993583,
+  "stable": true,
+  "worst_block": "block_00_2"
+ },
+ "twin_fidelity": {
+  "real_detections": 544,
+  "same_id_same_place": 501,
+  "wrong_id_there": 0,
+  "not_found_in_twin": 43,
+  "fraction_correct": 0.9209558823529411,
+  "median_centre_shift_px": 8.857926368713379
+ }
+}
+
+results in results/scan-data-5/reconstruction

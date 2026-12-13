@@ -1,0 +1,2 @@
+[13:51:01] AUTO: unattended two-step extraction, session ts3 (at most 5 automatic restarts)
+Terminated

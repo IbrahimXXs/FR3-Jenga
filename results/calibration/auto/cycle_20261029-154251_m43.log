@@ -1,0 +1,18 @@
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python franka/21_calibrate.py --ip 172.16.0.2 --state /home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_129.json --experiments 43:10.0:4.0
+live grasp: cube [294.0, 375.7, 224.1] mm; stored plan differs by 0.109 rad
+handle turned 0.0 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261029-154153] marker 43: stroke 40 mm after a 100 mm approach line, hand roll 0 deg
+ ranka/21_calibrate.py", line 459, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 334, in sequence
+    self.experiment(marker, push_mm, speed)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 274, in experiment
+    self.arm.run([], "approach line", tower=True, force_limit=None, traj=Trajectory(spl_b(s_in), [0, len(s_in) - 1]), validate=False)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: approach line: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+
+--- stderr ---
+no complete run was produced (see the output above)

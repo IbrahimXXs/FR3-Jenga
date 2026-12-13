@@ -1,0 +1,30 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+  top look: layer 19 slot 0: surface at 613 mm (taken; a block's top is at 622 mm)
+  top look: layer 19 slot 1: surface at 615 mm (taken; a block's top is at 622 mm)
+  top look: layer 19 slot 2: surface at 615 mm (taken; a block's top is at 622 mm)
+place height: 638 mm from the scan (depth gave 630 mm)
+place: layer 20 slot 1 (a new layer), centre [378.0, -10.0, 638.0] mm
+  carry: no straight back-off and lift with the block clear of the tower
+  carry: no straight back-off and lift with the block clear of the tower
+  carry: no straight back-off and lift with the block clear of the tower
+  carry: no straight back-off and lift with the block clear of the tower
+  carry: no straight back-off and lift with the block clear of the tower
+  carry: no straight back-off and lift with the block clear of the tower
+  carry: no straight back-off and lift with the block clear of the tower
+  carry: no straight back-off and lift with the block clear of the tower
+  carry: no straight back-off and lift with the block clear of the tower
+  carry: no straight back-off and lift with the block clear of the tower
+  carry: no straight back-off and lift with the block clear of the tower
+  carry: no straight back-off and lift with the block clear of the tower
+drag grasp: direction [0.987, 0.159], hand tilted 45 deg, pads +55 mm from its middle, drag 86 mm
+grasped: width 50.1 mm
+dragged out
+lowered: stopped on contact, -2 mm from the planned contact
+push the block in: 36 of 36 mm
+align: block ends at -82 / +80 mm along it (length seen 162 mm)
+align: layer below from -91 to +76 mm: the block sits +6.5 mm off its middle
+align: push 7 mm in from the gripped end: 7 of 7 mm
+confirm: block top at 646 mm (expected 653)
+confirm: 32 mm above the layer below (one layer is 31 mm)
+STACKED: layer 20 slot 1, confirmed
+DRAG DONE

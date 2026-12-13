@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 600, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 470, in main
+    cal = Calibrator(args)
+          ^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 81, in __init__
+    super().__init__(args)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 181, in __init__
+    self.world, _ = build_world(base, self.state, [*boxes, *self.extra_keepout()], 0.025, hand=hand, marker_ids=self.marker_ids)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/scripts/plan_tool_pick.py", line 38, in build_world
+    world = SurveyWorld(replace(base, scene=scene, planning=planning, hand=hand if hand is not None else base.hand), Path(tempfile.mkdtemp()), marker_ids=marker_ids)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/survey.py", line 269, in __init__
+    m.id = marker_ids[(m.block, m.end)]
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+KeyError: ('block_10_1', 'A')

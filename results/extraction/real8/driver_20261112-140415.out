@@ -1,0 +1,66 @@
+[14:04:16] start: REAL ROBOT, state state_165.json, 44 blocks, session real8, reachable markers None
+[14:05:06] tool check: marker 200 is [-4.8, 1.9, -1.0] mm from the saved placement: TOOL IN SOCKET
+[14:05:06] re-scan -> scan-data-771 (about 5-25 minutes)
+[14:08:32] tower check: twist -11.3 deg, yaw 130.1 deg, worst tilt 2.5 deg, worst unpushed move 0.0 mm, blocks 44
+[14:08:32] tower status: 9 blocks already out: markers 22/23, markers 32/33, markers 44/45, markers 54/55, markers 58/59, markers 62/63, markers 70/71, markers 84/85, markers 94/95
+[14:08:46] reach computed on the first scan: 20 faces admit the full stroke
+[14:10:54]   snap level 1 (60 mm overshoot, 550 mm/s, 4.5 m/s^2) for blocks the standard stroke leaves in the tower, 20 s: marker 67 P(not out) 1.00, marker 73 P(not out) 0.00
+[14:11:13]   snap level 2 (80 mm overshoot, 700 mm/s, 6.0 m/s^2) for blocks the standard stroke leaves in the tower, 19 s: marker 67 P(not out) 1.00
+[14:11:13]   marker 67 stays in the tower even at the hardest snap level in the twin
+[14:11:13] outside the calibrated domain: block 38 (layer 12) turned 38 deg / 86 mm along its axis; block 45 (layer 15) turned 15 deg / 41 mm along its axis; block 46 (layer 15) turned 15 deg / 3 mm along its axis; block 50 (layer 16) turned 27 deg / 35 mm along its axis; 8 candidates touching them get the collapse cost (blocks [33, 34, 40, 43, 44, 46, 48, 49])
+[14:11:13] round 10: 20 candidates imagined in 147 s; best five:
+[14:11:13]    marker  73 block 36 layer 12 slot 2: risk   28.6  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  28.6  peak  10.7 N
+[14:11:13]    marker  67 block 33 layer 11 slot 0: risk  161.6  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  21.6  peak   9.3 N
+[14:11:13]    marker  47 block 23 layer  7 slot 1: risk  226.2  P(collapse) 1.00  P(force>14 N) 1.00  P(not out) 0.00  disturbance  96.2  peak  24.6 N
+[14:11:13]    marker  89 block 44 layer 14 slot 0: risk 1076.6  P(collapse) 1.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance 876.6  peak  11.2 N
+[14:11:13]    marker  97 block 48 layer 16 slot 2: risk 1184.1  P(collapse) 1.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance 984.1  peak   5.3 N
+[14:11:13] chosen: marker 73 (block 36, layer 12, slot 2), snap level 1
+[14:12:40] probe failed:
+e 518, in probe_then_extract
+    run = self.experiment(marker, probe_mm, speed)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 359, in experiment
+    self.arm.run([], "approach line", tower=True, force_limit=None, traj=Trajectory(spl_b(s_in), [0, len(s_in) - 1]), validate=False)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: approach line: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+[14:12:41]   retreat: 21_calibrate.py: error: argument --tip-cam-mm: expected one argument
+[14:13:08]   marker-200 viewpoint: largest joint change from the pose above the socket 0.13 rad (stored viewpoint 0.80 rad); q [0.973, -0.351, -0.147, -2.34, -0.064, 1.977, 0.087]
+[14:15:11]   snap level 1 (60 mm overshoot, 550 mm/s, 4.5 m/s^2) for blocks the standard stroke leaves in the tower, 19 s: marker 67 P(not out) 1.00
+[14:15:29]   snap level 2 (80 mm overshoot, 700 mm/s, 6.0 m/s^2) for blocks the standard stroke leaves in the tower, 19 s: marker 67 P(not out) 1.00
+[14:15:29]   marker 67 stays in the tower even at the hardest snap level in the twin
+[14:15:29] outside the calibrated domain: block 38 (layer 12) turned 38 deg / 86 mm along its axis; block 45 (layer 15) turned 15 deg / 41 mm along its axis; block 46 (layer 15) turned 15 deg / 3 mm along its axis; block 50 (layer 16) turned 27 deg / 35 mm along its axis; 8 candidates touching them get the collapse cost (blocks [33, 34, 40, 43, 44, 46, 48, 49])
+[14:15:29] round 10: 19 candidates imagined in 141 s; best five:
+[14:15:29]    marker  67 block 33 layer 11 slot 0: risk  160.9  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  20.9  peak  10.7 N
+[14:15:29]    marker  47 block 23 layer  7 slot 1: risk  226.0  P(collapse) 1.00  P(force>14 N) 1.00  P(not out) 0.00  disturbance  96.0  peak  25.2 N
+[14:15:29]    marker  89 block 44 layer 14 slot 0: risk 1052.9  P(collapse) 1.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance 852.9  peak  11.4 N
+[14:15:29]    marker  97 block 48 layer 16 slot 2: risk 1238.4  P(collapse) 1.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance 1038.4  peak   5.4 N
+[14:15:29]    marker  99 block 49 layer 16 slot 1: risk 1475.4  P(collapse) 1.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance 1275.4  peak   6.0 N
+[14:15:29] chosen: marker 67 (block 33, layer 11, slot 0)
+[14:18:08] probe 10 mm: observed force 0.99 N, forecast 0.77 +- 0.27 N; best particle residual 20.2, median 31.3
+[14:18:08]   belief updated: effective sample size 16.0 of 16
+[14:18:48]   stuck after the update: snap level 1: P(not out) 1.00
+[14:19:08]   stuck after the update: snap level 2: P(not out) 1.00
+[14:19:08]   after the update: marker  67 block 33 layer 11 slot 0: risk   61.3  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  21.3  peak   8.9 N
+[14:19:08]   decision: do not extract this block
+[14:19:57]   rescanning the tower after the probe (the probe moved it)
+[14:19:57] re-scan -> scan-data-772 (about 5-25 minutes)
+[14:20:20] scan failed:
+planning the tour...
+24 viewpoints, about 2.5 min
+
+0/24 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-772
+ main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 100, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: start -> view 1: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+[14:20:28] re-scan -> scan-data-772 (about 5-25 minutes), attempt 2
+[14:23:58] tower check: twist -11.2 deg, yaw 130.2 deg, worst tilt 2.6 deg, worst unpushed move 0.8 mm, blocks 44
+[14:23:58]   scan: blocks gone []; problems []
+[14:24:12]   reach recomputed: 19 faces admit the full stroke
+[14:24:12] stop requested by the operator: stopping after the rescan
+[14:24:12] finished: 9 blocks extracted, outcome 'stopped by the operator'

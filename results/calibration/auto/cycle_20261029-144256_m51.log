@@ -1,0 +1,20 @@
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python franka/21_calibrate.py --ip 172.16.0.2 --state /home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_122.json --experiments 51:10.0:4.0
+ ^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 72, in __init__
+    super().__init__(args)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 221, in __init__
+    self.cam = LiveCamera()
+               ^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 72, in __init__
+    self.cam = D405(depth=True, fps=15)  # half the USB load of 30 fps; the views are static
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 34, in __init__
+    profile = self._start()
+              ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 58, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000
+
+
+--- stderr ---
+no complete run was produced (see the output above)

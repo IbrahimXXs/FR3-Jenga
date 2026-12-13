@@ -1,0 +1,63 @@
+robot control: real-time (SCHED_FIFO)
+WARNING: the robot's force estimate O_F_ext_hat_K is exactly zero (a controller fault, seen after a reflex on 2026-11-16): the force is computed from the joint torque estimate instead
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+far face seen before the push (24 cm, 35 deg down)
+marker 200 [-0.4, -0.4, -0.3] mm from the saved placement: the tool is in its socket
+side grasp: hand coming in along [-0.95, 0.32, 0.0], fingers closing along [-0.32, -0.95, 0.0]
+gripper temperature 49 C
+handle gripped from the side at 29.3 mm, 40 N (TCP 225.8 mm high)
+[20261117-130915] marker 37: stroke 40 mm after a 100 mm approach line, hand roll 270 deg (side grasp)
+  force guard [push]: 2.3 N in the first 50 ms, 2.3 N in 300 ms, peak 2.4 N at 0.43 s (sample 428), limit 17.0 N, wrench from robot
+  done: peak force deviation 2.4 N, tracking 0.0008 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261117-130915-m37
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261117-130915-m37; holding the tool and waiting for the decision
+decision: PUSH, PULL AND STACK
+[20261117-131126] marker 37: stroke 101 mm after a 100 mm approach line, hand roll 270 deg (side grasp)
+  force guard [push]: 2.2 N in the first 50 ms, 2.2 N in 300 ms, peak 2.5 N at 16.61 s (sample 16597), limit 17.0 N, wrench from robot
+  done: peak force deviation 2.5 N, tracking 0.0009 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261117-131126-m37
+pushed 40 % out
+  force guard [insert]: 2.2 N in the first 50 ms, 2.4 N in 300 ms, peak 7.2 N at 7.18 s (sample 7137), limit 6.0 N, wrench from robot
+side insertion 1: seated (TCP [189.4, 353.2, 225.8] mm, handle centre [189.2, 353.0, 225.8])
+the tool is back in its socket (side grasp)
+tool returned: the tool is back in its socket, the hand is empty
+neighbour check (before/after): 24682 pixels came nearer; no neighbour out of place
+  top look: layer 22 slot 0: surface at 706 mm (taken; a block's top is at 715 mm)
+  top look: layer 22 slot 1: surface at 706 mm (taken; a block's top is at 715 mm)
+  top look: layer 22 slot 2: surface at 676 mm (free; a block's top is at 715 mm)
+place height: 699 mm from the scan (depth gave 691 mm)
+place: layer 22 slot 2, centre [320.0, -45.0, 699.0] mm
+set-down: 8 mm from the neighbour, then 4 mm past the touch: the twin's best
+grasp: hand tilted 40 deg outward, pads 20 mm from the far end
+far end marker 36: the block is 66 mm out (expected 65), -1 mm sideways, end face centre at 201 mm (scan 202)
+gripper temperature 56 C
+gripper at 56 C: waiting with the fingers open until it is 45 C
+gripper at 56 C: waiting with the fingers open until it is 45 C
+gripper at 56 C: waiting with the fingers open until it is 45 C
+gripper at 57 C: waiting with the fingers open until it is 45 C
+gripper at 57 C: waiting with the fingers open until it is 45 C
+gripper at 57 C: waiting with the fingers open until it is 45 C
+gripper at 57 C: waiting with the fingers open until it is 45 C
+gripper at 57 C: waiting with the fingers open until it is 45 C
+gripper at 57 C: waiting with the fingers open until it is 45 C
+gripper at 57 C: waiting with the fingers open until it is 45 C
+gripper at 57 C: waiting with the fingers open until it is 45 C
+gripper at 57 C: waiting with the fingers open until it is 45 C
+gripper at 57 C: waiting with the fingers open until it is 45 C
+gripper at 58 C: waiting with the fingers open until it is 45 C
+gripper at 58 C: waiting with the fingers open until it is 45 C
+gripper at 57 C: waiting with the fingers open until it is 45 C
+gripper at 58 C: waiting with the fingers open until it is 45 C
+gripper at 58 C: waiting with the fingers open until it is 45 C
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 2284, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 2270, in main
+    ok = ts.pull_tipped(a.marker) if a.tipped else ts.pull_and_stack(a.marker)
+                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 917, in pull_and_stack
+    res = self.arm.grasp(BLOCK_W, speed=0.04, force=GRASP_FORCE, eps_inner=0.008, eps_outer=0.008)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 358, in grasp
+    self.gripper_cool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 350, in gripper_cool
+    raise RuntimeError("the gripper stopped answering while it cooled")
+RuntimeError: the gripper stopped answering while it cooled

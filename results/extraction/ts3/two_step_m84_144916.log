@@ -1,0 +1,11 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+marker 200 [0.3, -2.3, 0.0] mm from the saved placement: the tool is in its socket
+side grasp: hand coming in along [-1.0, 0.02, 0.0], fingers closing along [-0.02, -1.0, 0.0]
+handle gripped from the side at 31.1 mm, 60 N (TCP 225.8 mm high)
+[20261114-145202] marker 84: stroke 40 mm after a 200 mm approach line, hand roll 240 deg (side grasp)
+  done: peak force deviation 3.3 N, tracking 0.0008 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261114-145202-m84
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261114-145202-m84; holding the tool and waiting for the decision
+decision: do not extract
+side insertion 1: seated (TCP [189.4, 353.2, 225.7] mm, handle centre [189.2, 353.0, 225.8])
+the tool is back in its socket (side grasp)
+tool returned: the tool is back in its socket, the hand is empty

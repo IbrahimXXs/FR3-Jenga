@@ -104,3 +104,20 @@ Hand-eye accuracy of about 5 mm today; 20 mm markers at 25-35 cm; the free-drive
 seen on the D405 (route the cable); the current push controller cannot fully extract the lower layers in the
 simulation; layer 0 is not reachable with the current drop fixture (study result), so plan on at most 51 of 54
 blocks unless the tool changes; the scene model has no Franka Hand yet.
+
+## 8. Push-model calibration: decisions and plan (2026-10-18)
+
+Decisions: the pusher is the hand's **closed fingertips** (patch about 56 mm wide x 21 mm tall; the end face of a block is
+50 x 30 mm, so expect the patch to touch neighbouring blocks' edges; the twin's pusher must use the same geometry);
+**small pushes only, 15-25 mm**, on middle-upper layers, push back and re-scan after each; block masses are to be weighed
+later (until then friction is identified only as the product friction x mass).
+
+Nominal twin prediction to compare against (friction 0.4, 0.12 kg, 5 mm/s, `block_14_1`, 30 mm): peak force 3.9 N, block
+moves 22.9 mm, the blocks above are dragged by 20.8 mm. The force estimate resolves about 0.5 N, so layers >= 12 give
+measurable force; the top layers (a push force of about 0.5 N) do not.
+
+Next steps: (1) a pusher model in the twin with the fingertip patch and the hand/camera, compliance matching the
+Cartesian-impedance push of `franka/08_push_probe.py`; (2) push-pose feasibility for the hand on the reconstructed tower
+(faces looking at the robot only; stroke limited to about 40 mm before the hand body meets the face); (3) a push runner that
+logs force estimate, commanded-minus-measured lead and joint states per millimetre; (4) fit friction, contact
+stiffness and (once weighed) mass to the force-displacement curves with a posterior, validate on held-out blocks.

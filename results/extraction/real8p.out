@@ -1,0 +1,23 @@
+[14:44:28] start: REAL ROBOT, state state_148.json, 50 blocks, session real8, reachable markers 27
+[14:47:12] outside the calibrated domain: block 38 (layer 12) turned 41 deg / 86 mm along its axis; 5 candidates touching them get the collapse cost (blocks [33, 34, 39, 40, 41])
+[14:47:12] round 5: 27 candidates imagined in 163 s; best five:
+[14:47:12]    marker  95 block 47 layer 15 slot 2: risk   29.8  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  29.8  peak   3.2 N
+[14:47:12]    marker  55 block 27 layer  9 slot 0: risk   30.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  30.2  peak  10.5 N
+[14:47:12]    marker  33 block 16 layer  5 slot 1: risk   40.6  P(collapse) 0.00  P(force>14 N) 0.25  P(not out) 0.25  disturbance  23.1  peak  13.8 N
+[14:47:12]    marker  85 block 42 layer 14 slot 2: risk   47.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  47.2  peak   3.9 N
+[14:47:12]    marker  73 block 36 layer 12 slot 2: risk   65.5  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  25.5  peak   4.9 N
+[14:47:12] chosen: marker 95 (block 47, layer 15, slot 2)
+[14:49:15] probe failed:
+then_extract
+    run = self.experiment(marker, probe_mm, speed)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 345, in experiment
+    self.capture(out / "before.npz")
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 312, in capture
+    c, dp = self.cam.read_rgbd()
+            ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+[14:51:00]   retreat: backing out 100 mm along a straight line from the real pose

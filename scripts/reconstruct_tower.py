@@ -54,6 +54,9 @@ def load(directory: Path, world: SurveyWorld, detector):
     K, dist = np.array(data["intrinsics"]["K"]), np.array(data["intrinsics"]["dist"])
     T_fc = np.array(hand_eye["T_flange_cam"])
     table_z = float(np.array(hand_eye["T_base_board"])[2, 3])
+    # the tower may stand on a plate (configs/survey-real.json scene.tower_base, m): its bottom layer stands on the plate, not the table
+    tower_base = float(json.loads((ROOT / "configs" / "survey-real.json").read_text())["scene"].get("tower_base", 0.0))
+    table_z += tower_base
     cal = Calibration(K=K, dist=dist, T_flange_cam=T_fc, table_z=table_z)
     views, images = [], {}
     for v in data["views"]:
@@ -154,8 +157,12 @@ def main() -> None:
 
     # repeatability: reconstruct from two disjoint halves of the views and compare
     half = {}
-    for name, sel in (("even", views[0::2]), ("odd", views[1::2])):
-        half[name] = reconstruct([replace(v, index=i) for i, v in enumerate(sel)], cal, self_calibrate=not args.no_self_calibration, layer_height=layer_height, fixed_globals=fixed)
+    try:  # a check only: a half of a short scan can be too thin to reconstruct (2026-11-13), which must not lose the full reconstruction
+        for name, sel in (("even", views[0::2]), ("odd", views[1::2])):
+            half[name] = reconstruct([replace(v, index=i) for i, v in enumerate(sel)], cal, self_calibrate=not args.no_self_calibration, layer_height=layer_height, fixed_globals=fixed)
+    except Exception as e:
+        print(f"split-half check skipped: {type(e).__name__}: {e}")
+        half = {k: replace(rec, blocks={}) for k in ("even", "odd")}
     common = sorted(set(half["even"].blocks) & set(half["odd"].blocks))
     diffs = [1000 * math.hypot(half["even"].blocks[n].x - half["odd"].blocks[n].x, half["even"].blocks[n].y - half["odd"].blocks[n].y) for n in common]
     yaw_diffs = []
@@ -187,6 +194,7 @@ def main() -> None:
         dataset=[str(d) for d in dirs], globals=dict(hand_eye_matrix=(rec.metrics.get("hand_eye_correction") or {}).get("matrix"),
                                                    sticker_size_m=rec.cal.marker_size, block_length_m=rec.cal.block[0], layer_height_m=rec.layer_height),
         tower=dict(yaw_deg=math.degrees(rec.tower_yaw), center_base_xy_m=rec.tower_center, table_z_m=rec.z0,
+                   riser_m=float(json.loads((ROOT / "configs" / "survey-real.json").read_text())["scene"].get("tower_base", 0.0)),
                                            layer_height_m=rec.layer_height),
         missing_blocks=rec.missing, metrics=rec.metrics,
         blocks={str(n): dict(sticker_ids=[2 * n, 2 * n + 1], scene_block=block_names.get(n), layer=b.layer, slot=b.slot,

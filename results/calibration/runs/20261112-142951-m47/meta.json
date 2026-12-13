@@ -1,0 +1,35 @@
+{
+ "tip_px": [
+  666.0,
+  500.0
+ ],
+ "tip_cam_mm": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "marker": 47,
+ "block": "block_07_2",
+ "layer": 7,
+ "slot": 1,
+ "push_mm": 0.0,
+ "speed_mm_s": 4.0,
+ "extract": true,
+ "stroke_mm": 222.0,
+ "face_now": [
+  0.49793523827900327,
+  -0.025531444605177506,
+  0.23618108981552566
+ ],
+ "d": [
+  0.7240374886195494,
+  0.6897606215735252,
+  -0.0
+ ],
+ "hand_roll_deg": 0,
+ "status": "aborted: push: ControlException: Motion finished commanded, but the robot is still moving! [\"cartesian_reflex\", \"joint_motion_generator_velocity_discontinuity\", \"joint_motion_generator_acceleration_discontinuity\"]\ncontrol_command_success_rate: 1",
+ "max_tracking_error_rad": null,
+ "max_force_deviation_N": null,
+ "state_file": "/home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_168.json",
+ "time": "20261112-142951"
+}

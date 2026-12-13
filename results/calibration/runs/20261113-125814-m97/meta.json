@@ -1,0 +1,32 @@
+{
+ "tip_px": null,
+ "tip_cam_mm": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "marker": 97,
+ "block": "block_16_0",
+ "layer": 16,
+ "slot": 0,
+ "push_mm": 10.0,
+ "speed_mm_s": 4.0,
+ "extract": false,
+ "stroke_mm": 40.0,
+ "face_now": [
+  0.2805824836605364,
+  0.005933377677354253,
+  0.5122508938682374
+ ],
+ "d": [
+  0.7327197816508227,
+  -0.6805304707194019,
+  -0.0
+ ],
+ "hand_roll_deg": 180,
+ "status": "ok",
+ "max_tracking_error_rad": 0.0007898099900707223,
+ "max_force_deviation_N": 4.074063263100334,
+ "state_file": "/home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_177.json",
+ "time": "20261113-125814"
+}

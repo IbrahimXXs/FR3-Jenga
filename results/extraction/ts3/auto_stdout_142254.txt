@@ -1,0 +1,6 @@
+[14:22:55] AUTO: unattended two-step extraction, session ts3 (at most 5 automatic restarts)
+[14:22:55] AUTO: machine load 22.5 (limit 10; other users' jobs): waiting before the robot starts (0 min so far)
+[14:24:25] AUTO: the loop ended: the loop crashed (exit 1) (NameError: name 'wait_for_quiet' is not defined)
+[14:25:10] AUTO: hand empty, marker 200 is [0.2, -2.0, -0.2] mm from the saved placement: TOOL IN SOCKET: restarting the loop with a fresh scan (automatic restart 1 of 5)
+[14:25:10] AUTO: machine load 12.3 (limit 10; other users' jobs): waiting before the robot starts (0 min so far)
+Terminated

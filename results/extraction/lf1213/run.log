@@ -1,0 +1,184 @@
+[13:52:25] AUTO: unattended two-step extraction, session lf1213 (at most 5 automatic restarts)
+[13:52:29] AUTO: the hand state cannot be read or it may hold something (e.Idle", "homed": true, "gripper_width": 0.14384077489376068, "is_grasped": false, "max_width": 0.07980038970708847, "hand": "unknown", "error": "gripper width 144 mm: the hand needs homing (--home)"}): stopping for the operator
+[13:55:15] AUTO: unattended two-step extraction, session lf1213 (at most 5 automatic restarts)
+[13:55:15] AUTO: the robot's hand force estimate is exactly zero (or unreadable): in Franka Desk switch End Effector power off and on, then Franka Hand -> Reinitialize ('End Effector' must not read 'Not connected'); checking again every 30 s for 2 min
+[13:57:16] AUTO: the robot's hand force estimate is still zero after 2 min: going on with the force computed from the joint torques (it matched the robot's own to the 0.01 N); the robot's own cartesian force reflex is off until the estimate comes back
+[13:57:16] new tower: this build's lists ['no_go.json', 'operator_go.json'] archived in archive_20261213-135716; the per-block model carries over (base model)
+[13:57:16] belief: this session starts from the base model (results/calibration/base_model/belief.json); its probes update only this session's copy
+[13:57:16] start: TWO-STEP on the REAL ROBOT, session lf1213
+[14:01:33] tower: 54 blocks seen, top layer 17
+[14:01:33] new tower: every block is in its calibration place: each numbered block keeps its own calibrated values
+[14:01:33] layer-first: while allowed layers hold 3 blocks, one of them is drawn at random each round (seed from the clock)
+[14:01:33] block 9 (markers 18/19, layer 3) is out of place: 2 mm out, turned 6 deg: taking it out first, no choosing
+[14:02:35] round 1: 1 of 90 candidate blocks are within the robot's reach for both steps (62 s)
+[14:03:26] AUTO: unattended two-step extraction, session lf1213 (at most 5 automatic restarts)
+[14:03:26] AUTO: force estimate: alive
+[14:03:26] new tower: this build's lists [] archived in archive_20261213-140326; the per-block model carries over (base model)
+[14:03:26] belief: going on with this session's copy of the base model
+[14:03:26] start: TWO-STEP on the REAL ROBOT, session lf1213
+[14:07:13] tower: 54 blocks seen, top layer 17
+[14:07:13] new tower: every block is in its calibration place: each numbered block keeps its own calibrated values
+[14:07:13] layer-first: while allowed layers hold 3 blocks, one of them is drawn at random each round (seed from the clock)
+[14:07:42]   layer-first: layer 15 drawn at random from 15 full layers [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]: 3 of 6 faces reachable, 2 pass the go rule (29 s)
+[14:07:42] round 1: imagined in 0 s; best five:
+[14:07:42]    marker  91 layer 15: risk    3.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 3.8  push 1.8 N  pull 1.2 N
+[14:07:42]    marker  95 layer 15: risk    5.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 5.1  push 1.6 N  pull 0.8 N
+[14:07:42]    marker  93 layer 15: risk 2133.1  P(collapse) 1.00  P(not placed) 1.00  P(slip) 0.00  P(tip) 0.00  tower moves 1993.1  push 5.1 N  pull 1.3 N
+[14:07:42] chosen: marker 91 (layer 15, slot 2)
+[14:07:50]   placing (twin, 8 s): layer 18 slot 1: set down 0 mm from the neighbour, slid onto it and 0 mm on; rests level 100 % (worst aim), neighbour moved 0.0 mm (1 set-downs tried)
+[14:07:50]   hand 44 C: ok
+[14:10:32] probe 10 mm: 0.36 N; best particle residual 0.2; belief effective size 13.3
+[14:10:43]   after the update: risk 3.8, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 3.8 (limit 25) -> GO
+[14:15:11]   the robot stopped after the block was let go on top: pushing it in, aligning it and onto its neighbour, then home
+[14:15:55]   the sequence ended without stacking (see the log)
+[14:19:20]   scan: blocks missing []; marker 91's block is in layer 18; problems []
+[14:19:20] STACKED: marker 91 is now on top (layer 18); 1 so far
+[14:24:23]   layer-first: layer 12 drawn at random from 14 full layers [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16]: 2 of 6 faces reachable, 2 pass the go rule (303 s)
+[14:24:23] round 2: imagined in 0 s; best five:
+[14:24:23]    marker  73 layer 12: risk    6.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 6.0  push 3.0 N  pull 1.3 N
+[14:24:23]    marker  75 layer 12: risk   22.6  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 22.6  push 10.2 N  pull 1.2 N
+[14:24:23] chosen: marker 73 (layer 12, slot 0), the tool gripped from its side
+[14:25:50]   placing (twin, 86 s): layer 18 slot 2: set down 15 mm from the neighbour, slid onto it and 4 mm on; rests level 100 % (worst aim), neighbour moved 3.5 mm (26 set-downs tried)
+[14:25:50]   hand 45 C: ok
+[14:28:18] probe 10 mm: 0.46 N; best particle residual 0.2; belief effective size 11.9
+[14:28:42]   after the update: risk 4.4, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 4.4 (limit 25) -> GO
+[14:28:52]   the robot stopped with the tool in the hand (Motion finished commanded, but the robot is still moving! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]): backing out and putting the tool back
+[14:30:01]   a setup failure before the push: rescan, then marker 73 once more
+[14:30:01]   the sequence ended without stacking (see the log)
+[14:35:08]   scan: blocks missing []; marker 73's block is in layer 12; problems []
+[14:37:53]   layer-first: layer 3 drawn at random from 14 full layers [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16]: 3 of 6 faces reachable, 2 pass the go rule (165 s)
+[14:37:53] round 2: imagined in 0 s; best five:
+[14:37:53]    marker  19 layer  3: risk   15.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 15.2  push 8.5 N  pull 1.2 N
+[14:37:53]    marker  23 layer  3: risk   37.0  P(collapse) 0.18  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 18.5  push 2.2 N  pull 0.7 N
+[14:37:53]    marker  21 layer  3: risk 3177.3  P(collapse) 1.00  P(not placed) 1.00  P(slip) 0.00  P(tip) 0.00  tower moves 3007.3  push 28.1 N  pull 1.6 N
+[14:37:53] chosen: marker 19 (layer 3, slot 2), the tool gripped from its side
+[14:39:20]   placing (twin, 87 s): layer 18 slot 2: set down 15 mm from the neighbour, slid onto it and 4 mm on; rests level 100 % (worst aim), neighbour moved 3.5 mm (26 set-downs tried)
+[14:39:20]   hand 46 C: ok
+[14:42:55] probe 10 mm: 1.96 N; best particle residual 0.0; belief effective size 10.8
+[14:44:19]   after the update: risk 15.8, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 15.8 (limit 25) -> GO
+[14:47:38]   the robot stopped after the push, before the grasp (RuntimeError: the protruding block is not where it should be: not grasping): grasp, pull and stack again (attempt 1)
+[14:51:59]   rescan: the pushed block is level: grasp it as the scan shows it
+[14:54:37]   the stacked block is in the scan's tower model (state_235.json)
+[14:58:23]   scan: blocks missing []; marker 19's block is in layer 18; problems []
+[14:58:23] STACKED: marker 19 is now on top (layer 18); 2 so far
+[14:58:31] AUTO: unattended two-step extraction, session lf1213 (at most 5 automatic restarts)
+[14:58:32] AUTO: force estimate: alive
+[14:58:32] belief: going on with this session's copy of the base model
+[14:58:32] start: TWO-STEP on the REAL ROBOT, session lf1213
+[14:58:32] tower: 54 blocks seen, top layer 18
+[14:58:32] session so far: 2 block(s) stacked; this run stops at 21 in all
+[14:58:32] layer-first: while allowed layers hold 3 blocks, one of them is drawn at random each round (seed from the clock)
+[15:00:59]   layer-first: layer 10 drawn at random from 13 full layers [2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16]: 5 of 6 faces reachable, 2 pass the go rule (147 s)
+[15:00:59] round 1: imagined in 0 s; best five:
+[15:00:59]    marker  62 layer 10: risk    9.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 9.0  push 1.6 N  pull 1.0 N
+[15:00:59]    marker  63 layer 10: risk    9.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 9.3  push 1.6 N  pull 1.0 N
+[15:00:59]    marker  64 layer 10: risk   40.9  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 40.9  push 8.8 N  pull 1.2 N
+[15:00:59]    marker  65 layer 10: risk   43.9  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 43.9  push 8.4 N  pull 1.3 N
+[15:00:59]    marker  61 layer 10: risk  181.4  P(collapse) 1.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 81.4  push 11.2 N  pull 1.4 N
+[15:00:59] chosen: marker 62 (layer 10, slot 1), the tool gripped from its side
+[15:01:49]   placing (twin, 51 s): layer 18 slot 0: set down 15 mm from the neighbour, slid onto it and 4 mm on; rests level 100 % (worst aim), neighbour moved 4.4 mm (13 set-downs tried)
+[15:01:50]   hand 47 C: ok
+[15:01:50] machine load 11.0 (limit 10; other users' jobs): the robot waits so its control is not starved (timing reflexes); 0 min so far
+[15:05:20] probe 10 mm: 0.41 N; best particle residual 0.0; belief effective size 10.8
+[15:05:57]   after the update: risk 9.3, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 9.3 (limit 25) -> GO
+[15:10:50]   the stacked block is in the scan's tower model (state_237.json)
+[15:15:22]   scan: blocks missing []; marker 62's block is in layer 18; problems []
+[15:15:22] STACKED: marker 62 is now on top (layer 18); 1 so far
+[15:17:30]   layer-first: layer 13 drawn at random from 12 full layers [2, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 16]: 6 of 6 faces reachable, 2 pass the go rule (128 s)
+[15:17:30] round 2: imagined in 0 s; best five:
+[15:17:30]    marker  82 layer 13: risk    4.7  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 4.7  push 3.2 N  pull 1.3 N
+[15:17:30]    marker  83 layer 13: risk    4.9  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 4.9  push 2.8 N  pull 1.3 N
+[15:17:30]    marker  81 layer 13: risk   38.6  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 38.6  push 9.0 N  pull 1.3 N
+[15:17:30]    marker  79 layer 13: risk   53.4  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 53.4  push 7.2 N  pull 1.2 N
+[15:17:30]    marker  78 layer 13: risk   98.9  P(collapse) 0.44  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 54.7  push 8.4 N  pull 1.3 N
+[15:17:30] chosen: marker 82 (layer 13, slot 2), the tool gripped from its side
+[15:17:31]   placing (twin, 1 s): layer 19 slot 1: set down 0 mm from the neighbour, slid onto it and 0 mm on; rests level 100 % (worst aim), neighbour moved 0.0 mm (1 set-downs tried)
+[15:17:31]   hand 48 C: ok
+[15:17:31] machine load 11.0 (limit 10; other users' jobs): the robot waits so its control is not starved (timing reflexes); 0 min so far
+[15:20:32] probe 10 mm: 0.50 N; best particle residual 0.3; belief effective size 16.0
+[15:20:55]   after the update: risk 4.8, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 4.8 (limit 25) -> GO
+[15:23:45]   the robot stopped after the push, before the grasp (RuntimeError: down around the block: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["cartesian_reflex"]): grasp, pull and stack again (attempt 1)
+[15:26:26]   the stacked block is in the scan's tower model (state_239.json)
+[15:30:27]   scan: blocks missing []; marker 82's block is in layer 19; problems []
+[15:30:27] STACKED: marker 82 is now on top (layer 19); 2 so far
+[15:30:27] block 42 (markers 84/85, layer 14) is out of place: 13 mm out, turned 13 deg: taking it out first, no choosing
+[15:32:22]   the drag of block 42 failed: RuntimeError: no drag of block 42 (markers 84/85) with a carry to the top: not touching it
+[15:32:39]   no drag plans for block 42: taking it out with the two-step instead (marker 84)
+[15:35:05] AUTO: unattended two-step extraction, session lf1213 (at most 5 automatic restarts)
+[15:35:06] AUTO: force estimate: alive
+[15:35:06] belief: going on with this session's copy of the base model
+[15:35:06] start: TWO-STEP on the REAL ROBOT, session lf1213
+[15:35:06] tower: 54 blocks seen, top layer 19
+[15:35:06] session so far: 4 block(s) stacked; this run stops at 21 in all
+[15:35:06] layer-first: while allowed layers hold 3 blocks, one of them is drawn at random each round (seed from the clock)
+[15:35:06] block 42 (markers 84/85, layer 14) is out of place: 13 mm out, turned 13 deg: taking it out first, no choosing
+[15:37:08]   the drag of block 42 failed: RuntimeError: no drag of block 42 (markers 84/85) with a carry to the top: not touching it
+[15:37:26]   no drag plans for block 42: taking it out with the two-step instead (marker 84)
+[15:41:12]   marker 84 (out of place) is not within reach for the two-step either: stopping for the operator
+[15:41:12] finished: 0 blocks pulled and stacked, outcome 'dragged neighbour: the out-of-place block cannot be taken out'
+[15:41:13] AUTO: the loop ended: dragged neighbour: the out-of-place block cannot be taken out ([15:41:12]   marker 84 (out of place) is not within reach for the two-step either: stopping for the operator)
+[15:41:13] AUTO: 'dragged neighbour: the out-of-place block cannot be taken out' is about the tower or the plan, not a robot hiccup: not restarting
+[15:45:40] AUTO: unattended two-step extraction, session lf1213 (at most 5 automatic restarts)
+[15:45:41] AUTO: force estimate: alive
+[15:45:41] belief: going on with this session's copy of the base model
+[15:45:41] start: TWO-STEP on the REAL ROBOT, session lf1213
+[15:45:41] tower: 54 blocks seen, top layer 19
+[15:45:41] session so far: 4 block(s) stacked; this run stops at 21 in all
+[15:45:41] layer-first: while allowed layers hold 3 blocks, one of them is drawn at random each round (seed from the clock)
+[15:45:41] block 42 (markers 84/85, layer 14) is out of place: 13 mm out, turned 13 deg: taking it out first, no choosing
+[15:47:41]   the drag of block 42 failed: RuntimeError: no drag of block 42 (markers 84/85) with a carry to the top: not touching it
+[15:47:59]   no drag plans for block 42: taking it out with the two-step instead (marker 84)
+[15:48:37] round 1: 1 of 82 candidate blocks are within the robot's reach for both steps (37 s)
+[15:48:57] round 1: imagined in 21 s; best five:
+[15:48:57]    marker  85 layer 14: risk  106.6  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 6.6  push 0.8 N  pull 0.7 N  touches a misplaced block
+[15:48:57] chosen: marker 85 (layer 14, slot 2), the tool gripped from its side
+[15:50:01]   placing (twin, 63 s): layer 19 slot 0: set down 8 mm from the neighbour, slid onto it and 4 mm on; rests level 100 % (worst aim), neighbour moved 5.6 mm (26 set-downs tried)
+[15:50:01]   hand 47 C: ok
+[15:51:53] probe 10 mm: 0.22 N; best particle residual 0.0; belief effective size 16.0
+[15:52:14]   after the update: risk 6.5, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 6.5 (limit 25) -> GO
+[15:53:57]   after the push: neighbour(s) out of place [(-1, [], 0.0)]: rescanning
+[15:58:30]   rescan: moved a lot []; pulling marker 85 as it is: P(collapse) 0.00 -> pull (no neighbour out a lot; 3 s)
+[16:01:19]   the stacked block is in the scan's tower model (state_242.json)
+[16:06:00]   scan: blocks missing []; marker 85's block is in layer 19; problems []
+[16:06:00] STACKED: marker 85 is now on top (layer 19); 5 of 21 so far in this session
+[16:09:08]   layer-first: layer 4 drawn: no reachable block passes the go rule (188 s): another full layer
+[16:10:54]   layer-first: layer 9 drawn at random from 10 full layers [2, 4, 5, 6, 7, 8, 9, 11, 12, 16]: marker 55 is the first reachable face that passes the go rule (105 s; 2 reachable faces seen)
+[16:10:54] round 2: imagined in 0 s; best five:
+[16:10:54]    marker  55 layer  9: risk    5.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 5.8  push 4.0 N  pull 0.9 N
+[16:10:54] chosen: marker 55 (layer 9, slot 0)
+[16:10:54]   placing (twin, 0 s): layer 19 slot 2: set down 8 mm from the neighbour, slid onto it and 4 mm on; rests level 100 % (worst aim), neighbour moved 6.2 mm (13 set-downs tried)
+[16:10:54]   hand 47 C: ok
+[16:14:11] probe 10 mm: 0.42 N; best particle residual 0.3; belief effective size 16.0
+[16:14:53]   after the update: risk 7.0, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 7.0 (limit 25) -> GO
+[16:21:31]   the stacked block is in the scan's tower model (state_244.json)
+[16:25:29]   scan: blocks missing []; marker 55's block is in layer 19; problems []
+[16:25:29] STACKED: marker 55 is now on top (layer 19); 6 of 21 so far in this session
+[16:26:57]   layer-first: layer 6 drawn at random from 9 full layers [2, 4, 5, 6, 7, 8, 11, 12, 16]: marker 37 is the first reachable face that passes the go rule (88 s; 1 reachable faces seen)
+[16:26:57] round 3: imagined in 0 s; best five:
+[16:26:57]    marker  37 layer  6: risk   13.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 13.1  push 10.8 N  pull 1.4 N
+[16:26:57] chosen: marker 37 (layer 6, slot 2)
+[16:26:57]   placing (twin, 0 s): layer 20 slot 1: set down 0 mm from the neighbour, slid onto it and 0 mm on; rests level 100 % (worst aim), neighbour moved 0.0 mm (1 set-downs tried)
+[16:26:57]   hand 51 C (a block starts at 50 C or less; it cools only unpowered): OPERATOR: in Franka Desk switch End Effector power OFF for ~10 min, then ON and Franka Hand -> Reinitialize. Waiting.
+[16:27:27]   hand back at 49 C after 1 min: going on
+[16:30:13] probe 10 mm: 0.58 N; best particle residual 46.2; belief effective size 16.0
+[16:31:16]   after the update: risk 9.3, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 9.3 (limit 25) -> no go
+[16:36:11]   scan: blocks missing []; marker 37's block is in layer 6; problems []
+[16:36:59] AUTO: unattended two-step extraction, session lf1213 (at most 5 automatic restarts)
+[16:36:59] AUTO: force estimate: alive
+[16:36:59] belief: going on with this session's copy of the base model
+[16:36:59] start: TWO-STEP on the REAL ROBOT, session lf1213
+[16:36:59] tower: 54 blocks seen, top layer 19
+[16:36:59] session so far: 6 block(s) stacked; this run stops at 21 in all
+[16:36:59] layer-first: while allowed layers hold 3 blocks, one of them is drawn at random each round (seed from the clock)
+[16:40:07]   layer-first: layer 8 drawn at random from 9 full layers [2, 4, 5, 6, 7, 8, 11, 12, 16]: marker 50 is the first reachable face that passes the go rule (188 s; 3 reachable faces seen)
+[16:40:07] round 1: imagined in 0 s; best five:
+[16:40:07]    marker  50 layer  8: risk    7.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 7.2  push 1.3 N  pull 0.9 N
+[16:40:07] chosen: marker 50 (layer 8, slot 1), the tool gripped from its side
+[16:40:07]   placing (twin, 0 s): layer 20 slot 1: set down 0 mm from the neighbour, slid onto it and 0 mm on; rests level 100 % (worst aim), neighbour moved 0.0 mm (1 set-downs tried)
+[16:40:07]   hand 49 C: ok
+[16:42:50] probe 10 mm: 1.14 N; best particle residual 0.9; belief effective size 16.0
+[16:43:44]   after the update: risk 7.4, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 7.4 (limit 25) -> GO
+[16:48:28]   the stacked block is in the scan's tower model (state_247.json)
+[16:52:24]   scan: blocks missing []; marker 50's block is in layer 20; problems ['an unpushed block moved 73 mm']
+[16:52:24] STACKED: marker 50 is now on top (layer 20); 7 of 21 so far in this session
+[17:08:18] block 29 (markers 58/59) came out lying on marker 50; restacked by franka/23_two_step.py --restack 29 to layer 20 slot 0 (confirmed); marker 50's placement finished, layer 20 slot 1 (confirmed). Session total: 8 of 21. Resume: rename stop_request, then scripts/run_layer_first_21.sh lf1213 (no --new-tower)

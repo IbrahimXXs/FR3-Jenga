@@ -1,0 +1,22 @@
+13 views, markers per view: [23, 22, 9, 8, 6, 9, 12, 22, 26, 26, 26, 22, 39]
+94 markers fitted, 54 blocks, 0 moved during the scan
+94 markers fitted, 54 blocks, 0 moved during the scan
+94 markers fitted, 54 blocks, 0 moved during the scan
+reconstructed 54/54 blocks in 13.3 s; missing blocks []
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/scripts/reconstruct_tower.py", line 285, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/scripts/reconstruct_tower.py", line 161, in main
+    half[name] = reconstruct([replace(v, index=i) for i, v in enumerate(sel)], cal, self_calibrate=not args.no_self_calibration, layer_height=layer_height, fixed_globals=fixed)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/reconstruct.py", line 554, in reconstruct
+    rec, bundles, info = _estimate(views, cal, sigma, min_views, log, layer_height)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/reconstruct.py", line 413, in _estimate
+    info = infer_structure(blocks, cal, fixed_h)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/reconstruct.py", line 336, in infer_structure
+    slot = min(free, key=lambda s_: abs(transverse[k] - (s_ - 1) * W))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: min() arg is an empty sequence
+reconstruct exit 1

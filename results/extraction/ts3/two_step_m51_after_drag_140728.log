@@ -1,0 +1,19 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+  top look: layer 20 slot 0: surface at 645 mm (taken; a block's top is at 653 mm)
+  top look: layer 20 slot 1: surface at 646 mm (taken; a block's top is at 653 mm)
+  top look: layer 20 slot 2: surface at 617 mm (free; a block's top is at 653 mm)
+place height: 636 mm from the scan (depth gave 630 mm)
+place: layer 20 slot 2, centre [409.0, 16.0, 636.0] mm
+grasp: hand tilted 40 deg outward, pads 20 mm from the far end
+far end marker 50: the block is -2 mm out (expected 0), -0 mm sideways, end face centre at 265 mm (scan 266)
+the planned hand pose does not fit the block as seen: searching a new grasp of it
+  grasp search failed: {'grasp pose': 18, 'pull line': 164, 'descent line': 20} (0 candidate grasps)
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1429, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1415, in main
+    ok = ts.pull_and_stack(a.marker)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 740, in pull_and_stack
+    raise RuntimeError("no straight descent/pull to the block as seen")
+RuntimeError: no straight descent/pull to the block as seen

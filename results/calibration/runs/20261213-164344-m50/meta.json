@@ -1,0 +1,40 @@
+{
+ "tip_px": null,
+ "tip_cam_mm": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "marker": 50,
+ "block": "block_08_1",
+ "layer": 8,
+ "slot": 1,
+ "push_mm": 67.85180644280993,
+ "speed_mm_s": 6.0,
+ "extract": false,
+ "stroke_mm": 97.85180644280993,
+ "face_now": [
+  0.42754480451012156,
+  -0.06229299818407475,
+  0.26464450544801044
+ ],
+ "d": [
+  -0.7040558684764184,
+  0.7101445867314038,
+  0.0
+ ],
+ "hand_roll_deg": 330,
+ "status": "ok",
+ "force_dead": false,
+ "force_source": "robot",
+ "max_tracking_error_rad": 0.001112976838293367,
+ "max_force_deviation_N": 6.13769491656954,
+ "state_file": "results/calibration/states/state_246.json",
+ "time": "20261213-164344",
+ "tool_grip": "side",
+ "tool_tip_in_hand": [
+  0.22,
+  0.0,
+  0.1034
+ ]
+}

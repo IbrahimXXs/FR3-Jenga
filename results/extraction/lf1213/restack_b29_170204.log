@@ -1,0 +1,22 @@
+robot control: real-time (SCHED_FIFO)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+restack: block 29 lies on the stack; its place from the scan without it: layer 20 slot 0, centre [408.0, 31.0, 635.0] mm
+set-down: the layer below reaches -3 mm past the slot's outer side: set down 8 mm from the neighbour
+restack: grasp by its end, hand tilted 0 deg, pads 24 mm in
+gripper temperature 47 C
+grasped: width 49.6 mm
+  force guard [lower onto the tower]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 6.7 N at 7.47 s (sample 7385), limit 6.0 N, wrench from robot
+lowered: stopped on contact, -2 mm from the planned contact
+  force guard [slide the held block onto its neighbour]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 3.8 N at 0.95 s (sample 940), limit 5.0 N, wrench from robot
+held slide: 10 of 10 mm towards the neighbour
+  force guard [push the block in]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 1.5 N at 0.85 s (sample 848), limit 10.0 N, wrench from robot
+push the block in: 35 of 36 mm
+align: block ends at -73 / +86 mm along it (length seen 159 mm)
+align: the layer below is not clear beside the block: measured against the planned centre
+  force guard [align: push 7 mm in from the gripped end]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 1.9 N at 0.86 s (sample 855), limit 10.0 N, wrench from robot
+align: push 7 mm in from the gripped end: 6 of 7 mm
+confirm: block top at 645 mm (expected 650)
+confirm: 29 mm above the layer below (one layer is 31 mm)
+side check: the neighbour's top is not seen
+STACKED: layer 20 slot 0, confirmed
+RESTACK DONE

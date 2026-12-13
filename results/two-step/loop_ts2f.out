@@ -1,0 +1,23 @@
+[12:49:43] start: TWO-STEP on the REAL ROBOT, session ts2
+[12:49:43] re-scan -> scan-data-1007 (about 5-25 minutes)
+[12:52:55] tower check: twist +0.2 deg, yaw -43.6 deg, worst tilt 2.7 deg, worst unpushed move 0.0 mm, blocks 54
+[12:52:55] tower: 54 blocks seen, top layer 18
+[12:54:31] round 1: 42 of 45 candidate blocks are within the robot's reach for both steps (96 s)
+  imagination failed for marker 103: FatalError: treeIterInit: contact 0 is between two static bodies
+  imagination failed for marker 105: FatalError: treeIterInit: contact 0 is between two static bodies
+  imagination failed for marker 107: FatalError: treeIterInit: contact 0 is between two static bodies
+[12:57:18] round 1: imagined in 167 s; best five:
+[12:57:18]    marker  97 layer 16: risk    7.5  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 7.5  push 1.9 N  pull 0.9 N
+[12:57:18]    marker  79 layer 13: risk    8.5  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 8.5  push 1.9 N  pull 0.8 N
+[12:57:18]    marker  45 layer  7: risk    8.5  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 8.5  push 7.0 N  pull 0.9 N
+[12:57:18]    marker  19 layer  3: risk    9.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 9.3  push 3.2 N  pull 0.8 N
+[12:57:18]    marker  89 layer 14: risk   15.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 15.8  push 1.6 N  pull 0.7 N
+[12:57:18] chosen: marker 97 (layer 16, slot 0)
+[12:58:57] probe 10 mm: 1.60 N; best particle residual 2.1; belief effective size 14.6
+[12:59:05]   after the update: risk 740.2, P(collapse) 0.51, P(not placed) 0.00, tower moves 688.9 (limit 15) -> no go
+[12:59:36] re-scan -> scan-data-1008 (about 5-25 minutes)
+[13:02:52] tower check: twist +5.6 deg, yaw -42.8 deg, worst tilt 2.2 deg, worst unpushed move 6.1 mm, blocks 54
+[13:02:52]   scan: blocks missing []; marker 97's block is in layer 16; problems []
+[13:04:06] round 1: 41 of 44 candidate blocks are within the robot's reach for both steps (74 s)
+/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

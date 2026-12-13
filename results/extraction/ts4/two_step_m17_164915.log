@@ -1,0 +1,20 @@
+robot control: real-time (SCHED_FIFO)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+far face seen before the push (24 cm, 35 deg down)
+live grasp: cube [189.2, 353.0, 224.1] mm; stored plan differs by 0.067 rad
+handle turned 4.6 deg from the first pick-up (the hand follows it)
+rod tip pixel after the pick-up [655.5, 543.0] (information only; the stroke uses the nominal tip)
+[20261116-165032] marker 17: stroke 40 mm after a 100 mm approach line, hand roll 0 deg
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1856, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1810, in main
+    run = ts.experiment(a.marker, a.probe_mm, 4.0)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 956, in experiment
+    self.run_line(spl_b, 0.0, idx * push19.STEP, 0.03, 0.1, "approach line")
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 855, in run_line
+    self.arm.run([], label, tower=True, force_limit=None, traj=Trajectory(spl(s_t), [0, len(s_t) - 1]), validate=False)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 410, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: approach line: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["cartesian_reflex"]

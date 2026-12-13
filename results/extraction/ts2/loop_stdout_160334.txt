@@ -1,0 +1,22 @@
+[16:03:34] start: TWO-STEP on the REAL ROBOT, session ts2
+[16:03:34] blocks with a no go earlier in this session (left out): markers [97]
+[16:03:34] tower: 54 blocks seen, top layer 19
+[16:05:05] round 1: 37 of 42 candidate blocks are within the robot's reach for both steps (91 s)
+[16:05:05] round 1: the same tower state and belief were imagined already in this session: using that forecast
+[16:05:05] round 1: imagined in 0 s; best five:
+[16:05:05]    marker  51 layer  8: risk    7.6  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 7.6  push 2.9 N  pull 1.1 N
+[16:05:05]    marker  23 layer  3: risk    8.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 8.0  push 2.4 N  pull 0.9 N
+[16:05:05]    marker  85 layer 14: risk    8.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 8.1  push 0.9 N  pull 0.9 N
+[16:05:05]    marker  19 layer  3: risk    9.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 9.3  push 3.6 N  pull 0.8 N
+[16:05:05]    marker  73 layer 12: risk  193.3  P(collapse) 0.09  P(not placed) 0.09  P(slip) 0.00  tower moves 181.3  push 2.1 N  pull 0.7 N
+[16:05:05] chosen: marker 51 (layer 8, slot 1)
+[16:06:46] probe 10 mm: 0.58 N; best particle residual 0.2; belief effective size 10.1
+[16:07:39]   after the update: risk 8.5, P(collapse) 0.00, P(not placed) 0.00, tower moves 8.5 (limit 15) -> GO
+[16:08:11]   the robot stopped with the tool in the hand (RuntimeError: aborted: push: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["self_collision_avoidance_violation"]): backing out and putting the tool back
+[16:08:14]   retreat along the log: RuntimeError: robot is in mode RobotMode.Reflex; release the stop / unlock the joints / activate FCI
+[16:08:16]   retreat: RuntimeError: robot is in mode RobotMode.Reflex; release the stop / unlock the joints / activate FCI
+[16:08:21]   RuntimeError: to above the socket: no collision-free path (start in collision with ['block_07_0_geom / fh_tool_rod', 'block_08_0_geom / fh_tool_rod', 'block_08_1_geom / fh_tool_rod', 'block_09_0_geom / fh_tool_rod'], goal in collision with []); start q [0.3967, -0.4187, 1.258, -2.8629, -0.7193, 1.5423, -2.9213]
+the tool could not be put back: stopping
+ {start[:4]}, goal in collision with {goal[:4]}); start q {np.round(q0, 4).tolist()}")
+RuntimeError: to above the socket: no collision-free path (start in collision with ['block_07_0_geom / fh_tool_rod', 'block_08_0_geom / fh_tool_rod', 'block_08_1_geom / fh_tool_rod', 'block_09_0_geom / fh_tool_rod'], goal in collision with []); start q [0.3967, -0.4187, 1.258, -2.8629, -0.7193, 1.5423, -2.9213]
+

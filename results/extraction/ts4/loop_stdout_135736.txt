@@ -1,0 +1,14 @@
+[13:57:36] start: TWO-STEP on the REAL ROBOT, session ts4
+[13:57:36] re-scan -> scan-data-934 (about 5-25 minutes)
+[14:02:40] tower check: twist -1.5 deg, yaw 133.8 deg, worst tilt 1.8 deg, worst unpushed move 0.0 mm, blocks 54
+[14:02:40] blocks with a no go earlier in this session (left out): markers [19, 97]
+[14:02:40] tower: 54 blocks seen, top layer 22
+[14:02:40] block 18 (markers 36/37, layer 6) is out of place: 63 mm out, turned 1 deg: taking it out first, no choosing
+[14:02:40] marker 37 (layer 6) already stands 63 mm out: finishing it first (grasp, pull, stack; no tool, no probe, no push)
+[14:03:13]   placing (twin, 33 s): layer 22 slot 2: set down 8 mm from the neighbour, slid onto it and 4 mm on; rests level 100 % (worst aim), neighbour moved 7.1 mm (13 set-downs tried)
+[14:06:13]   the stacked block is in the scan's tower model (state_214.json)
+[14:06:13] re-scan -> scan-data-935 (about 5-25 minutes)
+[14:11:32] tower check: twist -1.5 deg, yaw 133.2 deg, worst tilt 2.5 deg, worst unpushed move 3.8 mm, blocks 54
+[14:11:32]   scan: blocks missing []; marker 37's block is in layer 22; problems []
+[14:11:32] STACKED: marker 37 is now on top (layer 22); 1 so far
+[14:11:32] finished: 1 blocks pulled and stacked, outcome 'stopped'

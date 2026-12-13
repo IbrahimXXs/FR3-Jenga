@@ -1,0 +1,10 @@
+[15:03:48] start: TWO-STEP on the REAL ROBOT, session ts3
+[15:03:48] blocks with a no go earlier in this session (left out): markers [19, 97]
+[15:03:48] tower: 54 blocks seen, top layer 20
+[15:05:25] round 1: 1 of 68 candidate blocks are within the robot's reach for both steps (97 s)
+[15:05:55] round 1: imagined in 30 s; best five:
+[15:05:55]    marker  84 layer 14: risk   10.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 10.3  push 3.2 N  pull 1.5 N
+[15:05:55] chosen: marker 84 (layer 14, slot 0), the tool gripped from its side
+[15:06:01]   the robot process ended before the probe: : to a viewpoint above the tool: no collision-free path (start in collision with ['keep_out_wall_0 / fr3_link4_collision'], goal in collision with []); start q [-0.5394, -1.4173, -1.0295, -2.773, 0.2582, 1.9284, -2.2023]
+/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

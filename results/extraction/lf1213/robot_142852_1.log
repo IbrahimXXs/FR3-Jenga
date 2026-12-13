@@ -1,0 +1,6 @@
+robot control: normal priority (no real-time permission)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+on the stroke line at 99.2 mm from the approach start (0.0071 rad off): backing out
+  force guard [insert]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 7.2 N at 7.07 s (sample 7020), limit 6.0 N, wrench from robot
+side insertion 1: seated (TCP [189.4, 353.2, 226.4] mm, handle centre [189.2, 353.0, 225.8])
+the tool is back in its socket (side grasp)

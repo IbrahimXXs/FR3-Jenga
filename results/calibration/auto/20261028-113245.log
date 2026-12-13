@@ -1,0 +1,27 @@
+[11:32:45] start: state state_032.json, layers [3, 1, 15, 16], up to 600 minutes
+[11:33:12] re-scan -> scan-data-18 (about 25 minutes)
+[11:36:51] tower check: twist -6.4 deg, yaw 130.9 deg, worst tilt 2.3 deg, worst unpushed move 0.0 mm, blocks 54
+[11:36:51] layer 3: twist -6.4 deg, side order [0, 2] by torque
+[11:36:51] layer 3 slot 0: marker 19 (block 9), 10 mm
+[11:39:59]   contact force 7.95 N; new state state_034.json
+[11:39:59] re-scan -> scan-data-19 (about 25 minutes)
+[11:41:00] scan failed:
+planning the tour...
+24 viewpoints, about 2.5 min
+view 1/24 captured (8 frames, q drift 0.00002 rad)
+view 2/24 captured (8 frames, q drift 0.00001 rad)
+view 3/24 captured (8 frames, q drift 0.00002 rad)
+view 4/24 captured (8 frames, q drift 0.00002 rad)
+view 5/24 captured (8 frames, q drift 0.00000 rad)
+
+5/24 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-19
+y", line 141, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 100, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: view 5 -> view 6: ControlException: Motion finished commanded, but the robot is still moving! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity", "communication_constraints_violation"]
+control_command_success_rate: 1
+
+[11:41:00] no usable scan: stopping

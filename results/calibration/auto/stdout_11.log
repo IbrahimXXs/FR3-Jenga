@@ -1,0 +1,32 @@
+[12:03:10] start: state state_037.json, layers [1, 15, 16], up to 600 minutes
+[12:03:28] the tool stands in its socket
+[12:03:28] layer 1: twist -5.2 deg, side order [0, 2] by torque
+[12:03:28] layer 1 slot 0: marker 7 (block 3), 10 mm
+[12:05:19] cycle failed:
+enerator_acceleration_discontinuity"]
+control_command_success_rate: 1
+ Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 454, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 448, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 333, in sequence
+    self.experiment(marker, push_mm, speed)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 317, in experiment
+    raise RuntimeError(status)
+RuntimeError: aborted: push: ControlException: Motion finished commanded, but the robot is still moving! ["joint_motion_generator_acceleration_discontinuity"]
+control_command_success_rate: 1
+
+no complete run was produced (see the output above)
+
+[12:05:19] the push of marker 7 was stopped by the force limit (block too heavy for a 17 N push): backing the rod out
+[12:05:39]   on the stroke line at 130.2 mm from the approach start (0.0075 rad off): backing out
+[12:05:39] the tool could not be put back:
+on the stroke line at 130.2 mm from the approach start (0.0075 rad off): backing out
+ove the socket", seed=7)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 129, in plan
+    raise RuntimeError(f"{title}: no collision-free path")
+RuntimeError: to above the socket: no collision-free path
+
+stopping

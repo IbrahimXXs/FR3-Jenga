@@ -1,0 +1,3 @@
+[12:05:55] AUTO: unattended two-step extraction, session ts3 (at most 5 automatic restarts)
+[12:09:35] AUTO: the loop ended: robot stopped (timing reflex in the scan) (r: view 2 -> view 3: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"])
+Terminated

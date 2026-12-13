@@ -1,0 +1,16 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+  top look: layer 18 slot 0: surface at 585 mm (taken; a block's top is at 591 mm)
+  top look: layer 18 slot 1: surface at 584 mm (taken; a block's top is at 591 mm)
+  top look: layer 18 slot 2: surface at 554 mm (free; a block's top is at 591 mm)
+place height: 576 mm from the scan (depth gave 569 mm)
+place: layer 18 slot 2, centre [408.0, 28.0, 576.0] mm
+grasp: hand tilted 0 deg outward, pads 20 mm from the far end
+far end marker 100 not read from here
+protruding block seen from above: 54 mm out (expected 61), -3 mm sideways, top at 522 mm (expected 529); 26931 points
+grasped: width 50.8 mm
+pulled out
+lowered: reached the place height
+pushed in: 36 mm
+confirm: block top at 584 mm (expected 591)
+STACKED: layer 18 slot 2, confirmed
+TWO-STEP DONE

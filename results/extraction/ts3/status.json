@@ -1,0 +1,9 @@
+{
+ "phase": "finished",
+ "detail": "0 blocks pulled and stacked, outcome 'dragged neighbour: drag failed'",
+ "time": "16:23:53",
+ "pid": 2559009,
+ "session": "ts3",
+ "extracted": [],
+ "outcome": "dragged neighbour: drag failed"
+}

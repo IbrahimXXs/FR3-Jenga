@@ -1,0 +1,20 @@
+[15:34:35] start: REAL ROBOT, state state_152.json, 49 blocks, session real8, reachable markers 25
+[15:34:35] reusing the forecast of 24 candidates from /tmp/claude-1003/-home-yuhaowang-Documents-FR3-Jenga/d606b578-d350-43f2-97dc-5032660f3cc5/scratchpad/real8_log_copy7.jsonl (same scan, same belief); imagining 1 more
+[15:35:32] outside the calibrated domain: block 38 (layer 12) turned 39 deg / 85 mm along its axis; block 50 (layer 16) turned 27 deg / 37 mm along its axis; 6 candidates touching them get the collapse cost (blocks [33, 34, 39, 40, 41, 46])
+[15:35:32] round 6: 25 candidates imagined in 57 s; best five:
+[15:35:32]    marker  85 block 42 layer 14 slot 2: risk   57.9  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.79  disturbance  26.3  peak   2.7 N
+[15:35:32]    marker  23 block 11 layer  3 slot 2: risk   62.3  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  22.3  peak  10.3 N
+[15:35:32]    marker  55 block 27 layer  9 slot 0: risk   63.4  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  23.4  peak  10.1 N
+[15:35:32]    marker  73 block 36 layer 12 slot 2: risk   65.5  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  25.5  peak   4.3 N
+[15:35:32]    marker  33 block 16 layer  5 slot 1: risk   70.3  P(collapse) 0.00  P(force>14 N) 0.25  P(not out) 1.00  disturbance  22.9  peak  13.7 N
+[15:35:32] chosen: marker 85 (block 42, layer 14, slot 2)
+[15:37:21] probe 10 mm: observed force 0.56 N, forecast 0.64 +- 0.02 N; best particle residual 0.4, median 0.6
+[15:37:21]   belief updated: effective sample size 15.9 of 16
+[15:37:35]   after the update: marker  85 block 42 layer 14 slot 2: risk   21.1  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  21.1  peak   2.7 N
+[15:37:35] extracting marker 85 (slow, then three times faster after half way)
+[15:38:50] re-scan -> scan-data-651 (about 5-25 minutes)
+[15:43:02] tower check: twist -13.5 deg, yaw 127.8 deg, worst tilt 2.4 deg, worst unpushed move 46.2 mm, blocks 47
+[15:43:02]   scan: blocks gone [42, 52]; problems ['an unpushed block moved 46 mm']
+[15:43:13]   reach recomputed: 24 faces admit the full stroke
+[15:43:13] the tower collapsed or was disturbed beyond the limit (unexpected missing blocks [52]): 5 blocks were extracted before it
+[15:43:13] finished: 5 blocks extracted, outcome 'collapse'

@@ -1,0 +1,50 @@
+[15:16:01] start: state state_122.json, layers [8, 7, 6, 5, 3], up to 480 minutes
+[15:16:18] the tool stands in its socket
+[15:16:29] re-scan -> scan-data-66 (about 5-25 minutes)
+[15:17:12] scan failed:
+ts, about 2.5 min
+view 1/24 captured (8 frames, q drift 0.00002 rad)
+view 2/24 captured (8 frames, q drift 0.00002 rad)
+view 3/24 captured (8 frames, q drift 0.00002 rad)
+view 4/24 captured (8 frames, q drift 0.00002 rad)
+
+4/24 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-66
+a/14_capture_scan.py", line 141, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 100, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: view 4 -> view 5: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_acceleration_discontinuity"]
+
+[15:17:28] re-scan -> scan-data-66 (about 5-25 minutes), attempt 2
+[15:21:07] tower check: twist -14.0 deg, yaw 127.0 deg, worst tilt 2.3 deg, worst unpushed move 0.0 mm, blocks 54
+[15:21:07] layer 8: twist -14.0 deg, side order [2, 0] by torque
+[15:21:07] layer 8 slot 1: marker 51 (block 25), 10 mm
+[15:21:25] cycle failed:
+.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 331, in sequence
+    self.step2_tool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 659, in step2_tool
+    found = self.locate(200, TOOL_MARKER_MM, self.T_fc_raw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 313, in locate
+    color, depth = self.cam.read_rgbd()
+                   ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+no complete run was produced (see the output above)
+
+[15:21:25] putting the tool back
+[15:21:32]   (no output)
+[15:21:32] the tool could not be put back:
+e/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 34, in __init__
+    profile = self._start()
+              ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 58, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000
+
+stopping

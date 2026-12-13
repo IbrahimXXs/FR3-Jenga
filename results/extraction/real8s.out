@@ -1,0 +1,43 @@
+[15:21:48] start: REAL ROBOT, state state_151.json, 49 blocks, session real8, reachable markers 25
+[15:24:41] outside the calibrated domain: block 38 (layer 12) turned 39 deg / 85 mm along its axis; block 50 (layer 16) turned 27 deg / 37 mm along its axis; 6 candidates touching them get the collapse cost (blocks [33, 34, 39, 40, 41, 46])
+[15:24:41] round 6: 25 candidates imagined in 173 s; best five:
+[15:24:41]    marker  33 block 16 layer  5 slot 1: risk   32.6  P(collapse) 0.00  P(force>14 N) 0.27  P(not out) 0.00  disturbance  24.6  peak  12.7 N
+[15:24:41]    marker  85 block 42 layer 14 slot 2: risk   57.0  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.76  disturbance  26.8  peak   2.6 N
+[15:24:41]    marker  23 block 11 layer  3 slot 2: risk   63.3  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  23.3  peak   9.9 N
+[15:24:41]    marker  73 block 36 layer 12 slot 2: risk   66.1  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  26.1  peak   4.4 N
+[15:24:41]    marker  55 block 27 layer  9 slot 0: risk   68.1  P(collapse) 0.00  P(force>14 N) 0.25  P(not out) 0.76  disturbance  30.4  peak  11.5 N
+[15:24:41] chosen: marker 33 (block 16, layer 5, slot 1)
+[15:27:11] probe 10 mm: observed force 0.70 N, forecast 0.63 +- 0.05 N; best particle residual 0.3, median 0.5
+[15:27:11]   belief updated: effective sample size 15.9 of 16
+[15:28:06]   after the update: marker  33 block 16 layer  5 slot 1: risk   70.8  P(collapse) 0.00  P(force>14 N) 0.25  P(not out) 1.00  disturbance  23.2  peak  14.0 N
+[15:28:06]   decision: do not extract this block
+[15:32:13] outside the calibrated domain: block 38 (layer 12) turned 39 deg / 85 mm along its axis; block 50 (layer 16) turned 27 deg / 37 mm along its axis; 6 candidates touching them get the collapse cost (blocks [33, 34, 39, 40, 41, 46])
+[15:32:13] round 6: 24 candidates imagined in 158 s; best five:
+[15:32:13]    marker  85 block 42 layer 14 slot 2: risk   57.9  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.79  disturbance  26.3  peak   2.7 N
+[15:32:13]    marker  23 block 11 layer  3 slot 2: risk   62.3  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  22.3  peak  10.3 N
+[15:32:13]    marker  55 block 27 layer  9 slot 0: risk   63.4  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  23.4  peak  10.1 N
+[15:32:13]    marker  73 block 36 layer 12 slot 2: risk   65.5  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  25.5  peak   4.3 N
+[15:32:13]    marker  19 block  9 layer  3 slot 0: risk   91.7  P(collapse) 0.00  P(force>14 N) 1.00  P(not out) 1.00  disturbance  21.7  peak  16.3 N
+[15:32:13] chosen: marker 85 (block 42, layer 14, slot 2)
+[15:33:23] probe failed:
+dware.py", line 40, in __init__
+    profile = self._start()
+              ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  [Previous line repeated 2 more times]
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 65, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000
+
+[15:33:25]   (no output)
+the tool could not be put back: stopping
+RealSense D405 does not offer 1280x720 colour; see rs-enumerate-devices -c
+

@@ -1,0 +1,13 @@
+{
+ "phase": "planning",
+ "detail": "round 2: layer-first: a random full layer, its blocks only",
+ "time": "16:52:24",
+ "pid": 3645957,
+ "session": "lf1213",
+ "extracted": [
+  25
+ ],
+ "round": 2,
+ "marker": 50,
+ "last_phase": "extracting"
+}

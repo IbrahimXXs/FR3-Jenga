@@ -1,0 +1,7 @@
+[16:18:25] start: TWO-STEP on the REAL ROBOT, session ts3
+[16:18:25] blocks with a no go earlier in this session (left out): markers [19, 97]
+[16:18:25] tower: 54 blocks seen, top layer 21
+[16:18:26] block 20 (markers 40/41, layer 6) is out of place: 30 mm out, turned 25 deg: taking it out first, no choosing
+[16:19:25] machine load 20.3 (limit 10; other users' jobs): the robot waits so its control is not starved (timing reflexes); 0 min so far
+[16:23:53]   the drag of block 20 failed: RuntimeError: the block still rests on a neighbour after every shift: it is still in the hand
+[16:23:53] finished: 0 blocks pulled and stacked, outcome 'dragged neighbour: drag failed'

@@ -1,0 +1,49 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+marker 200 [0.2, -2.5, -0.3] mm from the saved placement: the tool is in its socket
+side grasp: hand coming in along [-1.0, -0.04, -0.0], fingers closing along [0.04, -1.0, 0.0]
+handle gripped from the side at 31.1 mm, 60 N (TCP 225.8 mm high)
+[20261114-135852] marker 51: stroke 40 mm after a 100 mm approach line, hand roll 270 deg (side grasp)
+  done: peak force deviation 2.4 N, tracking 0.0007 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261114-135852-m51
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261114-135852-m51; holding the tool and waiting for the decision
+decision: PUSH, PULL AND STACK
+[20261114-140041] marker 51: stroke 73 mm after a 100 mm approach line, hand roll 270 deg (side grasp)
+  done: peak force deviation 2.5 N, tracking 0.0008 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261114-140041-m51
+pushed 40 % out
+side insertion 1: seated (TCP [189.4, 353.2, 225.7] mm, handle centre [189.2, 353.0, 225.8])
+the tool is back in its socket (side grasp)
+look at the far face (24 cm, 50 deg down): stopped (eption: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_acceleration_discontinuity"]); planning again from here at 0.070 of the joint speed (attempt 2)
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+Warning: RRTConnect: Skipping invalid start state (invalid state)
+         at line 248 in /project/src/ompl/base/src/Planner.cpp
+Error:   RRTConnect: Motion planning start tree could not be initialized!
+         at line 219 in /project/src/ompl/geometric/planners/rrt/src/RRTConnect.cpp
+  look at the far face (24 cm, 50 deg down) (resumed): no collision-free path (start in collision with ['block_20_0_geom / fr3_link5_collision', 'keep_out_1 / fr3_link3_collision', 'keep_out_10 / fr3_link5_collision', 'keep_out_11 / fr3_link5_collision'], goal in collision with ['block_20_0_geom / fr3_link5_collision', 'keep_out_1 / fr3_link3_collision', 'keep_out_10 / fr3_link5_collision', 'keep_out_11 / fr3_link5_collision']); start q [-0.7598, 0.4333, 0.5276, -1.051, 0.2283, 0.9897, 0.416]; the next view
+neighbour check: 16442 depth points near layers 7..10, 1414 not explained by the scan; block 24 (markers 48/49, layer 8) 82 mm out of place (2.4 cm2), block 27 (markers 54/55, layer 9) 114 mm out of place (5.4 cm2), block 32 (markers 64/65, layer 10) 70 mm out of place (2.1 cm2)
+NEIGHBOUR OUT: [{"block": 24, "markers": [48, 49], "layer": 8, "slot": 0, "area_cm2": 2.4, "out_mm": 81.8}, {"block": 27, "markers": [54, 55], "layer": 9, "slot": 2, "area_cm2": 5.4, "out_mm": 113.5}, {"block": 32, "markers": [64, 65], "layer": 10, "slot": 2, "area_cm2": 2.1, "out_mm": 70.5}]

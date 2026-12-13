@@ -1,0 +1,15 @@
+[12:36:11] start: TWO-STEP on the REAL ROBOT, session ts2
+[12:36:11] tower: 54 blocks seen, top layer 18
+[12:37:41] round 1: 40 of 43 candidate blocks are within the robot's reach for both steps (90 s)
+[12:41:12] round 1: imagined in 210 s; best five:
+[12:41:12]    marker 101 layer 16: risk    5.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 5.0  push 1.7 N  pull 0.9 N
+[12:41:12]    marker  19 layer  3: risk    8.4  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 8.4  push 0.9 N  pull 0.7 N
+[12:41:12]    marker  45 layer  7: risk   21.9  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 13.4  push 6.8 N  pull 0.9 N
+[12:41:12]    marker  51 layer  8: risk   24.4  P(collapse) 0.18  P(not placed) 0.00  P(slip) 0.00  tower moves 6.8  push 1.8 N  pull 0.8 N
+[12:41:12]    marker  75 layer 12: risk  173.3  P(collapse) 0.28  P(not placed) 0.00  P(slip) 0.00  tower moves 145.0  push 4.5 N  pull 0.9 N
+[12:41:12] chosen: marker 101 (layer 16, slot 2)
+[12:42:48] probe 10 mm: 0.28 N; best particle residual 0.5; belief effective size 16.0
+[12:42:56]   after the update: risk 4.9, P(collapse) 0.00, P(not placed) 0.00, tower moves 4.9 (limit 15) -> GO
+[12:44:25]   the robot process stopped: RuntimeError: no collision-free grasp of marker 101's far end
+[12:44:25]   STOPPING: check the robot and the tower (the hand may hold the tool or a block); the log says where it stopped
+[12:44:25] finished: 0 blocks pulled and stacked, outcome 'robot stopped'

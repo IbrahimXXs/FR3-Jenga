@@ -1,0 +1,25 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+neighbour check: 15661 depth points near layers 13..16, 315 not explained by the scan; no neighbour out of place
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1745, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1731, in main
+    ok = ts.pull_and_stack(a.marker)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 702, in pull_and_stack
+    layer, slot, centre = self.top_look()
+                          ^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 393, in top_look
+    self.goto_safe(q, "above the tower top")
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 175, in goto_safe
+    self.run(path, label)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 239, in run
+    return super().run(path, label_text, tower, speed, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 569, in run
+    return self.arm.run(path, label_text, tower=tower, on_tick=self.on_tick, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 392, in run
+    time.sleep(2.0)
+    ^^^^^^^^^^^^^^^^
+RuntimeError: above the tower top: NetworkException: libfranka: server closed connection

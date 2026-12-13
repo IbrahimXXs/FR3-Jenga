@@ -1,0 +1,11 @@
+[14:24:25] start: TWO-STEP on the REAL ROBOT, session ts3
+[14:24:25] blocks with a no go earlier in this session (left out): markers [19, 97]
+[14:24:25] tower: 54 blocks seen, top layer 20
+[14:24:25] marker 51 (layer 8) already stands 65 mm out: finishing it first (grasp, pull, stack; no tool, no probe, no push)
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/scripts/two_step_loop.py", line 752, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/scripts/two_step_loop.py", line 538, in main
+    wait_for_quiet(log)
+    ^^^^^^^^^^^^^^
+NameError: name 'wait_for_quiet' is not defined

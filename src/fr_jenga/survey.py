@@ -108,10 +108,44 @@ class HandConfig:
     """
     enabled: bool = False  # opt in with "hand": {"enabled": true}; configs/survey-real.json does
     gripper_width: float = MAX_OPENING
+    # The pushing tool held by the fingers: a cube handle clamped at the TCP and a rod along the hand's z axis (the finger
+    # direction) starting at the cube's far face. Off by default.
+    tool: bool = False
+    tool_cube: tuple[float, float, float] = (0.032, 0.032, 0.040)  # handle: across the fingers, other horizontal, along the tool
+    tool_rod_radius: float = 0.0075
+    tool_rod_length: float = 0.200
+    # direction of the rod in the hand frame: (0, 0, 1) = along the fingers (the grasp in use); (+-1, 0, 0) = the handle gripped from its
+    # side, the rod sticking out sideways (operator's idea, 2026-11-13: "the gripper can be 90 degrees rotated"; study only so far)
+    tool_axis: tuple[float, float, float] = (0.0, 0.0, 1.0)
 
     def validate(self) -> None:
         if not 0.0 <= self.gripper_width <= MAX_OPENING:
             raise ValueError(f"gripper_width must be within [0, {MAX_OPENING}] m")
+
+
+@dataclass(frozen=True)
+class ToolStandConfig:
+    """The pushing tool standing upright in its 3D-printed socket on the table (digital twin of the real pick-up place).
+
+    ``x``, ``y`` are the tool axis in the robot base frame (z = 0 at the table); ``cube_top`` the height of the marker plane.
+    Sizes follow the real tool: 240 mm long, a cube handle (across x along the closing axis) and a 15 mm rod. The socket
+    size is an estimate (the camera never sees it from above). ``marker_yaw_deg`` is the marker's x axis direction.
+    """
+    enabled: bool = False
+    x: float = 0.294
+    y: float = 0.3757
+    cube_top: float = 0.2382  # stereo reading of the marker plane from the pre-grasp pose
+    cube: tuple[float, float, float] = (0.032, 0.032, 0.040)
+    rod_radius: float = 0.0075
+    total_length: float = 0.240
+    socket_radius: float = 0.017  # assumed
+    socket_height: float = 0.030  # assumed
+    marker_mm: float = 28.59
+    marker_id: int = 200
+    marker_yaw_deg: float = 100.8  # marker x axis (-0.188, 0.982) in the base frame
+
+    def validate(self) -> None:
+        _positive("cube_top", self.cube_top)
 
 
 @dataclass(frozen=True)
@@ -132,6 +166,10 @@ class PlanningConfig:
     # Extra static obstacles as (x, y, z, half_x, half_y, half_z) in the ROBOT BASE frame (x ahead, y left, z up,
     # z = 0 at the table). The real lab has things the model does not know; list them here.
     keep_out: tuple[tuple[float, float, float, float, float, float], ...] = ()
+    # Walls of the room, same box format and frame. Kept apart from keep_out because some planning worlds replace keep_out with their own
+    # boxes (plan_tool_pick); a wall must be in every world (2026-11-14: the move to marker 23's waypoint swung the wrist ~57 cm behind the
+    # base and hit the wall behind the robot: cartesian reflex).
+    walls: tuple[tuple[float, float, float, float, float, float], ...] = ()
 
     def validate(self) -> None:
         for name in ("distances", "azimuths_deg", "elevations_deg", "rolls_deg"):
@@ -151,10 +189,11 @@ class SurveyConfig:
     marker: MarkerConfig = field(default_factory=MarkerConfig)
     planning: PlanningConfig = field(default_factory=PlanningConfig)
     hand: HandConfig = field(default_factory=HandConfig)
+    tool_stand: ToolStandConfig = field(default_factory=ToolStandConfig)
 
     @classmethod
     def from_dict(cls, settings: dict[str, Any]) -> "SurveyConfig":
-        unknown = set(settings) - {"scene", "camera", "marker", "planning", "hand"}
+        unknown = set(settings) - {"scene", "camera", "marker", "planning", "hand", "tool_stand"}
         if unknown:
             raise ValueError(f"Unknown survey sections: {sorted(unknown)}")
 
@@ -167,9 +206,10 @@ class SurveyConfig:
         return cls(scene=build(SceneConfig, {**_scene_defaults(), **settings.get("scene", {})}),
                    camera=build(CameraConfig, settings.get("camera", {})),
                    marker=build(MarkerConfig, settings.get("marker", {})),
-                   planning=build(PlanningConfig, {k: (tuple(tuple(b) for b in v) if k == "keep_out" else v)
+                   planning=build(PlanningConfig, {k: (tuple(tuple(b) for b in v) if k in ("keep_out", "walls") else v)
                                                    for k, v in settings.get("planning", {}).items()}),
-                   hand=build(HandConfig, settings.get("hand", {})))
+                   hand=build(HandConfig, settings.get("hand", {})),
+                   tool_stand=build(ToolStandConfig, settings.get("tool_stand", {})))
 
     def validate(self) -> None:
         self.scene.validate()
@@ -177,7 +217,8 @@ class SurveyConfig:
         self.marker.validate()
         self.planning.validate()
         self.hand.validate()
-        for box in self.planning.keep_out:
+        self.tool_stand.validate()
+        for box in (*self.planning.keep_out, *self.planning.walls):
             if len(box) != 6 or min(box[3:]) <= 0:
                 raise ValueError("keep_out boxes are (x, y, z, half_x, half_y, half_z) with positive half sizes")
         if self.scene.scene != "tower":
@@ -258,11 +299,14 @@ class SurveyWorld:
         self._add_camera(robot_base)
         self._add_hand(world, robot_base)
         self._add_keep_out(worldbody)
+        self._add_tool_stand(world, worldbody, texture_dir)
         self.xml = ET.tostring(world, encoding="unicode")
         self.model = mujoco.MjModel.from_xml_string(self.xml)
         self.data = mujoco.MjData(self.model)
         self.gripper_width = config.hand.gripper_width
         self._index()
+        if config.tool_stand.enabled:
+            self.set_tool_state("standing")
 
     def _fit_table(self, worldbody: ET.Element) -> None:
         """One table under both the tower and the robot base (the base sits at table height)."""
@@ -316,6 +360,8 @@ class SurveyWorld:
         link7 = robot_base.find(".//body[@name='fr3_link7']")
         assert link7 is not None
         attach_franka_hand(world, link7)
+        if self.config.hand.tool:
+            self._add_held_tool(link7)
         # The camera bracket is modelled as a capsule from the flange, which passes through the hand body;
         # the real bracket clamps onto it. Camera and hand never collide with each other.
         contact = world.find("contact")
@@ -323,6 +369,28 @@ class SurveyWorld:
         for body in ("fh_hand", "fh_left_finger", "fh_right_finger"):
             ET.SubElement(contact, "exclude", body1=CAMERA_BODY, body2=body)
         self._add_spacer(robot_base)
+
+    def _add_held_tool(self, link7: ET.Element) -> None:
+        """The tool in the fingers: a collision cube and rod (group 3) with visible copies (group 2), in the hand body."""
+        hand = self.config.hand
+        body = link7.find("body[@name='fh_hand']")
+        assert body is not None
+        z0 = 0.1034  # the TCP, at the centre of the cube
+        cx, cy, cz = hand.tool_cube
+        ax = np.asarray(hand.tool_axis, float)
+        ax = ax / np.linalg.norm(ax)
+        tcp = np.array([0.0, 0.0, z0])
+        r0, r1 = tcp + ax * cz / 2, tcp + ax * (cz / 2 + hand.tool_rod_length)
+        for name, kw in (("fh_tool_cube", dict(type="box", pos=_numbers(tcp), size=_numbers([cx / 2, cy / 2, cz / 2]), zaxis=_numbers(ax))),
+                         ("fh_tool_rod", dict(type="cylinder", fromto=_numbers([*r0, *r1]), size=str(hand.tool_rod_radius)))):
+            ET.SubElement(body, "geom", name=name, group="3", mass="0", rgba="0.9 0.9 0.9 1", **kw)
+            ET.SubElement(body, "geom", name=name + "_visual", group="2", mass="0", contype="0", conaffinity="0", rgba="0.95 0.95 0.95 1", **kw)
+        self.tool_tip_in_hand = r1
+        # a Jenga block held in the fingers (two-step extraction: carried from the far side to the top); off until set_held_block() places it.
+        # 1 mm narrower than the block so the pads touching it are not counted as a self-collision
+        L, W, H = self.config.scene.block_dimensions
+        ET.SubElement(body, "geom", name="fh_held_block", type="box", pos=_numbers([0, 0, z0]), size=_numbers([L / 2, W / 2 - 0.001, H / 2]),
+                      group="3", mass="0", rgba="0.85 0.65 0.4 1")
 
     def _camera_in_hand(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Camera rotation, optical centre and housing centre in the hand frame (flange turned -45 deg about z)."""
@@ -363,12 +431,89 @@ class SurveyWorld:
                     camera_front_to_plastic_end_mm=1000 * (HAND_END_Z - front_z),
                     housing_offset_along_finger_axis_mm=1000 * float(housing_hand[1]))
 
+    def _add_tool_stand(self, world: ET.Element, worldbody: ET.Element, texture_dir: Path) -> None:
+        """Static tool + socket at the pick-up place: collision geoms (group 3) and visible copies (group 2)."""
+        t = self.config.tool_stand
+        self.tool_stand_geoms = []
+        if not t.enabled:
+            return
+        base = np.asarray(self.config.scene.robot_base_position)
+        top_z = base[2] + t.cube_top
+        cx, cy, cz = t.cube
+        centre = np.array([base[0] + t.x, base[1] + t.y])
+        yaw = math.radians(t.marker_yaw_deg)
+        quat = _numbers(_quat(_rot_z(yaw)))
+        # texture for the marker on the cube top: white cube face with the black marker centred
+        side = round(t.marker_mm * 10)
+        size_px = round(cx * 1000 * 10)
+        code = cv2.aruco.generateImageMarker(self.config.marker.aruco_dictionary(), t.marker_id, side, borderBits=1)
+        image = np.full((size_px, size_px), 255, np.uint8)
+        o = (size_px - side) // 2
+        image[o:o + side, o:o + side] = code
+        texture_dir.mkdir(parents=True, exist_ok=True)
+        path = texture_dir / f"tool_marker_{t.marker_id}.png"
+        cv2.imwrite(str(path), cv2.cvtColor(image, cv2.COLOR_GRAY2BGR))
+        asset = world.find("asset")
+        if asset is None:
+            asset = ET.SubElement(world, "asset")
+        ET.SubElement(asset, "texture", name="tex_tool_marker", type="2d", file=str(path.resolve()))
+        ET.SubElement(asset, "material", name="mat_tool_marker", texture="tex_tool_marker", texuniform="false", specular="0", shininess="0", reflectance="0")
+        body = ET.SubElement(worldbody, "body", name="tool_stand", pos=_numbers([centre[0], centre[1], 0.0]), quat=quat)
+        z_cube_centre = top_z - cz / 2
+        z_rod_top, z_rod_bottom = top_z - cz, top_z - t.total_length
+        specs = [
+            ("tool_cube", dict(type="box", pos=_numbers([0, 0, z_cube_centre]), size=_numbers([cx / 2, cy / 2, cz / 2])), "0.93 0.93 0.93 1"),
+            ("tool_rod", dict(type="cylinder", fromto=_numbers([0, 0, z_rod_top, 0, 0, z_rod_bottom]), size=str(t.rod_radius)), "0.96 0.96 0.96 1"),
+            ("tool_socket", dict(type="cylinder", fromto=_numbers([0, 0, base[2], 0, 0, base[2] + t.socket_height]), size=str(t.socket_radius)), "0.97 0.97 0.97 1"),
+        ]
+        # the body origin is on the table at the tool axis: heights above are absolute world z
+        for name, kw, rgba in specs:
+            ET.SubElement(body, "geom", name=f"{name}_col", group="3", contype="1", conaffinity="1", rgba=rgba, **kw)
+            ET.SubElement(body, "geom", name=f"{name}_vis", group="2", contype="0", conaffinity="0", rgba=rgba, **kw)
+        ET.SubElement(body, "geom", name="tool_marker_vis", type="box", group="2", contype="0", conaffinity="0",
+                      pos=_numbers([0, 0, top_z + 5e-5]), size=_numbers([cx / 2, cy / 2, 5e-5]), material="mat_tool_marker")
+        self.tool_stand_geoms = ["tool_cube_col", "tool_rod_col", "tool_socket_col", "tool_cube_vis", "tool_rod_vis", "tool_socket_vis", "tool_marker_vis"]
+
+    def set_tool_state(self, state: str, collide_standing: bool = True) -> None:
+        """Where the tool is: ``standing`` in the socket, ``held`` in the fingers, or ``none``.
+
+        Visible copies appear/disappear; collision geoms follow. ``collide_standing=False`` keeps the standing tool visible
+        but non-colliding (the fingers must straddle it while grasping).
+        """
+        model = self.model
+        for name in self.tool_stand_geoms:
+            gid = model.geom(name).id
+            visible = state == "standing"
+            if name == "tool_socket_col":
+                # (2026-11-16, marker 17: the approach to a layer-2 face touched the socket) the socket stays where it is whether the tool is in it
+                # or in the hand: always an obstacle (the lift out of it and the insertion are lines checked from 40 mm up or not at all)
+                model.geom_contype[gid], model.geom_conaffinity[gid] = (2, 0)
+            elif name.endswith("_col"):
+                model.geom_contype[gid], model.geom_conaffinity[gid] = ((2, 0) if (visible and collide_standing) else (0, 0))
+            elif name == "tool_socket_vis":
+                model.geom_rgba[gid, 3] = 1.0
+            else:
+                model.geom_rgba[gid, 3] = 1.0 if visible else 0.0
+        for name in ("fh_tool_cube", "fh_tool_rod", "fh_tool_cube_visual", "fh_tool_rod_visual"):
+            try:
+                gid = model.geom(name).id
+            except KeyError:
+                continue
+            held = state == "held"
+            if name.endswith("_visual"):
+                model.geom_rgba[gid, 3] = 1.0 if held else 0.0
+            else:
+                model.geom_contype[gid], model.geom_conaffinity[gid] = (1, 3) if held else (0, 0)
+
     def _add_keep_out(self, worldbody: ET.Element) -> None:
         base = np.asarray(self.config.scene.robot_base_position)
         for i, (x, y, z, hx, hy, hz) in enumerate(self.config.planning.keep_out):
-            ET.SubElement(worldbody, "geom", name=f"keep_out_{i}", type="box", contype="1", conaffinity="1",
+            ET.SubElement(worldbody, "geom", name=f"keep_out_{i}", type="box", contype="1", conaffinity="1", group="3",  # group 3: planning only, never occludes a marker's line of sight
                           pos=_numbers([base[0] + x, base[1] + y, base[2] + z]), size=_numbers([hx, hy, hz]),
                           rgba="1 0.3 0.3 0.4")
+        for i, (x, y, z, hx, hy, hz) in enumerate(self.config.planning.walls):
+            ET.SubElement(worldbody, "geom", name=f"keep_out_wall_{i}", type="box", contype="1", conaffinity="1", group="3",
+                          pos=_numbers([base[0] + x, base[1] + y, base[2] + z]), size=_numbers([hx, hy, hz]), rgba="0.6 0.6 0.6 0.3")
 
     def _index(self) -> None:
         model = self.model
@@ -415,6 +560,32 @@ class SurveyWorld:
         self._geomid = np.zeros(1, dtype=np.int32)
         self._jacp = np.zeros((3, model.nv))
         self._jacr = np.zeros((3, model.nv))
+        self.set_held_block(None)  # counted among the robot's geoms above, off until a block is held
+
+    def set_held_block(self, pos=None, rot=None, margin: float = 0.0) -> None:
+        """A block in the hand for collision checks: its centre ``pos`` and rotation ``rot`` (3x3) in the hand frame; None = no block.
+        ``margin`` grows the box on every side (a free-space planner then keeps the held block that far from everything)."""
+        try:
+            gid = self.model.geom("fh_held_block").id
+        except KeyError:
+            return
+        if not hasattr(self, "_held_size0"):
+            self._held_size0 = self.model.geom_size[gid].copy()
+        size = self._held_size0 + margin
+        self.model.geom_size[gid] = size
+        self.model.geom_rbound[gid] = float(np.linalg.norm(size))  # the broad phase uses these: they must grow with the box
+        if hasattr(self.model, "geom_aabb"):
+            self.model.geom_aabb[gid] = np.concatenate([np.zeros(3), size])
+        if pos is None:
+            self.model.geom_contype[gid], self.model.geom_conaffinity[gid] = 0, 0
+            return
+        from scipy.spatial.transform import Rotation
+
+        x, y, z, w = Rotation.from_matrix(np.asarray(rot, float)).as_quat()
+        self.model.geom_pos[gid], self.model.geom_quat[gid] = pos, (w, x, y, z)
+        if hasattr(self.model, "geom_sameframe"):  # compiled with the body's rotation, MuJoCo would ignore the new geom_quat
+            self.model.geom_sameframe[gid] = 0
+        self.model.geom_contype[gid], self.model.geom_conaffinity[gid] = 1, 3
 
     def set_tower_collidable(self, collidable: bool) -> None:
         """Include or ignore the 54 blocks in robot collision checks (the table etc. always count).
@@ -464,7 +635,57 @@ class SurveyWorld:
                 continue
             if bad:
                 found.add(" / ".join(self.model.geom(g).name or f"body:{self.model.body(self.model.geom_bodyid[g]).name}" for g in sorted(pair)))
+        found.update(self.self_clearance_violations())
         return sorted(found)
+
+    # (2026-11-13) The FR3 firmware stops any motion whose links come near each other ("self_collision_avoidance_violation"), with a margin
+    # of its own; this model only knew actual self-penetration. Marker 51's 40 % push (hand roll 0, shoulder raised) was stopped with the rod
+    # in the tower. Measured over all 47 logged pushes: the refused pose had link2-link5 33.6 mm (accepted >= 46.1), hand-link2 56.2 mm
+    # (accepted >= 78.6), link2-link7 73.8 mm (accepted >= 114.7). Every plan (OMPL, straight lines, reach, carry, scan tour) now keeps:
+    # 17:10: a scan leg (view 7 -> 8) was stopped the same way with the hand near the BASE: hand-link0 26.6 mm (all 2082 accepted poses,
+    # scan views and push ends, >= 60), fingers-link1 53 (>= 100), link7-link0 44.5 (>= 66.7)
+    _DISTAL = ("fr3_link7", "fh_hand", "wrist_camera", "fh_left_finger", "fh_right_finger")
+    SELF_CLEARANCE = (("fr3_link2", ("fr3_link5",), 0.040),
+                      ("fr3_link2", _DISTAL, 0.065),
+                      ("fr3_link0", _DISTAL, 0.045),
+                      ("fr3_link1", _DISTAL, 0.045))
+
+    def relax_self_clearance(self, q) -> list:
+        """For a path that STARTS in a pose below the self-clearance (the robot was stopped there): each pair's limit becomes at most its
+        distance at ``q`` minus 3 mm, so the way out never brings links closer than they are now. Returns the previous limits for
+        ``restore_self_clearance``."""
+        self.set_q(q)
+        self.self_clearance_violations()  # builds the pair list
+        saved = list(self._self_pairs)
+        self._self_pairs = [(a, b, min(limit, mujoco.mj_geomDistance(self.model, self.data, a, b, limit + 0.01, None) - 0.003), na, nb)
+                            for a, b, limit, na, nb in saved]
+        return saved
+
+    def restore_self_clearance(self, saved) -> None:
+        self._self_pairs = saved
+
+    def self_clearance_violations(self) -> list[str]:
+        """Robot link pairs nearer than SELF_CLEARANCE at the current pose (set_q first), as 'self-clearance A / B NN mm'."""
+        if not hasattr(self, "_self_pairs"):
+            self._self_pairs = []
+            by_body = {}
+            for g in self.robot_geoms:
+                by_body.setdefault(self.model.body(self.model.geom_bodyid[g]).name, []).append(g)
+            for near, others, limit in self.SELF_CLEARANCE:
+                for other in others:
+                    for a in by_body.get(near, []):
+                        for b in by_body.get(other, []):
+                            self._self_pairs.append((a, b, limit, near, other))
+        out = []
+        for a, b, limit, na, nb in self._self_pairs:
+            if self.model.geom_contype[b] == 0 and self.model.geom_conaffinity[b] == 0:
+                continue  # switched off (e.g. no block held)
+            if np.linalg.norm(self.data.geom_xpos[a] - self.data.geom_xpos[b]) - self.model.geom_rbound[a] - self.model.geom_rbound[b] > limit:
+                continue  # bounding spheres already far enough apart
+            dist = mujoco.mj_geomDistance(self.model, self.data, a, b, limit + 0.01, None)
+            if dist < limit:
+                out.append(f"self-clearance {na} / {nb} {1000 * dist:.0f} mm (min {1000 * limit:.0f})")
+        return out
 
     def solve_ik(self, position: np.ndarray, rotation: np.ndarray, starts: list[np.ndarray]) -> np.ndarray | None:
         """First collision-free joint solution for the camera frame, trying each start."""

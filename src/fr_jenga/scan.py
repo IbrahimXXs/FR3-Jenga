@@ -38,26 +38,56 @@ def plan_tour(world: SurveyWorld, config: SurveyConfig, q_start: np.ndarray, *, 
     views = [v for v in evaluate_candidates(world, world.candidates(), config.planning.workers) if v]
     chosen = select_viewpoints(world, views)
     summary = summarize(world, views, chosen)
-    first = min(chosen, key=lambda i: float(np.max(np.abs(views[i].q - q_start))))
-    order, tour_legs = order_tour(world, views, chosen, start=views[first].q, planner=plan_path_ompl)
-    if views_limit:
-        order, tour_legs = order[:views_limit], tour_legs[:views_limit]
-
     world.set_tower_collidable(tower_present)
     if tower_present and world.collisions(q_start):
+        world.set_tower_collidable(True)
         raise RuntimeError(f"the current pose collides with the tower: {world.collisions(q_start)[:3]}")
-    leg0 = plan_path_ompl(world, q_start, views[first].q, seed=1) if np.max(np.abs(q_start - views[first].q)) > 1e-6 else [q_start]
+    # (2026-11-14) the first leg had one OMPL try to the nearest view only: after marker 97's no-go, from above the socket, three scan attempts
+    # failed on it and the loop stopped ("no scan") with the tower intact. Now the six nearest views, four seeds each; the first one reached
+    # starts the tour
+    first, leg0 = None, None
+    for i in sorted(chosen, key=lambda i: float(np.max(np.abs(views[i].q - q_start))))[:6]:
+        if np.max(np.abs(q_start - views[i].q)) <= 1e-6:
+            first, leg0 = i, [q_start]
+            break
+        for seed in range(1, 5):
+            leg0 = plan_path_ompl(world, q_start, views[i].q, timeout=10, seed=seed)
+            if leg0 is not None:
+                break
+        if leg0 is not None:
+            first = i
+            break
+        print(f"  no path from the current pose to viewpoint {i}: trying the next nearest", flush=True)
     world.set_tower_collidable(True)
     if leg0 is None:
         raise RuntimeError("no collision-free path from the current pose to the first viewpoint")
+    order, tour_legs = order_tour(world, views, chosen, start=views[first].q, planner=plan_path_ompl)
+    if views_limit:
+        order, tour_legs = order[:views_limit], tour_legs[:views_limit]
     legs = [Leg("start -> view 1", leg0, tower_present, 0)]
     here = views[first].q
+    kept = []
     for n, (i, leg) in enumerate(zip(order, tour_legs)):
-        if leg["route"] == "blocked":
-            raise RuntimeError(f"the leg to viewpoint {n + 1} is blocked")
-        if n:
-            legs.append(Leg(f"view {n} -> view {n + 1}", [here, *[np.array(w) for w in leg["waypoints"]], views[i].q], True, n))
+        waypoints = [np.array(w) for w in leg["waypoints"]] if leg["route"] != "blocked" else None
+        if n and (waypoints is None or np.max(np.abs(here - views[order[n - 1]].q)) > 1e-9):
+            # the leg was planned from the previous view; re-plan from where the tour really is (a view was skipped) or when it was blocked
+            path = None
+            for seed in range(5):
+                path = plan_path_ompl(world, here, views[i].q, timeout=10, seed=40 + seed)
+                if path is not None:
+                    break
+            waypoints = None if path is None else [np.asarray(w) for w in path[1:-1]]
+        if waypoints is None:
+            # (2026-11-13) with the self-clearance rule a leg can be blocked: skip that one viewpoint (every marker is seen ~3 times)
+            print(f"  viewpoint {n + 1}: no path to it, skipped", flush=True)
+            continue
+        if kept:
+            legs.append(Leg(f"view {len(kept)} -> view {len(kept) + 1}", [here, *waypoints, views[i].q], True, len(kept)))
+        else:
+            legs[0] = Leg("start -> view 1", plan_path_ompl(world, q_start, views[i].q, seed=1) if i != first else leg0, tower_present, 0)
+        kept.append(i)
         here = views[i].q
+    order = kept
     if return_start:
         world.set_tower_collidable(tower_present)
         back = plan_path_ompl(world, here, q_start, seed=2)

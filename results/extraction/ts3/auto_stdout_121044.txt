@@ -1,0 +1,4 @@
+[12:10:45] AUTO: unattended two-step extraction, session ts3 (at most 5 automatic restarts)
+[12:10:45] AUTO: machine load 17.9 (limit 10; other users' jobs): waiting before the robot starts (0 min so far)
+[12:23:49] AUTO: the loop ended: no safe candidate ([12:23:49] no block passes the go rule in the twin (collapse, placement, grip): stopping here rather than gamble)
+[12:23:49] AUTO: 'no safe candidate' is about the tower or the plan, not a robot hiccup: not restarting

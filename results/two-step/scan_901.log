@@ -1,0 +1,26 @@
+planning the tour...
+20 viewpoints, about 2.4 min
+view 1/20 captured (8 frames, q drift 0.00001 rad)
+view 2/20 captured (8 frames, q drift 0.00002 rad)
+view 3/20 captured (8 frames, q drift 0.00002 rad)
+view 4/20 captured (8 frames, q drift 0.00001 rad)
+view 5/20 captured (8 frames, q drift 0.00002 rad)
+view 6/20 captured (8 frames, q drift 0.00002 rad)
+view 7/20 captured (8 frames, q drift 0.00002 rad)
+view 8/20 captured (8 frames, q drift 0.00002 rad)
+view 9/20 captured (8 frames, q drift 0.00001 rad)
+view 9 -> view 10:  9 -> view 10: trajectory rejected: collision at t=7.28 s: keep_out_9 / fr3_camera_housing; planning this leg again
+view 10/20 captured (8 frames, q drift 0.00000 rad)
+view 11/20 captured (8 frames, q drift 0.00002 rad)
+view 12/20 captured (8 frames, q drift 0.00001 rad)
+view 13/20 captured (8 frames, q drift 0.00002 rad)
+view 14/20 captured (8 frames, q drift 0.00002 rad)
+view 15/20 captured (8 frames, q drift 0.00002 rad)
+view 16/20 captured (8 frames, q drift 0.00001 rad)
+view 17/20 captured (8 frames, q drift 0.00002 rad)
+view 18/20 captured (8 frames, q drift 0.00002 rad)
+view 19/20 captured (8 frames, q drift 0.00001 rad)
+view 20/20 captured (8 frames, q drift 0.00000 rad)
+
+20/20 views saved to results/scan-data-901
+DONE

@@ -1,0 +1,10 @@
+[15:35:06] belief: going on with this session's copy of the base model
+[15:35:06] start: TWO-STEP on the REAL ROBOT, session lf1213
+[15:35:06] tower: 54 blocks seen, top layer 19
+[15:35:06] session so far: 4 block(s) stacked; this run stops at 21 in all
+[15:35:06] layer-first: while allowed layers hold 3 blocks, one of them is drawn at random each round (seed from the clock)
+[15:35:06] block 42 (markers 84/85, layer 14) is out of place: 13 mm out, turned 13 deg: taking it out first, no choosing
+[15:37:08]   the drag of block 42 failed: RuntimeError: no drag of block 42 (markers 84/85) with a carry to the top: not touching it
+[15:37:26]   no drag plans for block 42: taking it out with the two-step instead (marker 84)
+[15:41:12]   marker 84 (out of place) is not within reach for the two-step either: stopping for the operator
+[15:41:12] finished: 0 blocks pulled and stacked, outcome 'dragged neighbour: the out-of-place block cannot be taken out'

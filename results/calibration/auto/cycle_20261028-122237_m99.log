@@ -1,0 +1,27 @@
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python franka/21_calibrate.py --ip 172.16.0.2 --state /home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_041.json --experiments 99:10.0:4.0
+live grasp: cube [294.0, 375.7, 224.1] mm; stored plan differs by 0.109 rad
+handle turned 0.0 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261028-122129] marker 99: stroke 40 mm after a 100 mm approach line, hand roll 180 deg
+  done: peak force deviation 3.9 N, tracking 0.0007 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261028-122129-m99
+ 
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python scripts/calibration_analyze_run.py /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261028-122129-m99
+rod travel 39.6 mm; bias 2.21 N (sd 0.09); force at the end of the push 4.01 N -> contact 1.80 N
+marker  along-push[mm]  lateral[mm]  vertical[mm]  frame sd[mm]
+   61          0.37        -0.17         -0.26       0.31
+   63         -0.11         0.05          0.08       0.77
+   65         -0.35         0.01          0.18       0.52
+   73         -0.21         0.03          0.13       0.54
+   75         -0.48        -0.07          0.08       0.61
+   77          0.35        -0.05         -0.11       0.31
+   85          0.34         0.09         -0.24       0.78
+   87          0.04         0.03          0.01       0.52
+   89         -0.08        -0.01         -0.12       0.39
+   97         -0.09         0.01          0.02       0.73
+  101          0.25         0.02         -0.02       0.36
+
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python scripts/calibration_update_state.py /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261028-122129-m99 /home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_042.json
+pushed block 49: contact at 32.3 mm of rod travel, shifted 7.3 mm along the push; 0 other blocks shifted by their markers -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_042.json
+
+
+--- stderr ---

@@ -1,0 +1,33 @@
+[13:18:24] start: TWO-STEP on the REAL ROBOT, session ts2
+[13:18:24] blocks with a no go earlier in this session (left out): markers [97]
+[13:18:24] tower: 54 blocks seen, top layer 18
+[13:19:39] round 1: 41 of 44 candidate blocks are within the robot's reach for both steps (74 s)
+  imagination failed for marker 103: FatalError: treeIterInit: contact 0 is between two static bodies
+  imagination failed for marker 105: FatalError: treeIterInit: contact 0 is between two static bodies
+  imagination failed for marker 107: FatalError: treeIterInit: contact 0 is between two static bodies
+[13:22:53] round 1: imagined in 194 s; best five:
+[13:22:53]    marker  83 layer 13: risk    6.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 6.0  push 2.8 N  pull 1.0 N
+[13:22:53]    marker  73 layer 12: risk    6.4  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 6.4  push 2.1 N  pull 0.8 N
+[13:22:53]    marker  71 layer 11: risk    7.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 7.1  push 2.3 N  pull 0.7 N
+[13:22:53]    marker  85 layer 14: risk    9.5  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 9.5  push 1.1 N  pull 0.8 N
+[13:22:53]    marker  29 layer  4: risk   38.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 24.7  push 11.3 N  pull 1.1 N
+[13:22:53] chosen: marker 83 (layer 13, slot 0)
+[13:24:59] probe 10 mm: 1.26 N; best particle residual 0.7; belief effective size 12.8
+[13:25:19]   after the update: risk 7.5, P(collapse) 0.00, P(not placed) 0.00, tower moves 7.5 (limit 15) -> GO
+[13:29:12] re-scan -> scan-data-1010 (about 5-25 minutes)
+[13:32:18] tower check: twist +0.6 deg, yaw -44.2 deg, worst tilt 2.1 deg, worst unpushed move 5.3 mm, blocks 54
+[13:32:18]   scan: blocks missing []; marker 83's block is in layer 19; problems []
+[13:32:18] STACKED: marker 83 is now on top (layer 19); 1 so far
+[13:33:35] round 2: 39 of 43 candidate blocks are within the robot's reach for both steps (77 s)
+[13:36:22] round 2: imagined in 168 s; best five:
+[13:36:22]    marker  63 layer 10: risk   14.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 14.0  push 1.4 N  pull 0.8 N
+[13:36:22]    marker  59 layer  9: risk   14.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 14.1  push 0.8 N  pull 0.7 N
+[13:36:22]    marker  73 layer 12: risk   14.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 14.8  push 1.9 N  pull 0.8 N
+[13:36:22]    marker  51 layer  8: risk   15.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 15.1  push 2.5 N  pull 0.9 N
+[13:36:22]    marker  67 layer 11: risk   17.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 17.1  push 7.2 N  pull 0.7 N
+[13:36:22] chosen: marker 63 (layer 10, slot 1)
+[13:38:07] probe 10 mm: 0.63 N; best particle residual 0.3; belief effective size 12.4
+[13:38:41]   after the update: risk 11.5, P(collapse) 0.00, P(not placed) 0.00, tower moves 11.5 (limit 15) -> GO
+[13:41:07]   the robot process stopped: RuntimeError: the protruding block is not where it should be: not grasping
+[13:41:07]   STOPPING: check the robot and the tower (the hand may hold the tool or a block); the log says where it stopped
+[13:41:07] finished: 1 blocks pulled and stacked, outcome 'robot stopped'

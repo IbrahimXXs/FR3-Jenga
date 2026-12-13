@@ -1,0 +1,154 @@
+[10:52:20] start: TWO-STEP on the REAL ROBOT, session ts4
+[10:52:20] blocks with a no go earlier in this session (left out): markers [19, 97]
+[10:52:20] tower: 54 blocks seen, top layer 22
+[10:58:19] round 1: 29 of 60 candidate blocks are within the robot's reach for both steps (359 s)
+[11:02:11] round 1: imagined in 232 s; best five:
+[11:02:11]    marker  45 layer  7: risk   11.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 11.0  push 5.1 N  pull 1.1 N
+[11:02:11]    marker  17 layer  2: risk   11.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 11.3  push 12.6 N  pull 1.1 N
+[11:02:11]    marker  55 layer  9: risk   16.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 16.8  push 10.1 N  pull 1.3 N
+[11:02:11]    marker  37 layer  6: risk   17.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 17.2  push 11.7 N  pull 1.3 N
+[11:02:11]    marker  29 layer  4: risk   44.5  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 22.4  push 15.4 N  pull 1.1 N
+[11:02:11] chosen: marker 45 (layer 7, slot 1), the tool gripped from its side
+[11:05:08] probe 10 mm: 0.48 N; best particle residual 0.0; belief effective size 9.5
+[11:06:11]   after the update: risk 9.0, P(collapse) 0.00, P(not placed) 0.00, tower moves 9.0 (limit 25) -> GO
+[11:10:32]   after the push: neighbour(s) out of place [(21, [42, 43], 33.3), (23, [46, 47], 32.6)]: rescanning
+[11:10:32] re-scan -> scan-data-931 (about 5-25 minutes)
+[11:16:56] tower check: twist -1.7 deg, yaw 134.4 deg, worst tilt 21.3 deg, worst unpushed move 1.4 mm, blocks 54
+Process SpawnPoolWorker-18:
+Traceback (most recent call last):
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/pool.py", line 131, in worker
+    put((job, i, result))
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/queues.py", line 377, in put
+    self._writer.send_bytes(obj)
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 200, in send_bytes
+    self._send_bytes(m[offset:offset + size])
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 427, in _send_bytes
+    self._send(header + buf)
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 384, in _send
+    n = write(self._handle, buf)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/pool.py", line 136, in worker
+    put((job, i, (False, wrapped)))
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/queues.py", line 377, in put
+    self._writer.send_bytes(obj)
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 200, in send_bytes
+    self._send_bytes(m[offset:offset + size])
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 427, in _send_bytes
+    self._send(header + buf)
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 384, in _send
+    n = write(self._handle, buf)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+Process SpawnPoolWorker-17:
+Traceback (most recent call last):
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/pool.py", line 131, in worker
+    put((job, i, result))
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/queues.py", line 377, in put
+    self._writer.send_bytes(obj)
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 200, in send_bytes
+    self._send_bytes(m[offset:offset + size])
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 427, in _send_bytes
+    self._send(header + buf)
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 384, in _send
+    n = write(self._handle, buf)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/pool.py", line 136, in worker
+    put((job, i, (False, wrapped)))
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/queues.py", line 377, in put
+    self._writer.send_bytes(obj)
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 200, in send_bytes
+    self._send_bytes(m[offset:offset + size])
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 427, in _send_bytes
+    self._send(header + buf)
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 384, in _send
+    n = write(self._handle, buf)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+Process SpawnPoolWorker-4:
+Traceback (most recent call last):
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/pool.py", line 131, in worker
+    put((job, i, result))
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/queues.py", line 377, in put
+    self._writer.send_bytes(obj)
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 200, in send_bytes
+    self._send_bytes(m[offset:offset + size])
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 427, in _send_bytes
+    self._send(header + buf)
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 384, in _send
+    n = write(self._handle, buf)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/pool.py", line 136, in worker
+    put((job, i, (False, wrapped)))
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/queues.py", line 377, in put
+    self._writer.send_bytes(obj)
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 200, in send_bytes
+    self._send_bytes(m[offset:offset + size])
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 427, in _send_bytes
+    self._send(header + buf)
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 384, in _send
+    n = write(self._handle, buf)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+Process SpawnPoolWorker-5:
+Traceback (most recent call last):
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/pool.py", line 131, in worker
+    put((job, i, result))
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/queues.py", line 377, in put
+    self._writer.send_bytes(obj)
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 200, in send_bytes
+    self._send_bytes(m[offset:offset + size])
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 427, in _send_bytes
+    self._send(header + buf)
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 384, in _send
+    n = write(self._handle, buf)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/pool.py", line 136, in worker
+    put((job, i, (False, wrapped)))
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/queues.py", line 377, in put
+    self._writer.send_bytes(obj)
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 200, in send_bytes
+    self._send_bytes(m[offset:offset + size])
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 427, in _send_bytes
+    self._send(header + buf)
+  File "/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/connection.py", line 384, in _send
+    n = write(self._handle, buf)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe
+/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

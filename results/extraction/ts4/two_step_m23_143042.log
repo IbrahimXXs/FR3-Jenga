@@ -1,0 +1,22 @@
+robot control: real-time (SCHED_FIFO)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+live grasp: cube [189.2, 353.0, 224.1] mm; stored plan differs by 0.052 rad
+handle turned 3.5 deg from the first pick-up (the hand follows it)
+rod tip pixel after the pick-up [659.0, 525.0] (information only; the stroke uses the nominal tip)
+[20261116-143139] marker 23: stroke 40 mm after a 100 mm approach line, hand roll 180 deg
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1745, in <module>
+    ts.goto(np.array(ts.pick["q_pre"]), "home above the tool")
+^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1699, in main
+    print("DRAG DONE" + ("" if ok else " (stacking not confirmed)"), flush=True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 886, in experiment
+    self.run(self.plan(self.arm.q, qs_full[0], f"to the waypoint in front of marker {marker}", seed=6), "to the waypoint")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 203, in plan
+    return self._plan_ompl(q0, q1, title, seed, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 603, in _plan_ompl
+    raise RuntimeError(f"{title}: no collision-free path (start in collision with {start[:4]}, goal in collision with {goal[:4]}); start q {np.round(q0, 4).tolist()}")
+RuntimeError: to the waypoint in front of marker 23: no collision-free path (start in collision with [], goal in collision with []); start q [-0.0959, -0.9016, 0.9643, -2.4449, 0.7158, 1.7609, -1.9475]

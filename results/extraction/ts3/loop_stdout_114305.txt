@@ -1,0 +1,40 @@
+[11:43:05] start: TWO-STEP on the REAL ROBOT, session ts3
+[11:43:05] re-scan -> scan-data-913 (about 5-25 minutes)
+[11:47:34] tower check: twist +2.5 deg, yaw -43.9 deg, worst tilt 2.2 deg, worst unpushed move 0.0 mm, blocks 54
+[11:47:34] blocks with a no go earlier in this session (left out): markers [97]
+[11:47:34] tower: 54 blocks seen, top layer 20
+[11:48:49] round 1: 22 of 36 candidate blocks are within the robot's reach for both steps (75 s)
+[11:52:33] round 1: imagined in 224 s; best five:
+[11:52:33]    marker  19 layer  3: risk   11.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 11.8  push 1.1 N  pull 0.8 N
+[11:52:33]    marker  47 layer  7: risk   15.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 15.1  push 8.9 N  pull 1.3 N
+[11:52:33]    marker  33 layer  5: risk   18.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 13.6  push 13.0 N  pull 1.3 N
+[11:52:33]    marker  29 layer  4: risk   27.3  P(collapse) 0.17  P(not placed) 0.00  P(slip) 0.00  tower moves 10.0  push 3.4 N  pull 1.2 N
+[11:52:33]    marker  23 layer  3: risk   27.6  P(collapse) 0.17  P(not placed) 0.00  P(slip) 0.00  tower moves 10.3  push 1.4 N  pull 1.0 N
+[11:52:33] chosen: marker 19 (layer 3, slot 2)
+[11:56:40] probe 10 mm: 5.72 N; best particle residual 2.7; belief effective size 16.0
+[11:58:21]   after the update: risk 67.3, P(collapse) 0.25, P(not placed) 0.50, tower moves 22.3 (limit 15) -> no go
+[12:00:10] re-scan -> scan-data-914 (about 5-25 minutes)
+[12:00:47] scan failed:
+tower keep-out: 21 levels high
+viewpoints planned for the tower of state_192.json: 54 blocks, top layer 20
+planning the tour...
+28 viewpoints, about 3.9 min
+
+0/28 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-914
+ main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 142, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 392, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: start -> view 1: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+[12:01:21] could not move back above the tool socket:
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+go above the tool socket: stopped (borted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]); planning again from here at 0.070 of the joint speed (attempt 2)
+/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 392, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: go above the tool socket: ControlException: Motion finished commanded, but the robot is still moving! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity", "communication_constraints_violation"]
+control_command_success_rate: 1
+
+[12:01:21] no usable scan: the tower may have collapsed; stopping
+[12:01:21] finished: 0 blocks pulled and stacked, outcome 'no scan'

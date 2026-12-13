@@ -1,0 +1,13 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+  top look: layer 17 slot 0: surface at 553 mm (taken; a block's top is at 560 mm)
+  top look: layer 17 slot 1: surface at 554 mm (taken; a block's top is at 560 mm)
+  top look: layer 17 slot 2: surface at 555 mm (taken; a block's top is at 560 mm)
+place: layer 18 slot 1 (a new layer), centre [453.0, -7.0, 576.0] mm
+grasp: hand tilted 15 deg outward, pads 20 mm from the far end
+far end marker 82: the block is 55 mm out (expected 61), -5 mm sideways, end face centre at 418 mm (scan 422)
+grasped: width 50.4 mm
+pulled out
+lowered: reached the place height
+confirm: block top at 584 mm (expected 591)
+STACKED: layer 18 slot 1, confirmed
+TWO-STEP DONE

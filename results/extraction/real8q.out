@@ -1,0 +1,34 @@
+[14:51:23] start: REAL ROBOT, state state_148.json, 50 blocks, session real8, reachable markers 27
+[14:51:23] reusing the forecast of 27 candidates from /tmp/claude-1003/-home-yuhaowang-Documents-FR3-Jenga/d606b578-d350-43f2-97dc-5032660f3cc5/scratchpad/real8_log_copy6.jsonl (same scan, same belief); imagining 0 more
+[14:51:23] outside the calibrated domain: block 38 (layer 12) turned 41 deg / 86 mm along its axis; 5 candidates touching them get the collapse cost (blocks [33, 34, 39, 40, 41])
+[14:51:23] round 5: 27 candidates imagined in 0 s; best five:
+[14:51:23]    marker  95 block 47 layer 15 slot 2: risk   29.8  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  29.8  peak   3.2 N
+[14:51:23]    marker  55 block 27 layer  9 slot 0: risk   30.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  30.2  peak  10.5 N
+[14:51:23]    marker  33 block 16 layer  5 slot 1: risk   40.6  P(collapse) 0.00  P(force>14 N) 0.25  P(not out) 0.25  disturbance  23.1  peak  13.8 N
+[14:51:23]    marker  85 block 42 layer 14 slot 2: risk   47.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  47.2  peak   3.9 N
+[14:51:23]    marker  73 block 36 layer 12 slot 2: risk   65.5  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 1.00  disturbance  25.5  peak   4.9 N
+[14:51:23] chosen: marker 95 (block 47, layer 15, slot 2)
+[14:53:44] probe 10 mm: observed force 1.44 N, forecast 0.69 +- 0.01 N; best particle residual 1.4, median 1.7
+[14:53:44]   belief updated: effective sample size 16.0 of 16
+[14:53:54]   after the update: marker  95 block 47 layer 15 slot 2: risk   23.8  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  23.8  peak   2.8 N
+[14:53:54] extracting marker 95 (slow, then three times faster after half way)
+[14:55:56] re-scan -> scan-data-621 (about 5-25 minutes)
+[15:01:25] reconstruction failed:
+24 views, markers per view: [15, 15, 20, 23, 33, 21, 21, 20, 22, 26, 29, 27, 29, 35, 8, 11, 13, 32, 21, 16, 23, 26, 25, 24]
+92 markers fitted, 49 blocks, 0 moved during the scan
+91 markers fitted, 49 blocks, 1 moved during the scan
+91 markers fitted, 49 blocks, 1 moved during the scan
+reconstructed 49/54 blocks in 31.6 s; missing blocks [22, 29, 31, 35, 52]
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/scripts/reconstruct_tower.py", line 282, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/scripts/reconstruct_tower.py", line 172, in main
+    twin_config, marker_ids, block_names = to_survey_config(rec, config)
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/reconstruct_export.py", line 112, in to_survey_config
+    nom = nominal[name]
+          ~~~~~~~^^^^^^
+KeyError: 'block_-2_0'
+
+[15:01:25] no usable scan after the extraction: the tower may have collapsed; stopping (please check the tower)
+[15:01:25] finished: 4 blocks extracted, outcome 'no scan after extraction'

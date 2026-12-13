@@ -1,0 +1,32 @@
+[14:37:26] start: REAL ROBOT, state state_147.json, 50 blocks, session real8, reachable markers 27
+[14:37:27] reusing the forecast of 27 candidates from /tmp/claude-1003/-home-yuhaowang-Documents-FR3-Jenga/d606b578-d350-43f2-97dc-5032660f3cc5/scratchpad/real8_log_copy5.jsonl (same scan, same belief); imagining 0 more
+[14:37:27] round 5: 27 candidates imagined in 0 s; best five:
+[14:37:27]    marker  83 block 41 layer 13 slot 2: risk   10.8  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  10.8  peak   6.6 N
+[14:37:27]    marker  55 block 27 layer  9 slot 0: risk   27.5  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  27.5  peak   8.4 N
+[14:37:27]    marker  95 block 47 layer 15 slot 2: risk   28.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  28.2  peak   2.9 N
+[14:37:27]    marker  85 block 42 layer 14 slot 2: risk   49.3  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.28  disturbance  38.2  peak   3.4 N
+[14:37:27]    marker  33 block 16 layer  5 slot 1: risk   55.4  P(collapse) 0.00  P(force>14 N) 0.73  P(not out) 0.20  disturbance  25.3  peak  14.2 N
+[14:37:27] chosen: marker 83 (block 41, layer 13, slot 2)
+[14:40:05] probe 10 mm: observed force 2.31 N, forecast 1.85 +- 1.19 N; best particle residual 0.9, median 3.8
+[14:40:05]   belief updated: effective sample size 16.0 of 16
+[14:40:19]   after the update: marker  83 block 41 layer 13 slot 2: risk   13.5  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  13.5  peak   5.9 N
+[14:40:19] extracting marker 83 (slow, then three times faster after half way)
+[14:40:28] extraction failed:
+ mm/s; 28 s, peak joint speed 0.41 of the limit, peak joint acceleration 4.69 rad/s^2
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 633, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 625, in main
+    cal.probe_then_extract(int(marker), float(probe_mm), float(speed), Path(args.decision_dir))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 452, in probe_then_extract
+    self.experiment(marker, 0.0, speed, extract=True)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 368, in experiment
+    raise RuntimeError("the extraction trajectory is too fast for the joints")
+RuntimeError: the extraction trajectory is too fast for the joints
+
+[14:40:34]   retreat: no straight retreat found from the real pose: not moving
+[14:40:38]   marker-200 viewpoint: largest joint change from the pose above the socket 0.13 rad (stored viewpoint 0.80 rad); q [0.973, -0.351, -0.147, -2.34, -0.064, 1.977, 0.087]
+the tool could not be put back: stopping
+marker-200 viewpoint: largest joint change from the pose above the socket 0.13 rad (stored viewpoint 0.80 rad); q [0.973, -0.351, -0.147, -2.34, -0.064, 1.977, 0.087]
+ntimeError: to above the socket: no collision-free path (start in collision with ['keep_out_151 / fh_tool_rod', 'keep_out_152 / fh_tool_rod', 'keep_out_153 / fh_tool_rod', 'keep_out_154 / fh_tool_rod'], goal in collision with []); start q [0.3759, -0.9265, -1.4601, -2.7097, -2.1728, 3.9688, 0.0229]
+

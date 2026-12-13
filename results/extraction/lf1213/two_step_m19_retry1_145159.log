@@ -1,0 +1,29 @@
+robot control: normal priority (no real-time permission)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+above the tower top: the arm stands inside the clearance margin (keep_out_9 / body:fh_right_finger): planning the way out with 10 mm
+  top look: layer 18 slot 0: surface at 552 mm (free; a block's top is at 590 mm)
+  top look: layer 18 slot 1: surface at 582 mm (taken; a block's top is at 590 mm)
+  top look: layer 18 slot 2: surface at 552 mm (free; a block's top is at 590 mm)
+  top look: the twin's choice, slot 2, is free too: placing there
+place height: 573 mm from the scan (depth gave 567 mm)
+place: layer 18 slot 2, centre [407.0, 29.0, 573.0] mm
+set-down: 15 mm from the neighbour, then 4 mm past the touch: the twin's best
+grasp: hand tilted 20 deg outward, pads 20 mm from the far end
+far end marker 18: the block is 66 mm out (expected 68), -2 mm sideways, end face centre at 106 mm (scan 110)
+gripper temperature 46 C
+grasped: width 49.7 mm
+  force guard [pull the block out]: 2.1 N in the first 50 ms, 4.3 N in 300 ms, peak 7.8 N at 5.41 s (sample 5407), limit 35.0 N, wrench from robot
+pulled out
+  force guard [lower onto the tower]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 2.4 N at 0.63 s (sample 627), limit 6.0 N, wrench from computed
+lowered: reached the place height
+  force guard [slide the held block onto its neighbour and 4 mm on]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 1.7 N at 2.83 s (sample 2822), limit 10.0 N, wrench from robot
+held slide: 21 of 21 mm towards the neighbour
+  force guard [push the block in]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 0.6 N at 2.23 s (sample 2226), limit 10.0 N, wrench from robot
+push the block in: 35 of 36 mm
+align: block ends at -78 / +82 mm along it (length seen 160 mm)
+align: the layer below is not clear beside the block: measured against the planned centre
+align: centred (+2.0 mm)
+confirm: block top at 583 mm (expected 588)
+side check: the neighbour's top is not seen
+STACKED: layer 18 slot 2, confirmed
+TWO-STEP DONE

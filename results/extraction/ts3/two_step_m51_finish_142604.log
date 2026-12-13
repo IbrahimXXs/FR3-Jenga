@@ -1,0 +1,29 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+  top look: layer 20 slot 0: surface at 645 mm (taken; a block's top is at 653 mm)
+  top look: layer 20 slot 1: surface at 647 mm (taken; a block's top is at 653 mm)
+  top look: layer 20 slot 2: surface at 616 mm (free; a block's top is at 653 mm)
+place height: 636 mm from the scan (depth gave 630 mm)
+place: layer 20 slot 2, centre [409.0, 16.0, 636.0] mm
+grasp: hand tilted 50 deg outward, pads 20 mm from the far end
+far end marker 50: the block is 59 mm out (expected 65), -0 mm sideways, end face centre at 262 mm (scan 265)
+grasped: width 51.6 mm
+pulled out
+lowering stopped 32 mm above the end of the line (force estimate deviated by 7.0 N (limit 6.0 N)): not letting go; settling, then lowering on
+lowering stopped 31 mm above the end of the line (force estimate deviated by 6.4 N (limit 6.0 N)): not letting go; settling, then lowering on
+lowering stopped 31 mm above the end of the line (force estimate deviated by 7.0 N (limit 6.0 N)): not letting go; settling, then lowering on
+lowering stopped 31 mm above the end of the line (force estimate deviated by 6.1 N (limit 6.0 N)): not letting go; settling, then lowering on
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1434, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 1420, in main
+    ok = ts.pull_and_stack(a.marker)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 765, in pull_and_stack
+    return self.carry_and_place(plan, drop, layer, slot, centre)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 855, in carry_and_place
+    print(f"lowered: {self.guarded_lower(lower)}", flush=True)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 894, in guarded_lower
+    raise RuntimeError("the lowering keeps stopping above the tower: the block is still in the hand")
+RuntimeError: the lowering keeps stopping above the tower: the block is still in the hand

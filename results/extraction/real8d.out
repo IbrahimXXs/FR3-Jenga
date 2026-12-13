@@ -1,0 +1,26 @@
+[13:03:25] start: REAL ROBOT, state state_141.json, 52 blocks, session real8, reachable markers 38
+[13:07:26] round 3: 32 candidates imagined in 241 s; best five:
+[13:07:26]    marker  71 block 35 layer 11 slot 2: risk   18.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  18.2  peak   6.1 N
+[13:07:26]    marker  33 block 16 layer  5 slot 1: risk   21.8  P(collapse) 0.00  P(force>14 N) 0.17  P(not out) 0.00  disturbance  16.8  peak  12.9 N
+[13:07:26]    marker  73 block 36 layer 12 slot 2: risk   26.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.27  disturbance  15.4  peak   5.8 N
+[13:07:26]    marker  55 block 27 layer  9 slot 0: risk   29.8  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  29.8  peak  10.9 N
+[13:07:26]    marker  45 block 22 layer  7 slot 1: risk   30.8  P(collapse) 0.00  P(force>14 N) 0.42  P(not out) 0.00  disturbance  18.3  peak  14.6 N
+[13:07:26] chosen: marker 71 (block 35, layer 11, slot 2)
+[13:08:06] probe failed:
+xtract
+    self.step2_tool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 659, in step2_tool
+    found = self.locate(200, TOOL_MARKER_MM, self.T_fc_raw)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 313, in locate
+    color, depth = self.cam.read_rgbd()
+                   ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+[13:08:08]   (no output)
+the tool could not be put back: stopping
+No RealSense camera found. Check the USB-C cable (use a USB 3 port and cable), then run
+  rs-enumerate-devices -s     and     lsusb | grep -i 8086
+

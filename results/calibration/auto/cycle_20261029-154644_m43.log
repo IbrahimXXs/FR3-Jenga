@@ -1,0 +1,28 @@
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python franka/21_calibrate.py --ip 172.16.0.2 --state /home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_129.json --experiments 43:10.0:4.0
+live grasp: cube [294.0, 375.7, 224.1] mm; stored plan differs by 0.109 rad
+handle turned 0.0 deg from the first pick-up (the hand follows it)
+rod tip not found in the image: planning with the nominal tip
+[20261029-154430] marker 43: stroke 40 mm after a 100 mm approach line, hand roll 0 deg
+  done: peak force deviation 15.3 N, tracking 0.0034 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261029-154430-m43
+ 
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python scripts/calibration_analyze_run.py /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261029-154430-m43
+rod travel 37.6 mm; bias 3.70 N (sd 0.08); force at the end of the push 15.95 N -> contact 12.25 N
+marker  along-push[mm]  lateral[mm]  vertical[mm]  frame sd[mm]
+   33          0.95       -11.10          0.49       0.57
+   35         -4.59       -11.78          0.46       0.36
+   45          1.87        -9.52          0.08       0.35
+   47         -3.27       -11.01          0.15       0.56
+   55          5.02        -8.53         -0.10       0.32
+   57          2.20        -9.86          0.14       0.54
+   59         -4.64        -9.65          0.08       0.34
+   67          6.26        -8.62          0.13       0.29
+   69          1.59        -9.69          0.04       0.33
+   71         -3.06        -8.11          0.18       0.50
+   81          3.20        -9.25          0.20       0.56
+   83         -1.81        -8.02          0.45       1.08
+
+$ /home/yuhaowang/miniconda3/envs/fr-jenga/bin/python scripts/calibration_update_state.py /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261029-154430-m43 /home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_130.json
+pushed block 21: contact at 29.2 mm of rod travel, shifted 8.5 mm along the push; 12 other blocks shifted by their markers -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_130.json
+
+
+--- stderr ---

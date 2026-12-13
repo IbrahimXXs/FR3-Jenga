@@ -1,0 +1,47 @@
+[11:08:19] start: TWO-STEP on the REAL ROBOT, session ts3
+[11:08:19] tower: 54 blocks seen, top layer 20
+[11:10:02] round 1: 29 of 37 candidate blocks are within the robot's reach for both steps (102 s)
+[11:13:40] round 1: imagined in 218 s; best five:
+[11:13:40]    marker  97 layer 16: risk   14.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 14.8  push 4.1 N  pull 1.1 N
+[11:13:40]    marker  23 layer  3: risk   25.9  P(collapse) 0.00  P(not placed) 0.29  P(slip) 0.00  tower moves 14.5  push 2.5 N  pull 0.9 N
+[11:13:40]    marker  51 layer  8: risk   26.7  P(collapse) 0.00  P(not placed) 0.29  P(slip) 0.00  tower moves 15.2  push 2.0 N  pull 1.0 N
+[11:13:40]    marker  33 layer  5: risk   42.7  P(collapse) 0.00  P(not placed) 0.29  P(slip) 0.00  tower moves 17.0  push 10.0 N  pull 1.1 N
+[11:13:40]    marker  45 layer  7: risk   47.3  P(collapse) 0.00  P(not placed) 0.29  P(slip) 0.00  tower moves 22.6  push 12.9 N  pull 1.1 N
+[11:13:40] chosen: marker 97 (layer 16, slot 0)
+[11:15:10] probe 10 mm: 4.27 N; best particle residual 3.8; belief effective size 10.7
+[11:15:25]   after the update: risk 16.5, P(collapse) 0.00, P(not placed) 0.00, tower moves 16.5 (limit 15) -> no go
+[11:15:57] re-scan -> scan-data-911 (about 5-25 minutes)
+[11:16:16] scan failed:
+tower keep-out: 21 levels high
+viewpoints planned for the tower of state_190.json: 54 blocks, top layer 20
+planning the tour...
+g, q_start, tower_present=not args.no_tower, views_limit=args.views, return_start=args.return_start)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/scan.py", line 52, in plan_tour
+    raise RuntimeError("no collision-free path from the current pose to the first viewpoint")
+RuntimeError: no collision-free path from the current pose to the first viewpoint
+
+[11:16:23] re-scan -> scan-data-911 (about 5-25 minutes), attempt 2
+[11:16:42] scan failed:
+tower keep-out: 21 levels high
+viewpoints planned for the tower of state_190.json: 54 blocks, top layer 20
+planning the tour...
+g, q_start, tower_present=not args.no_tower, views_limit=args.views, return_start=args.return_start)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/scan.py", line 52, in plan_tour
+    raise RuntimeError("no collision-free path from the current pose to the first viewpoint")
+RuntimeError: no collision-free path from the current pose to the first viewpoint
+
+[11:16:48] re-scan -> scan-data-911 (about 5-25 minutes), attempt 3
+[11:17:07] scan failed:
+tower keep-out: 21 levels high
+viewpoints planned for the tower of state_190.json: 54 blocks, top layer 20
+planning the tour...
+g, q_start, tower_present=not args.no_tower, views_limit=args.views, return_start=args.return_start)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/scan.py", line 52, in plan_tour
+    raise RuntimeError("no collision-free path from the current pose to the first viewpoint")
+RuntimeError: no collision-free path from the current pose to the first viewpoint
+
+[11:17:13] no usable scan: the tower may have collapsed; stopping
+[11:17:13] finished: 0 blocks pulled and stacked, outcome 'no scan'

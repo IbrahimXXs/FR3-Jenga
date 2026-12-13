@@ -1,0 +1,15 @@
+robot control: real-time (SCHED_FIFO)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+far face seen before the push (24 cm, 35 deg down)
+live grasp: cube [189.2, 353.0, 224.1] mm; stored plan differs by 0.004 rad
+handle turned 0.3 deg from the first pick-up (the hand follows it)
+gripper temperature 49 C
+rod tip not found in the image: planning with the nominal tip
+[20261213-162905] marker 37: stroke 40 mm after a 100 mm approach line, hand roll 0 deg
+  rod tip at pixel [671.5, 504.0] (nominal [663.0, 503.0], limit +-45)
+  force guard [push]: 3.6 N in the first 50 ms, 3.6 N in 300 ms, peak 4.1 N at 9.27 s (sample 9260), limit 17.0 N, wrench from robot
+  done: peak force deviation 4.1 N, tracking 0.0006 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261213-162905-m37
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261213-162905-m37; holding the tool and waiting for the decision
+decision: do not extract
+  force guard [insert]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 6.4 N at 6.10 s (sample 6066), limit 6.0 N, wrench from robot
+tool returned: the tool is back in its socket, the hand is empty

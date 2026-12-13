@@ -1,0 +1,24 @@
+[15:08:16] start: TWO-STEP on the REAL ROBOT, session ts3
+[15:08:16] blocks with a no go earlier in this session (left out): markers [19, 97]
+[15:08:16] tower: 54 blocks seen, top layer 20
+[15:11:07] round 1: 34 of 68 candidate blocks are within the robot's reach for both steps (171 s)
+[15:15:19] round 1: imagined in 252 s; best five:
+[15:15:19]    marker  33 layer  5: risk    9.7  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 9.7  push 2.3 N  pull 0.8 N
+[15:15:19]    marker  23 layer  3: risk   10.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 10.0  push 0.9 N  pull 0.8 N
+[15:15:19]    marker  84 layer 14: risk   10.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 10.3  push 3.2 N  pull 1.5 N
+[15:15:19]    marker  45 layer  7: risk   23.4  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 16.9  push 7.4 N  pull 1.1 N
+[15:15:19]    marker  17 layer  2: risk   55.5  P(collapse) 0.22  P(not placed) 0.00  P(slip) 0.00  tower moves 19.5  push 15.4 N  pull 1.2 N
+[15:15:19] chosen: marker 33 (layer 5, slot 1)
+[15:15:19] machine load 14.3 (limit 10; other users' jobs): the robot waits so its control is not starved (timing reflexes); 0 min so far
+[15:20:00] probe 10 mm: 0.14 N; best particle residual 0.6; belief effective size 12.9
+[15:21:18]   after the update: risk 10.0, P(collapse) 0.00, P(not placed) 0.00, tower moves 10.0 (limit 15) -> GO
+[15:24:50]   after the push: neighbour(s) out of place [(20, [40, 41], 128.2)]: rescanning
+[15:24:50] re-scan -> scan-data-922 (about 5-25 minutes)
+[15:30:07] tower check: twist -0.3 deg, yaw -45.0 deg, worst tilt 2.1 deg, worst unpushed move 1.8 mm, blocks 54
+[15:30:30]   rescan: moved a lot []; pulling marker 33 as it is: P(collapse) 0.00 -> pull (no neighbour out a lot; 24 s)
+[15:33:42] re-scan -> scan-data-923 (about 5-25 minutes)
+[15:38:09] tower check: twist +0.3 deg, yaw -44.7 deg, worst tilt 2.0 deg, worst unpushed move 30.4 mm, blocks 54
+[15:38:09]   scan: blocks missing []; marker 33's block is in layer 21; problems []
+[15:38:09] STACKED: marker 33 is now on top (layer 21); 1 so far
+/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

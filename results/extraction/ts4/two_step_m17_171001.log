@@ -1,0 +1,13 @@
+robot control: real-time (SCHED_FIFO)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+far face seen before the push (24 cm, 35 deg down)
+marker 200 [0.1, -1.3, -0.2] mm from the saved placement: the tool is in its socket
+side grasp: hand coming in along [0.93, -0.37, 0.0], fingers closing along [0.37, 0.93, -0.0]
+handle gripped from the side at 29.2 mm, 60 N (TCP 225.8 mm high)
+[20261116-171201] marker 17: stroke 40 mm after a 100 mm approach line, hand roll 0 deg (side grasp)
+  done: peak force deviation 0.0 N, tracking 0.0015 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261116-171201-m17
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261116-171201-m17; holding the tool and waiting for the decision
+decision: do not extract
+side insertion 1: seated (TCP [189.3, 353.4, 224.9] mm, handle centre [189.2, 353.0, 225.8])
+the tool is back in its socket (side grasp)
+tool returned: the tool is back in its socket, the hand is empty

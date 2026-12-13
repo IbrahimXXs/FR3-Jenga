@@ -1,0 +1,66 @@
+[14:02:59] start: REAL ROBOT, state state_145.json, 51 blocks, session real8, reachable markers 28
+[14:02:59] reusing the forecast of 28 candidates from /tmp/claude-1003/-home-yuhaowang-Documents-FR3-Jenga/d606b578-d350-43f2-97dc-5032660f3cc5/scratchpad/real8_log_copy4.jsonl (same scan, same belief); imagining 0 more
+[14:02:59] round 4: 28 candidates imagined in 0 s; best five:
+[14:02:59]    marker  83 block 41 layer 13 slot 2: risk   17.7  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  17.7  peak   6.3 N
+[14:02:59]    marker  45 block 22 layer  7 slot 1: risk   24.4  P(collapse) 0.00  P(force>14 N) 0.14  P(not out) 0.14  disturbance  14.6  peak  13.1 N
+[14:02:59]    marker  33 block 16 layer  5 slot 1: risk   30.6  P(collapse) 0.00  P(force>14 N) 0.40  P(not out) 0.00  disturbance  18.4  peak  13.0 N
+[14:02:59]    marker  95 block 47 layer 15 slot 2: risk   32.4  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  32.4  peak   3.0 N
+[14:02:59]    marker  55 block 27 layer  9 slot 0: risk   46.4  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.40  disturbance  30.2  peak  10.7 N
+[14:02:59] chosen: marker 83 (block 41, layer 13, slot 2)
+[14:04:40] probe failed:
+brate.py", line 320, in experiment
+    self.run(self.plan(self.arm.q, qs_full[0], f"to the waypoint in front of marker {marker}", seed=6), "to the waypoint")
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 514, in run
+    return self.arm.run(path, label_text, tower=tower, on_tick=self.on_tick, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: to the waypoint: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_acceleration_discontinuity"]
+
+[14:04:47]   retreat: no straight retreat found from the real pose: not moving
+[14:05:36]   to above the socket: stopped by a timing reflex (borted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]); planning again from here (attempt 2)
+[14:08:49] round 4: 27 candidates imagined in 193 s; best five:
+[14:08:49]    marker  45 block 22 layer  7 slot 1: risk   25.4  P(collapse) 0.00  P(force>14 N) 0.15  P(not out) 0.15  disturbance  14.6  peak  13.4 N
+[14:08:49]    marker  95 block 47 layer 15 slot 2: risk   32.0  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  32.0  peak   2.9 N
+[14:08:49]    marker  33 block 16 layer  5 slot 1: risk   39.3  P(collapse) 0.00  P(force>14 N) 0.68  P(not out) 0.00  disturbance  18.8  peak  13.3 N
+[14:08:49]    marker  85 block 42 layer 14 slot 2: risk   48.1  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.15  disturbance  41.9  peak   3.5 N
+[14:08:49]    marker  23 block 11 layer  3 slot 2: risk   57.3  P(collapse) 0.00  P(force>14 N) 0.15  P(not out) 0.85  disturbance  18.8  peak  11.3 N
+[14:08:49] chosen: marker 45 (block 22, layer 7, slot 1)
+[14:11:27] probe 10 mm: observed force 0.69 N, forecast 1.17 +- 0.60 N; best particle residual 0.3, median 0.8
+[14:11:27]   belief updated: effective sample size 9.2 of 16
+[14:12:06]   after the update: marker  45 block 22 layer  7 slot 1: risk   15.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.05  disturbance  13.3  peak  13.1 N
+[14:12:06] extracting marker 45 (slow, then three times faster after half way)
+[14:14:02] re-scan -> scan-data-551 (about 5-25 minutes)
+[14:17:37] tower check: twist -12.3 deg, yaw 127.3 deg, worst tilt 2.5 deg, worst unpushed move 0.8 mm, blocks 50
+[14:17:37]   scan: blocks gone [22]; problems []
+[14:17:49]   reach recomputed: 27 faces admit the full stroke
+[14:17:49] extracted so far: 4 [31, 29, 35, 22]
+[14:20:34] round 5: 27 candidates imagined in 165 s; best five:
+[14:20:34]    marker  83 block 41 layer 13 slot 2: risk   10.8  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  10.8  peak   6.6 N
+[14:20:34]    marker  55 block 27 layer  9 slot 0: risk   27.5  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  27.5  peak   8.4 N
+[14:20:34]    marker  95 block 47 layer 15 slot 2: risk   28.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  28.2  peak   2.9 N
+[14:20:34]    marker  85 block 42 layer 14 slot 2: risk   49.3  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.28  disturbance  38.2  peak   3.4 N
+[14:20:34]    marker  33 block 16 layer  5 slot 1: risk   55.4  P(collapse) 0.00  P(force>14 N) 0.73  P(not out) 0.20  disturbance  25.3  peak  14.2 N
+[14:20:34] chosen: marker 83 (block 41, layer 13, slot 2)
+[14:21:46] probe failed:
+dware.py", line 40, in __init__
+    profile = self._start()
+              ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 77, in _start
+    return self._start()
+           ^^^^^^^^^^^^^
+  [Previous line repeated 2 more times]
+  File "/home/yuhaowang/Documents/FR3-Jenga/camera/hardware.py", line 65, in _start
+    self.pipeline.wait_for_frames(5000)
+RuntimeError: Frame didn't arrive within 5000
+
+[14:21:47]   (no output)
+the tool could not be put back: stopping
+RealSense D405 does not offer 1280x720 colour; see rs-enumerate-devices -c
+

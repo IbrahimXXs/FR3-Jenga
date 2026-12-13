@@ -1,0 +1,59 @@
+{
+  "scene": {
+    "scene": "tower",
+    "block_dimensions": [
+      0.152,
+      0.05,
+      0.0305
+    ],
+    "block_mass": 0.155,
+    "tower_xy": [
+      0.0,
+      0.0
+    ],
+    "tower_yaw": 0.7853981633974483,
+    "robot_base_position": [
+      -0.46,
+      0.0,
+      0.4
+    ]
+  },
+  "camera": {
+    "width": 1280,
+    "height": 720,
+    "fovy_deg": 58.68,
+    "mount_position": [
+      0.0336,
+      -0.0482,
+      0.0666
+    ],
+    "mount_rpy_deg": [
+      0.97,
+      0.23,
+      44.36
+    ],
+    "housing_offset": [
+      0.009,
+      0.0,
+      -0.0073
+    ]
+  },
+  "marker": {
+    "size": 0.02,
+    "dictionary": "DICT_5X5_250",
+    "first_id": 0
+  },
+  "planning": {
+    "views_per_marker": 2
+  },
+  "hand": {
+    "enabled": true
+  },
+  "tool_stand": {
+    "enabled": true,
+    "x": 0.1885,
+    "y": 0.3537,
+    "cube_top": 0.2402,
+    "marker_yaw_deg": -74.7
+  }
+}

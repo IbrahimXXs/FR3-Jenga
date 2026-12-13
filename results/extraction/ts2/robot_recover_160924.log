@@ -1,0 +1,3 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+the robot is not on the planned stroke line (closest 0.0322 rad): retreating along a line built from the real pose
+backing out 100 mm along a straight line from the real pose

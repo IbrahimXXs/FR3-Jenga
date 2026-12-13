@@ -1,0 +1,90 @@
+[14:03:26] new tower: this build's lists [] archived in archive_20261213-140326; the per-block model carries over (base model)
+[14:03:26] belief: going on with this session's copy of the base model
+[14:03:26] start: TWO-STEP on the REAL ROBOT, session lf1213
+[14:03:26] re-scan -> scan-data-947 (about 5-25 minutes)
+[14:07:13] tower check: twist -1.6 deg, yaw -45.0 deg, worst tilt 2.5 deg, worst unpushed move 0.0 mm, blocks 54
+[14:07:13] tower: 54 blocks seen, top layer 17
+[14:07:13] new tower: every block is in its calibration place: each numbered block keeps its own calibrated values
+[14:07:13] layer-first: while allowed layers hold 3 blocks, one of them is drawn at random each round (seed from the clock)
+[14:07:42]   layer-first: layer 15 drawn at random from 15 full layers [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]: 3 of 6 faces reachable, 2 pass the go rule (29 s)
+[14:07:42] round 1: imagined in 0 s; best five:
+[14:07:42]    marker  91 layer 15: risk    3.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 3.8  push 1.8 N  pull 1.2 N
+[14:07:42]    marker  95 layer 15: risk    5.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 5.1  push 1.6 N  pull 0.8 N
+[14:07:42]    marker  93 layer 15: risk 2133.1  P(collapse) 1.00  P(not placed) 1.00  P(slip) 0.00  P(tip) 0.00  tower moves 1993.1  push 5.1 N  pull 1.3 N
+[14:07:42] chosen: marker 91 (layer 15, slot 2)
+[14:07:50]   placing (twin, 8 s): layer 18 slot 1: set down 0 mm from the neighbour, slid onto it and 0 mm on; rests level 100 % (worst aim), neighbour moved 0.0 mm (1 set-downs tried)
+[14:07:50]   hand 44 C: ok
+[14:10:32] probe 10 mm: 0.36 N; best particle residual 0.2; belief effective size 13.3
+[14:10:43]   after the update: risk 3.8, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 3.8 (limit 25) -> GO
+[14:15:11]   the robot stopped after the block was let go on top: pushing it in, aligning it and onto its neighbour, then home
+[14:15:55]   the sequence ended without stacking (see the log)
+[14:15:55] re-scan -> scan-data-948 (about 5-25 minutes)
+[14:19:20] tower check: twist -0.7 deg, yaw -44.8 deg, worst tilt 2.3 deg, worst unpushed move 1.3 mm, blocks 54
+[14:19:20]   scan: blocks missing []; marker 91's block is in layer 18; problems []
+[14:19:20] STACKED: marker 91 is now on top (layer 18); 1 so far
+[14:24:23]   layer-first: layer 12 drawn at random from 14 full layers [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16]: 2 of 6 faces reachable, 2 pass the go rule (303 s)
+[14:24:23] round 2: imagined in 0 s; best five:
+[14:24:23]    marker  73 layer 12: risk    6.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 6.0  push 3.0 N  pull 1.3 N
+[14:24:23]    marker  75 layer 12: risk   22.6  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 22.6  push 10.2 N  pull 1.2 N
+[14:24:23] chosen: marker 73 (layer 12, slot 0), the tool gripped from its side
+[14:25:50]   placing (twin, 86 s): layer 18 slot 2: set down 15 mm from the neighbour, slid onto it and 4 mm on; rests level 100 % (worst aim), neighbour moved 3.5 mm (26 set-downs tried)
+[14:25:50]   hand 45 C: ok
+[14:28:18] probe 10 mm: 0.46 N; best particle residual 0.2; belief effective size 11.9
+[14:28:42]   after the update: risk 4.4, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 4.4 (limit 25) -> GO
+[14:28:52]   the robot stopped with the tool in the hand (Motion finished commanded, but the robot is still moving! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]): backing out and putting the tool back
+[14:30:01]   retreat: the tool is back in its socket (side grasp)
+[14:30:01]   a setup failure before the push: rescan, then marker 73 once more
+[14:30:01]   the sequence ended without stacking (see the log)
+[14:30:01] re-scan -> scan-data-949 (about 5-25 minutes)
+[14:31:04] scan failed:
+ift 0.00001 rad)
+view 3/23 captured (8 frames, q drift 0.00002 rad)
+view 4/23 captured (8 frames, q drift 0.00001 rad)
+view 5/23 captured (8 frames, q drift 0.00002 rad)
+view 6/23 captured (8 frames, q drift 0.00001 rad)
+
+6/23 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-949
+a/14_capture_scan.py", line 200, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 142, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 493, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: view 6 -> view 7: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_acceleration_discontinuity"]
+
+[14:31:19] re-scan -> scan-data-949 (about 5-25 minutes), attempt 2
+[14:35:08] tower check: twist -0.5 deg, yaw -44.9 deg, worst tilt 2.1 deg, worst unpushed move 2.5 mm, blocks 54
+[14:35:08]   scan: blocks missing []; marker 73's block is in layer 12; problems []
+[14:37:53]   layer-first: layer 3 drawn at random from 14 full layers [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16]: 3 of 6 faces reachable, 2 pass the go rule (165 s)
+[14:37:53] round 2: imagined in 0 s; best five:
+[14:37:53]    marker  19 layer  3: risk   15.2  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 15.2  push 8.5 N  pull 1.2 N
+[14:37:53]    marker  23 layer  3: risk   37.0  P(collapse) 0.18  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 18.5  push 2.2 N  pull 0.7 N
+[14:37:53]    marker  21 layer  3: risk 3177.3  P(collapse) 1.00  P(not placed) 1.00  P(slip) 0.00  P(tip) 0.00  tower moves 3007.3  push 28.1 N  pull 1.6 N
+[14:37:53] chosen: marker 19 (layer 3, slot 2), the tool gripped from its side
+[14:39:20]   placing (twin, 87 s): layer 18 slot 2: set down 15 mm from the neighbour, slid onto it and 4 mm on; rests level 100 % (worst aim), neighbour moved 3.5 mm (26 set-downs tried)
+[14:39:20]   hand 46 C: ok
+[14:42:55] probe 10 mm: 1.96 N; best particle residual 0.0; belief effective size 10.8
+[14:44:19]   after the update: risk 15.8, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 15.8 (limit 25) -> GO
+[14:47:38]   the robot stopped after the push, before the grasp (RuntimeError: the protruding block is not where it should be: not grasping): grasp, pull and stack again (attempt 1)
+[14:47:38] re-scan -> scan-data-950 (about 5-25 minutes)
+[14:47:52] scan failed:
+tower keep-out: 19 levels high
+viewpoints planned for the tower of state_233.json: 54 blocks, top layer 18
+robot control: normal priority (no real-time permission)
+planning the tour...
+.return_start)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/scan.py", line 44, in plan_tour
+    raise RuntimeError(f"the current pose collides with the tower: {world.collisions(q_start)[:3]}")
+RuntimeError: the current pose collides with the tower: ['keep_out_10 / fr3_link5_collision', 'keep_out_10 / fr3_link6_collision', 'keep_out_11 / body:fh_hand']
+
+[14:48:16] re-scan -> scan-data-950 (about 5-25 minutes), attempt 2
+[14:51:59] tower check: twist -0.4 deg, yaw -44.8 deg, worst tilt 2.1 deg, worst unpushed move 14.3 mm, blocks 54
+[14:51:59]   rescan: the pushed block is level: grasp it as the scan shows it
+[14:54:37]   the stacked block is in the scan's tower model (state_235.json)
+[14:54:37] re-scan -> scan-data-951 (about 5-25 minutes)
+[14:58:23] tower check: twist -0.1 deg, yaw -44.9 deg, worst tilt 2.1 deg, worst unpushed move 5.9 mm, blocks 54
+[14:58:23]   scan: blocks missing []; marker 19's block is in layer 18; problems []
+[14:58:23] STACKED: marker 19 is now on top (layer 18); 2 so far
+/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

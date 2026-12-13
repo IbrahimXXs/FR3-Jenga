@@ -1,0 +1,11 @@
+[12:23:09] probe failed:
+nts(args.experiments) if args.experiments else [(args.extract, 0.0, 4.0)])
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 380, in sequence
+    self.experiment(marker, push_mm, speed, extract=getattr(self.args, "extract", None) == marker)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 320, in experiment
+    raise RuntimeError(f"the tool has turned in the hand: rod tip at pixel {tip_px.tolist()}, expected {np.round(ref, 0).tolist()} +- {TIP_PX_TOL:.0f}; not pushing")
+RuntimeError: the tool has turned in the hand: rod tip at pixel [678.0, 533.0], expected [664.0, 462.0] +- 10; not pushing
+
+no complete run was produced (see the output above)
+
+[12:23:13]   (no output)

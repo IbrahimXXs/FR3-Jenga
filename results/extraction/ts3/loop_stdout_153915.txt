@@ -1,0 +1,7 @@
+[15:39:15] start: TWO-STEP on the REAL ROBOT, session ts3
+[15:39:15] blocks with a no go earlier in this session (left out): markers [19, 97]
+[15:39:15] tower: 54 blocks seen, top layer 21
+[15:39:15] block 20 (markers 40/41, layer 6) is out of place: 30 mm out, turned 25 deg: taking it out first, no choosing
+[15:40:13] machine load 17.5 (limit 10; other users' jobs): the robot waits so its control is not starved (timing reflexes); 0 min so far
+[15:41:44]   the drag of block 20 failed: see drag_b20_154013.log
+[15:42:22] finished: 0 blocks pulled and stacked, outcome 'dragged neighbour: drag failed'

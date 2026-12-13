@@ -1,0 +1,8 @@
+[14:26:04] start: TWO-STEP on the REAL ROBOT, session ts3
+[14:26:04] blocks with a no go earlier in this session (left out): markers [19, 97]
+[14:26:04] tower: 54 blocks seen, top layer 20
+[14:26:04] marker 51 (layer 8) already stands 65 mm out: finishing it first (grasp, pull, stack; no tool, no probe, no push)
+[14:28:47]   the robot stopped after the block was let go on top: lifting the open hand off and going home
+[14:28:52]   the robot process stopped: RuntimeError: the fingers are at 51 mm: they may hold the block or the tool; not moving
+[14:28:52]   STOPPING: check the robot and the tower (the hand may hold the tool or a block); the log says where it stopped
+[14:28:52] finished: 0 blocks pulled and stacked, outcome 'robot stopped'

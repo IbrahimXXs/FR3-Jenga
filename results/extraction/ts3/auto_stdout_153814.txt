@@ -1,0 +1,4 @@
+[15:38:15] AUTO: unattended two-step extraction, session ts3 (at most 5 automatic restarts)
+[15:38:15] AUTO: machine load 12.3 (limit 10; other users' jobs): waiting before the robot starts (0 min so far)
+[15:42:22] AUTO: the loop ended: dragged neighbour: drag failed (dragged neighbour: drag failed)
+[15:42:22] AUTO: 'dragged neighbour: drag failed' is about the tower or the plan, not a robot hiccup: not restarting

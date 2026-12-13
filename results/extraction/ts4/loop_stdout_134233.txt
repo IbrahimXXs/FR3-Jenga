@@ -1,0 +1,53 @@
+[13:42:33] start: TWO-STEP on the REAL ROBOT, session ts4
+[13:42:33] re-scan -> scan-data-924 (about 5-25 minutes)
+[13:43:01] scan failed:
+tower keep-out: 22 levels high
+viewpoints planned for the tower of state_199.json: 54 blocks, top layer 21
+planning the tour...
+30 viewpoints, about 4.0 min
+
+0/30 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-924
+scan.py", line 142, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 392, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: start -> view 1: ControlException: Motion finished commanded, but the robot is still moving! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity", "communication_constraints_violation"]
+control_command_success_rate: 1
+
+[13:43:13] re-scan -> scan-data-924 (about 5-25 minutes), attempt 2
+[13:43:48] scan failed:
+tower keep-out: 22 levels high
+viewpoints planned for the tower of state_199.json: 54 blocks, top layer 21
+planning the tour...
+30 viewpoints, about 4.0 min
+
+0/30 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-924
+/Documents/FR3-Jenga/franka/14_capture_scan.py", line 142, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 392, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: start -> view 1: ControlException: Motion finished commanded, but the robot is still moving! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+control_command_success_rate: 1
+
+[13:44:09] re-scan -> scan-data-924 (about 5-25 minutes), attempt 3
+[13:49:15] tower check: twist -1.8 deg, yaw 134.5 deg, worst tilt 2.0 deg, worst unpushed move 0.0 mm, blocks 54
+[13:49:15] blocks with a no go earlier in this session (left out): markers [19, 97]
+[13:49:15] tower: 54 blocks seen, top layer 21
+[13:53:58] round 1: 31 of 64 candidate blocks are within the robot's reach for both steps (283 s)
+[13:57:48] round 1: imagined in 230 s; best five:
+[13:57:48]    marker  84 layer 14: risk    9.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 9.3  push 3.1 N  pull 1.4 N
+[13:57:48]    marker  23 layer  3: risk   10.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 10.3  push 0.9 N  pull 0.8 N
+[13:57:48]    marker  67 layer 11: risk   16.6  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 16.6  push 8.2 N  pull 1.0 N
+[13:57:48]    marker  45 layer  7: risk   23.3  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 18.4  push 8.8 N  pull 1.2 N
+[13:57:48]    marker  17 layer  2: risk   63.1  P(collapse) 0.16  P(not placed) 0.00  P(slip) 0.00  tower moves 33.6  push 13.3 N  pull 1.2 N
+[13:57:48] chosen: marker 84 (layer 14, slot 2), the tool gripped from its side
+[13:57:48] machine load 16.5 (limit 10; other users' jobs): the robot waits so its control is not starved (timing reflexes); 0 min so far
+[14:01:30] probe 10 mm: 0.23 N; best particle residual 0.1; belief effective size 12.9
+[14:01:57]   after the update: risk 8.7, P(collapse) 0.00, P(not placed) 0.00, tower moves 8.7 (limit 15) -> GO
+[14:03:28]   the robot stopped with the tool in the hand (aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity", "communication_constraints_violation"]): backing out and putting the tool back
+[14:03:33]   retreat along the log: the robot is 3.0084 rad away from the last logged pose: not moving
+[14:04:13]   the tool is back in its socket (side grasp)
+[14:04:13]   the robot stopped after the push, before the grasp (aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity", "communication_constraints_violation"]): grasp, pull and stack again (attempt 1)
+[14:05:56]   the robot process stopped: RuntimeError: above the tower top: NetworkException: libfranka: server closed connection
+[14:05:56]   STOPPING: check the robot and the tower (the hand may hold the tool or a block); the log says where it stopped
+[14:05:56] finished: 0 blocks pulled and stacked, outcome 'robot stopped'

@@ -1,0 +1,43 @@
+robot control: real-time (SCHED_FIFO)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+far face seen before the push (24 cm, 50 deg down)
+live grasp: cube [189.2, 353.0, 224.1] mm; stored plan differs by 0.025 rad
+handle turned 1.7 deg from the first pick-up (the hand follows it)
+gripper temperature 47 C
+rod tip pixel after the pick-up [662.0, 498.0] (information only; the stroke uses the nominal tip)
+[20261117-145112] marker 55: stroke 40 mm after a 100 mm approach line, hand roll 90 deg
+  rod tip at pixel [670.0, 500.0] (nominal [663.0, 503.0], limit +-45)
+  force guard [push]: 2.0 N in the first 50 ms, 2.0 N in 300 ms, peak 3.2 N at 9.69 s (sample 9681), limit 17.0 N, wrench from robot
+  done: peak force deviation 3.2 N, tracking 0.0008 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261117-145112-m55
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261117-145112-m55; holding the tool and waiting for the decision
+decision: PUSH, PULL AND STACK
+[20261117-145344] marker 55: stroke 82 mm after a 100 mm approach line, hand roll 90 deg
+  rod tip at pixel [671.0, 500.0] (nominal [663.0, 503.0], limit +-45)
+  force guard [push]: 1.6 N in the first 50 ms, 1.6 N in 300 ms, peak 3.0 N at 7.23 s (sample 7217), limit 17.0 N, wrench from robot
+  done: peak force deviation 3.0 N, tracking 0.0007 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261117-145344-m55
+pushed 40 % out
+  force guard [insert]: 2.5 N in the first 50 ms, 2.7 N in 300 ms, peak 6.8 N at 6.14 s (sample 6071), limit 6.0 N, wrench from robot
+tool returned: the tool is back in its socket, the hand is empty
+neighbour check (before/after): 13793 pixels came nearer; no neighbour out of place
+  top look: layer 22 slot 0: surface at 707 mm (taken; a block's top is at 715 mm)
+  top look: layer 22 slot 1: surface at 707 mm (taken; a block's top is at 715 mm)
+  top look: layer 22 slot 2: surface at 706 mm (taken; a block's top is at 715 mm)
+place height: 730 mm from the scan (depth gave 723 mm)
+place: layer 23 slot 1 (a new layer), centre [378.0, -15.0, 730.0] mm
+grasp: hand tilted 40 deg outward, pads 20 mm from the far end
+far end marker 54: the block is 46 mm out (expected 46), -7 mm sideways, end face centre at 294 mm (scan 298)
+gripper temperature 52 C
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 2343, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 2329, in main
+    ok = ts.pull_tipped(a.marker) if a.tipped else ts.pull_and_stack(a.marker)
+                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/23_two_step.py", line 917, in pull_and_stack
+    res = self.arm.grasp(BLOCK_W, speed=0.04, force=GRASP_FORCE, eps_inner=0.008, eps_outer=0.008)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 367, in grasp
+    self.gripper_cool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 350, in gripper_cool
+    raise RuntimeError(f"the gripper is too hot to grasp ({t:.0f} C, limit {hot:.0f} C): it cools only with the End Effector powered off")
+RuntimeError: the gripper is too hot to grasp (52 C, limit 50 C): it cools only with the End Effector powered off

@@ -1,0 +1,2 @@
+[16:39:25] AUTO: unattended two-step extraction, session ts4 (at most 5 automatic restarts)
+/tmp/tmpz48qhdvw: line 3: 123639 Killed                  python -u scripts/two_step_auto.py --session ts4 --state results/calibration/states/state_206.json

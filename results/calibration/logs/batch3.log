@@ -1,0 +1,21 @@
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 280, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 274, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 223, in sequence
+    self.step4_return()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 818, in step4_return
+    self.run([self.arm.q, qs[0]], "align above the socket", speed=0.05, validate=False)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 503, in run
+    result = self.arm.run(path, label_text, tower=tower, on_tick=self.on_tick, **kw)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: align above the socket: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["cartesian_reflex"]
+ERROR conda.cli.main_run:execute(149): `conda run python franka/21_calibrate.py --ip 172.16.0.2 --state results/scan-data-3/reconstruction/tower_state.json --experiments 67:20:4,70:20:4` failed. (See above for error)
+live grasp: cube [296.3, 378.1, 224.5] mm; stored plan differs by 0.109 rad
+[20261027-130026] marker 67: stroke 50 mm, hand roll 90 deg
+  done: peak force deviation 7.1 N, tracking 0.0011 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261027-130026-m67
+[20261027-130121] marker 70: stroke 50 mm, hand roll 90 deg
+  done: peak force deviation 8.5 N, tracking 0.0007 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261027-130121-m70

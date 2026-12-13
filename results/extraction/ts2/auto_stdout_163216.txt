@@ -1,0 +1,3 @@
+[16:32:16] AUTO: unattended two-step extraction, session ts2 (at most 5 automatic restarts)
+[16:44:06] AUTO: the loop ended: robot stopped ([16:44:06]   STOPPING: check the robot and the tower (the hand may hold the tool or a block); the log says where it stopped)
+[16:44:10] AUTO: the tool is not confirmed in its socket (marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)): stopping for the operator

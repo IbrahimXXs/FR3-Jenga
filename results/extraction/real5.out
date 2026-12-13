@@ -1,0 +1,20 @@
+[12:07:30] start: REAL ROBOT, state state_137.json, 54 blocks, session real5, reachable markers 30
+[12:12:14] round 1: 29 candidates imagined in 284 s; best five:
+[12:12:14]    marker  63 block 31 layer 10 slot 1: risk   23.9  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  23.9  peak   4.9 N
+[12:12:14]    marker  45 block 22 layer  7 slot 1: risk   24.9  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  24.9  peak   7.8 N
+[12:12:14]    marker  59 block 29 layer  9 slot 2: risk   27.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  27.2  peak   5.2 N
+[12:12:14]    marker  51 block 25 layer  8 slot 1: risk   31.4  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  31.4  peak   5.9 N
+[12:12:14]    marker  55 block 27 layer  9 slot 0: risk   31.9  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  31.9  peak   5.4 N
+[12:12:14] chosen: marker 63 (block 31, layer 10, slot 1)
+[12:13:10] probe failed:
+_calibrate.py", line 536, in main
+    cal.sequence(parse_experiments(args.experiments) if args.experiments else [(args.extract, 0.0, 4.0)])
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 378, in sequence
+    self.measure_tip()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 270, in measure_tip
+    raise RuntimeError(f"the rod sits too far off in the hand (tip pixel {px.tolist()}, nominal {REF_TIP_PX.tolist()}): put the tool back and grasp it again")
+RuntimeError: the rod sits too far off in the hand (tip pixel [665.0, 451.0], nominal [663.0, 503.0]): put the tool back and grasp it again
+
+no complete run was produced (see the output above)
+
+[12:13:32]   (no output)

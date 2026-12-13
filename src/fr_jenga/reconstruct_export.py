@@ -93,7 +93,9 @@ def to_survey_config(rec: Reconstruction, base: SurveyConfig) -> tuple[SurveyCon
     rec.projection = project_to_physical(rec, (length, width))
     shift = np.asarray(scene.robot_base_position)[:2]
     tower_xy = (rec.tower_center[0] + shift[0], rec.tower_center[1] + shift[1])
-    scene = replace(scene, tower_xy=tower_xy, tower_yaw=rec.tower_yaw, measured_blocks={}, position_std=(0.0, 0.0, 0.0), yaw_std=0.0)
+    n_layers = max(18, 1 + max((b.layer for b in rec.blocks.values()), default=17))  # blocks stacked on top add layers
+    scene = replace(scene, tower_xy=tower_xy, tower_yaw=rec.tower_yaw, measured_blocks={}, position_std=(0.0, 0.0, 0.0), yaw_std=0.0,
+                    tower_layers=n_layers)
     nominal = {b["name"]: b for b in _blocks(scene)}
     R = rot_z(rec.tower_yaw)
     W = scene.block_dimensions[1] + scene.spacing
@@ -127,7 +129,9 @@ def to_survey_config(rec: Reconstruction, base: SurveyConfig) -> tuple[SurveyCon
         names[number] = name
         ids[(name, "A")], ids[(name, "B")] = 2 * number, 2 * number + 1
     to_survey_config.last_projection = rec.projection  # for reporting
-    return replace(base, scene=replace(scene, measured_blocks=measured)), ids, names
+    # slots with no block (it was pulled out and stacked on top, or a stacked layer is not full) stay empty in the twin
+    absent = tuple(sorted(n for n in nominal if n not in names.values()))
+    return replace(base, scene=replace(scene, measured_blocks=measured, absent_blocks=absent)), ids, names
 
 
 def settle_test(config: SurveyConfig, seconds: float = 1.5) -> dict[str, Any]:

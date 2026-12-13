@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 307, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 301, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 247, in sequence
+    self.step2_tool()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 671, in step2_tool
+    raise RuntimeError("the live grasp pose is far from the stored one; check the tool")
+RuntimeError: the live grasp pose is far from the stored one; check the tool
+ERROR conda.cli.main_run:execute(149): `conda run python franka/21_calibrate.py --ip 172.16.0.2 --state results/scan-data-3/reconstruction/tower_state.json --experiments 55:20:4,56:20:4,58:20:4` failed. (See above for error)
+live grasp: cube [298.4, 375.8, 224.5] mm; stored plan differs by 1.350 rad

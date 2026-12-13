@@ -1,0 +1,15 @@
+[16:50:01] start: TWO-STEP on the REAL ROBOT, session ts2
+[16:50:01] blocks with a no go earlier in this session (left out): markers [97]
+[16:50:01] tower: 54 blocks seen, top layer 19
+[16:51:16] round 1: 32 of 38 candidate blocks are within the robot's reach for both steps (75 s)
+[16:55:03] round 1: imagined in 227 s; best five:
+[16:55:03]    marker  71 layer 11: risk    8.4  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 8.4  push 0.9 N  pull 0.7 N
+[16:55:03]    marker  33 layer  5: risk   18.7  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 11.2  push 10.1 N  pull 1.1 N
+[16:55:03]    marker  23 layer  3: risk   32.1  P(collapse) 0.25  P(not placed) 0.00  P(slip) 0.00  tower moves 7.1  push 2.9 N  pull 1.0 N
+[16:55:03]    marker  51 layer  8: risk   32.1  P(collapse) 0.25  P(not placed) 0.00  P(slip) 0.00  tower moves 7.1  push 1.7 N  pull 1.1 N
+[16:55:03]    marker  45 layer  7: risk   33.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  tower moves 18.1  push 13.2 N  pull 1.1 N
+[16:55:03] chosen: marker 71 (layer 11, slot 0)
+[16:57:23] probe 10 mm: 1.85 N; best particle residual 4.7; belief effective size 15.7
+[16:57:59]   after the update: risk 8.0, P(collapse) 0.00, P(not placed) 0.00, tower moves 8.0 (limit 15) -> GO
+/home/yuhaowang/miniconda3/envs/fr-jenga/lib/python3.11/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

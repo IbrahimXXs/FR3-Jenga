@@ -1,0 +1,9 @@
+[12:21:48] start: REAL ROBOT, state state_137.json, 54 blocks, session real7, reachable markers 30
+[12:21:48] using the forecast of results/extraction/real5/log.jsonl for state_137.json (same scan, same prior belief)
+[12:21:48] round 1: 29 candidates imagined in 0 s; best five:
+[12:21:48]    marker  63 block 31 layer 10 slot 1: risk   23.9  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  23.9  peak   4.9 N
+[12:21:48]    marker  45 block 22 layer  7 slot 1: risk   24.9  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  24.9  peak   7.8 N
+[12:21:48]    marker  59 block 29 layer  9 slot 2: risk   27.2  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  27.2  peak   5.2 N
+[12:21:48]    marker  51 block 25 layer  8 slot 1: risk   31.4  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  31.4  peak   5.9 N
+[12:21:48]    marker  55 block 27 layer  9 slot 0: risk   31.9  P(collapse) 0.00  P(force>14 N) 0.00  P(not out) 0.00  disturbance  31.9  peak   5.4 N
+[12:21:48] chosen: marker 63 (block 31, layer 10, slot 1)

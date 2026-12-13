@@ -1,0 +1,36 @@
+{
+ "planning": {
+  "start_view": 5,
+  "goal_view": 8,
+  "seed": 2,
+  "straight_segment_free": false,
+  "largest_joint_move_rad": 1.9301856581007568,
+  "iterations": 327,
+  "nodes_start_tree": 110,
+  "nodes_goal_tree": 100,
+  "waypoints_raw": 67,
+  "waypoints_shortened": 7,
+  "trajectory_s": 20.643,
+  "trajectory_problems": [],
+  "start_hand_xyz": [
+   0.064,
+   -0.247,
+   0.56
+  ],
+  "goal_hand_xyz": [
+   0.15,
+   0.292,
+   0.574
+  ]
+ },
+ "control": {
+  "rows": 127,
+  "duration_s": 10.39732558466494,
+  "peak_tracking_error_rad": 0.0007782256505937113,
+  "peak_force_change_N": 2.167078335846117,
+  "peak_force_magnitude_change_N": 2.1629147151504933,
+  "logged_max_force_deviation_N": 2.495582686786112,
+  "logged_max_tracking_error_rad": 0.0007793705360924219,
+  "nominal_contact_time_s": 7.5
+ }
+}

@@ -1,0 +1,11 @@
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+the robot is not on the planned stroke line (closest 1.1815 rad): retreating along a line built from the real pose
+backing out 100 mm along a straight line from the real pose
+Traceback (most recent call last):
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 920, in <module>
+    main()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 885, in main
+    cal.arm.run([], "retreat", tower=True, force_limit=None, traj=Trajectory(spl_b(s_out), [0, len(s_out) - 1]), validate=False)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 392, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: retreat: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["cartesian_reflex"]

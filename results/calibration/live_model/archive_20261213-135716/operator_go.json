@@ -1,0 +1,13 @@
+{
+ "markers": [
+  55,
+  27,
+  13,
+  73,
+  18
+ ],
+ "why": [
+  "2026-11-17 14:35 operator: 55 is very loose; a surprising probe alone does not stop it",
+  "2026-11-18 operator: 27, 13, 73, 18 are loose ('I can guarantee that the following are safe'); extract in that order"
+ ]
+}

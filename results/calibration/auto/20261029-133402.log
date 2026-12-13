@@ -1,0 +1,117 @@
+[13:34:02] start: state state_107.json, layers [11, 10, 9, 8, 7, 6, 5, 3], up to 480 minutes
+[13:34:16] re-scan -> scan-data-45 (about 5-25 minutes)
+[13:37:57] tower check: twist -10.5 deg, yaw 129.8 deg, worst tilt 2.5 deg, worst unpushed move 0.0 mm, blocks 54
+[13:37:57] layer 11: twist -10.5 deg, side order [0, 2] by torque
+[13:37:57] layer 11 slot 0: marker 67 (block 33), 15 mm
+[13:41:13]   contact force 5.30 N; new state state_109.json
+[13:41:13] layer 11 slot 2: marker 71 (block 35), 15 mm
+[13:44:13]   contact force 1.09 N; new state state_110.json
+[13:44:13] layer 10: twist -10.5 deg, side order [2, 0] by torque
+[13:44:13] layer 10 slot 1: marker 63 (block 31), 10 mm
+[13:46:14]   contact force 0.87 N; new state state_111.json
+[13:46:14] re-scan -> scan-data-46 (about 5-25 minutes)
+[13:48:06] scan failed:
+0.00002 rad)
+view 14/24 captured (8 frames, q drift 0.00002 rad)
+view 15/24 captured (8 frames, q drift 0.00002 rad)
+view 16/24 captured (8 frames, q drift 0.00002 rad)
+view 17/24 captured (8 frames, q drift 0.00002 rad)
+
+17/24 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-46
+in()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 100, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: view 17 -> view 18: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+[13:48:31] re-scan -> scan-data-46 (about 5-25 minutes), attempt 2
+[13:52:14] tower check: twist -9.5 deg, yaw 130.2 deg, worst tilt 2.5 deg, worst unpushed move 1.8 mm, blocks 54
+[13:52:14] layer 10 slot 2: marker 61 (block 30), 10 mm
+[13:54:17]   contact force 7.14 N; new state state_113.json
+[13:54:17] re-scan -> scan-data-47 (about 5-25 minutes)
+[13:56:42] scan failed:
+0.00000 rad)
+view 20/24 captured (8 frames, q drift 0.00002 rad)
+view 21/24 captured (8 frames, q drift 0.00001 rad)
+view 22/24 captured (8 frames, q drift 0.00000 rad)
+view 23/24 captured (8 frames, q drift 0.00001 rad)
+
+23/24 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-47
+in()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 100, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: view 23 -> view 24: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+[13:57:01] re-scan -> scan-data-47 (about 5-25 minutes), attempt 2
+[14:00:44] tower check: twist -7.9 deg, yaw 130.8 deg, worst tilt 2.5 deg, worst unpushed move 3.1 mm, blocks 54
+[14:00:44] layer 10 slot 0: marker 65 (block 32), 15 mm
+[14:02:55]   contact force 8.80 N; new state state_115.json
+[14:02:55] re-scan -> scan-data-48 (about 5-25 minutes)
+[14:04:10] scan failed:
+rift 0.00001 rad)
+view 4/24 captured (8 frames, q drift 0.00002 rad)
+view 5/24 captured (8 frames, q drift 0.00002 rad)
+view 6/24 captured (8 frames, q drift 0.00002 rad)
+view 7/24 captured (8 frames, q drift 0.00001 rad)
+
+7/24 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-48
+s/FR3-Jenga/franka/14_capture_scan.py", line 100, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: view 7 -> view 8: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity", "communication_constraints_violation"]
+
+[14:04:39] re-scan -> scan-data-48 (about 5-25 minutes), attempt 2
+[14:08:27] tower check: twist -12.7 deg, yaw 127.6 deg, worst tilt 2.5 deg, worst unpushed move 10.2 mm, blocks 54
+[14:08:27] layer 9: twist -12.7 deg, side order [0, 2] by torque
+[14:08:27] layer 9 slot 1: marker 57 (block 28), 10 mm
+[14:12:07]   contact force 13.06 N; new state state_117.json
+[14:12:07] re-scan -> scan-data-49 (about 5-25 minutes)
+[14:14:23] scan failed:
+0.00001 rad)
+view 18/24 captured (8 frames, q drift 0.00003 rad)
+view 19/24 captured (8 frames, q drift 0.00002 rad)
+view 20/24 captured (8 frames, q drift 0.00002 rad)
+view 21/24 captured (8 frames, q drift 0.00000 rad)
+
+21/24 views saved to /home/yuhaowang/Documents/FR3-Jenga/results/scan-data-49
+in()
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/14_capture_scan.py", line 100, in main
+    arm.run(leg.path, leg.label, tower=leg.tower_checked)
+  File "/home/yuhaowang/Documents/FR3-Jenga/src/fr_jenga/dual.py", line 378, in run
+    raise RuntimeError(f"{label}: {outcome[1]}")
+RuntimeError: view 21 -> view 22: ControlException: libfranka: Move command aborted: motion aborted by reflex! ["joint_motion_generator_velocity_discontinuity", "joint_motion_generator_acceleration_discontinuity"]
+
+[14:14:43] re-scan -> scan-data-49 (about 5-25 minutes), attempt 2
+[14:18:32] tower check: twist -13.9 deg, yaw 127.0 deg, worst tilt 2.3 deg, worst unpushed move 5.4 mm, blocks 54
+[14:18:32] layer 9 slot 0: marker 55 (block 27), 15 mm
+[14:22:03]   contact force 6.22 N; new state state_119.json
+[14:22:03] re-scan -> scan-data-50 (about 5-25 minutes)
+[14:25:53] tower check: twist -13.8 deg, yaw 127.0 deg, worst tilt 2.3 deg, worst unpushed move 2.5 mm, blocks 54
+[14:25:53] layer 9 slot 2: marker 59 (block 29), 15 mm
+[14:27:28] cycle failed:
+e.py", line 459, in main
+    cal.sequence(parse_experiments(args.experiments))
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 334, in sequence
+    self.experiment(marker, push_mm, speed)
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 276, in experiment
+    self.capture(out / "before.npz")
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/21_calibrate.py", line 245, in capture
+    c, dp = self.cam.read_rgbd()
+            ^^^^^^^^^^^^^^^^^^^^
+  File "/home/yuhaowang/Documents/FR3-Jenga/franka/20_demo.py", line 118, in read_rgbd
+    raise RuntimeError("the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)")
+RuntimeError: the camera delivered no new frame for 3 s (re-plug it and check lsusb -t shows 5000M)
+
+no complete run was produced (see the output above)
+
+[14:27:28] putting the tool back
+[14:27:30]   (no output)
+[14:27:30] the tool could not be put back:
+No RealSense camera found. Check the USB-C cable (use a USB 3 port and cable), then run
+  rs-enumerate-devices -s     and     lsusb | grep -i 8086
+
+stopping

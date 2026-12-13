@@ -1,0 +1,5 @@
+53 training runs, 16 validation runs, layers ['20261028:10', '20261028:11', '20261028:12', '20261028:13', '20261028:14', '20261028:15', '20261028:16', '20261028:3', '20261028:5', '20261028:8', '20261028:9', '20261029:10', '20261029:11', '20261029:12', '20261029:13', '20261029:14', '20261029:15', '20261029:16', '20261029:6', '20261029:7', '20261029:8', '20261029:9'], 70 parameters
+start parameters: loss 26.05 (50 s per evaluation of all runs)
+gen   1: best 27.73 mean 50.28  mu_block 0.186  mu_tool 0.418  solref_t 0.00394  impratio 4.41
+gen   2: best 29.67 mean 49.26  mu_block 0.214  mu_tool 0.518  solref_t 0.00382  impratio 7.9
+gen   3: best 29.99 mean 49.44  mu_block 0.131  mu_tool 0.0507  solref_t 0.00491  impratio 7.07
