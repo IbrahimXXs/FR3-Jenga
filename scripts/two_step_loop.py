@@ -402,6 +402,66 @@ def build_order_check(state):
     return sorted(off)
 
 
+def full_layers(state, cand):
+    """{layer: [candidate markers]} of the layers extraction is allowed in (the candidates come from them) that still hold all 3 blocks."""
+    count = {}
+    for b in state["blocks"].values():
+        count[b["layer"]] = count.get(b["layer"], 0) + 1
+    out = {}
+    for m in cand:
+        L = state["blocks"][str(m // 2)]["layer"]
+        if count.get(L) == 3:
+            out.setdefault(L, []).append(m)
+    return out
+
+
+def layer_first_choice(pool, state, state_path, cand, belief, args, rng, layer_rng, skip, log):
+    """(operator, 2026-12-13: "to save time and computation, it should choose a random layer ... where the layer still has the 3 blocks and
+    then extract one of them based on the model and imagination") A full allowed layer drawn at random; reach and imagination for its
+    blocks only (both ends); the first drawn layer with a block that passes the go rule is used. Layers none of whose blocks is reachable
+    are skipped for the rest of the session (the normal search covers them later). Returns (layer, reach, doable, raw table) or None."""
+    full = full_layers(state, cand)
+    layers = [L for L in sorted(full) if L not in skip]
+    if not layers:
+        return None
+    abnormal = X.abnormal_blocks(state)
+    for L in [int(x) for x in layer_rng.permutation(layers)]:
+        ms = full[L]
+        t0 = time.time()
+        r = reach(state_path, ms, procs=min(16, len(ms)))
+        doable = [m for m in ms if r.get(m, (False,))[0]]
+        if not doable:
+            log(f"  layer-first: layer {L} drawn: none of its faces {ms} is within reach for both steps ({time.time() - t0:.0f} s); left to the "
+                "normal search later")
+            skip.add(L)
+            continue
+        table = cached_forecast(state_path, doable) or imagine(pool, state, doable, belief, args.forecast_particles, rng)
+        adj = {}
+        for m, v in table.items():
+            hz = X.hazards(state, m, abnormal)
+            adj[m] = dict(v, risk=v["risk"] + 100.0, hazard=hz) if hz and v.get("valid") else v
+        ok = [m for m in adj if adj[m].get("valid") and go_ok(adj[m], args)]
+        if ok:
+            log(f"  layer-first: layer {L} drawn at random from {len(layers)} full layers {sorted(layers)}: {len(doable)} of {len(ms)} faces "
+                f"reachable, {len(ok)} pass the go rule ({time.time() - t0:.0f} s)")
+            return L, r, doable, table
+        log(f"  layer-first: layer {L} drawn: no block passes the go rule ({time.time() - t0:.0f} s): another full layer")
+    return None
+
+
+def session_stacked():
+    """Blocks stacked in this session so far, by every run of the loop in it (the 'stacked' events of log.jsonl)."""
+    n = 0
+    try:
+        for line in (EL.SESSION / "log.jsonl").read_text().splitlines():
+            r = json.loads(line)
+            if r.get("event") == "stacked":
+                n += len(r.get("blocks", []))
+    except (OSError, ValueError):
+        pass
+    return n
+
+
 def operator_loose_prior(belief, state, log):
     """(operator, 2026-11-18: "update the belief as well for later on trials") The blocks the operator vouches loose start with a deficit of at
     least LOOSE_DEFICIT_MM in every particle, so the twin forecasts them as loose (it had every particle thinking 27 load-bearing)."""
@@ -598,6 +658,10 @@ def main():
     ap.add_argument("--workers", type=int, default=20)
     ap.add_argument("--forecast-particles", type=int, default=4)
     ap.add_argument("--hand-max", type=float, default=HAND_START_MAX_C, help="a block starts only with the hand at or below this (C)")
+    ap.add_argument("--layer-first", action="store_true",
+                    help="(2026-12-13) while allowed layers still hold 3 blocks: each round draws one of them at random and chooses among its "
+                         "blocks only (reach and imagination of that layer); then every block as usual")
+    ap.add_argument("--layer-seed", type=int, default=None, help="seed of the random layer draw (default: from the clock; logged)")
     ap.add_argument("--order", default="", help="comma-separated markers the operator vouches for, taken in this order before the twin's choice")
     ap.add_argument("--go-tip", type=float, default=0.2, help="(2026-11-17, marker 45 tipped 21 deg after the 40 %% push) no go above this "
                     "chance that the pushed block tips over the edge of the layer below")
@@ -844,7 +908,15 @@ def main():
         ptext = plog.read_text()
         return "tool returned\nplace: (the tool is back after the push)\n" + ptext, proc.returncode, cur_path, cur, done, None
 
-    while len(stacked) < args.max_blocks:
+    before_run = session_stacked()  # (2026-12-13) --max-blocks counts the whole session, across restarts of the loop
+    if before_run:
+        log(f"session so far: {before_run} block(s) stacked; this run stops at {args.max_blocks} in all")
+    layer_rng = np.random.default_rng(args.layer_seed if args.layer_seed is not None else int(time.time()))
+    if args.layer_first:
+        log(f"layer-first: while allowed layers hold 3 blocks, one of them is drawn at random each round (seed "
+            f"{args.layer_seed if args.layer_seed is not None else 'from the clock'})")
+    lf_skip, lf_done_logged = set(), False
+    while before_run + len(stacked) < args.max_blocks:
         if EL.stop_requested():
             log("stop requested by the operator")
             outcome = "stopped by the operator"
@@ -896,6 +968,7 @@ def main():
                     nxt.write_text(json.dumps(state, indent=1))
                     state_path = nxt
                 stacked.append(bid)
+                EL.record("stacked", blocks=[int(bid)], how="out of place, dragged")
                 log(f"STACKED: block {bid} (out of place) dragged out and stacked; {len(stacked)} so far; state {state_path.name}")
                 continue
             if kind == "out" and mm < ALREADY_OUT_PULL * 1000 * X.BLOCK_LENGTH:
@@ -912,36 +985,51 @@ def main():
             log(f"marker {marker} (layer {b['layer']}) already stands {1000 * pending[0][0]:.0f} mm out: finishing it first (grasp, pull, stack; "
                 "no tool, no probe, no push)")
         else:
-            EL.status("planning", f"round {rnd}: which of {len(cand)} blocks the robot can push and pull", round=rnd, extracted=stacked)
-            t0 = time.time()
-            r = reach(state_path, [forced] if forced is not None else cand)
-            doable = [m for m in ([forced] if forced is not None else cand) if r.get(m, (False,))[0]]
-            if forced is None and op_order:
-                w0 = op_order[0]
-                ends = [m for m in (w0, w0 ^ 1) if m in cand]
-                if ends and not any(m in doable for m in ends):
-                    EL.status("planning", f"marker {w0}: the operator's block, its free path searched longer")
-                    t1 = time.time()
-                    r2 = reach_thorough(state_path, ends)
-                    r.update(r2)
-                    doable += [m for m in ends if r2.get(m, (False,))[0]]
-                    log(f"  operator's order: marker {w0}: thorough reach {({m: r2.get(m, (False, '?'))[0] for m in ends})} ({time.time() - t1:.0f} s)")
-            if forced is not None and not doable:
-                log(f"  marker {forced} (out of place) is not within reach for the two-step either: stopping for the operator")
-                outcome = "dragged neighbour: the out-of-place block cannot be taken out"
-                break
-            log(f"round {rnd}: {len(doable)} of {len(cand)} candidate blocks are within the robot's reach for both steps ({time.time() - t0:.0f} s)")
-            if not doable:
-                log("no block the robot can push and pull: stopping")
-                outcome = "nothing reachable"
-                break
-            EL.status("imagining", f"round {rnd}: push 40 %, pull and stack, {len(doable)} blocks x {args.forecast_particles} particles", round=rnd)
-            t0 = time.time()
-            table = cached_forecast(state_path, doable)
-            if table is not None:
-                log(f"round {rnd}: the same tower state and belief were imagined already in this session: using that forecast")
+            qres = None
+            if args.layer_first and forced is None and not op_order:
+                if full_layers(state, cand).keys() - lf_skip:
+                    EL.status("planning", f"round {rnd}: layer-first: a random full layer, its blocks only", round=rnd, extracted=stacked)
+                    qres = layer_first_choice(pool, state, state_path, cand, belief, args, rng, layer_rng, lf_skip, log)
+                    if qres is None:
+                        log("  layer-first: no full layer has a reachable block that passes the go rule: this round looks at every block")
+                elif not lf_done_logged:
+                    log("layer-first: no allowed layer holds 3 blocks any more" + (f" (left to the normal search: {sorted(lf_skip)})" if lf_skip else "")
+                        + ": from now on every block is imagined, as usual")
+                    lf_done_logged = True
+            if qres is not None:
+                _, r, doable, table = qres
+                t0 = time.time()
             else:
-                table = imagine(pool, state, doable, belief, args.forecast_particles, rng)
+                EL.status("planning", f"round {rnd}: which of {len(cand)} blocks the robot can push and pull", round=rnd, extracted=stacked)
+                t0 = time.time()
+                r = reach(state_path, [forced] if forced is not None else cand)
+                doable = [m for m in ([forced] if forced is not None else cand) if r.get(m, (False,))[0]]
+                if forced is None and op_order:
+                    w0 = op_order[0]
+                    ends = [m for m in (w0, w0 ^ 1) if m in cand]
+                    if ends and not any(m in doable for m in ends):
+                        EL.status("planning", f"marker {w0}: the operator's block, its free path searched longer")
+                        t1 = time.time()
+                        r2 = reach_thorough(state_path, ends)
+                        r.update(r2)
+                        doable += [m for m in ends if r2.get(m, (False,))[0]]
+                        log(f"  operator's order: marker {w0}: thorough reach {({m: r2.get(m, (False, '?'))[0] for m in ends})} ({time.time() - t1:.0f} s)")
+                if forced is not None and not doable:
+                    log(f"  marker {forced} (out of place) is not within reach for the two-step either: stopping for the operator")
+                    outcome = "dragged neighbour: the out-of-place block cannot be taken out"
+                    break
+                log(f"round {rnd}: {len(doable)} of {len(cand)} candidate blocks are within the robot's reach for both steps ({time.time() - t0:.0f} s)")
+                if not doable:
+                    log("no block the robot can push and pull: stopping")
+                    outcome = "nothing reachable"
+                    break
+                EL.status("imagining", f"round {rnd}: push 40 %, pull and stack, {len(doable)} blocks x {args.forecast_particles} particles", round=rnd)
+                t0 = time.time()
+                table = cached_forecast(state_path, doable)
+                if table is not None:
+                    log(f"round {rnd}: the same tower state and belief were imagined already in this session: using that forecast")
+                else:
+                    table = imagine(pool, state, doable, belief, args.forecast_particles, rng)
             abnormal = X.abnormal_blocks(state)
             for m in table:
                 hz = X.hazards(state, m, abnormal)
@@ -1120,6 +1208,8 @@ def main():
             if go and rc == 0 and "NEIGHBOUR OUT:" in text:
                 text, rc, state_path, state, dragged, stop_now = neighbours_out(marker, text, state_path, state)
                 stacked.extend(dragged)
+                if dragged:
+                    EL.record("stacked", blocks=[int(x) for x in dragged], how="dragged neighbour")
                 checked = True
             if stop_now:
                 outcome = stop_now
@@ -1188,6 +1278,8 @@ def main():
             if rc == 0 and "NEIGHBOUR OUT:" in text:
                 text, rc, state_path, state, dragged, stop_now = neighbours_out(marker, text, state_path, state)
                 stacked.extend(dragged)
+                if dragged:
+                    EL.record("stacked", blocks=[int(x) for x in dragged], how="dragged neighbour")
                 checked = True
                 if stop_now:
                     break
@@ -1276,6 +1368,7 @@ def main():
             break
         if go and moved_up:
             stacked.append(marker // 2)
+            EL.record("stacked", blocks=[int(marker // 2)], how="two-step", marker=int(marker))
             log(f"STACKED: marker {marker} is now on top (layer {nb['layer']}); {len(stacked)} so far")
         elif go and retry_block:
             pass  # a setup failure before the push: the same block again after this rescan
@@ -1295,7 +1388,7 @@ def main():
         EL.status("round done", f"{len(stacked)} blocks pulled and stacked", extracted=stacked)
     pool.close()
     (EL.SESSION / "summary.json").write_text(json.dumps(dict(session=args.session, mode="two-step", stacked=stacked, count=len(stacked), outcome=outcome), indent=1))
-    if outcome == "stopped" and len(stacked) >= args.max_blocks:
+    if outcome == "stopped" and before_run + len(stacked) >= args.max_blocks:
         outcome = f"max blocks ({args.max_blocks}) reached"  # (2026-11-17) the wrapper does not restart for more
     log(f"finished: {len(stacked)} blocks pulled and stacked, outcome '{outcome}'")
     EL.status("finished", f"{len(stacked)} blocks pulled and stacked, outcome '{outcome}'", extracted=stacked, outcome=outcome)

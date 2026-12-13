@@ -103,7 +103,10 @@ def main() -> None:
     while True:
         wait_for_quiet(log)
         t0 = time.time()
-        cmd = [PY, "scripts/two_step_loop.py", "--session", args.session, *(["--state", args.state] if first and args.state else []), *passthrough]
+        # (2026-12-13) --new-tower only on the first start: a restart would archive this session's own no-go list and check the build
+        # order of a tower already partly taken out
+        extra = passthrough if first else [x for x in passthrough if x != "--new-tower"]
+        cmd = [PY, "scripts/two_step_loop.py", "--session", args.session, *(["--state", args.state] if first and args.state else []), *extra]
         out = session / f"loop_stdout_{time.strftime('%H%M%S')}.txt"
         with open(out, "w") as f:
             rc = subprocess.call(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT)
