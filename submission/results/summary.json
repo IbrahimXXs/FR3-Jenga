@@ -1,0 +1,200 @@
+{
+ "builds": {
+  "A": {
+   "run": "normal",
+   "sessions": [
+    "ts1",
+    "ts2",
+    "ts3",
+    "ts4"
+   ],
+   "probes": 31,
+   "blocks_probed": 20,
+   "go": 21,
+   "no_go": 10,
+   "no_go_reasons": {
+    "tower risk (collapse, tip or movement)": 5,
+    "probe not explained by the twin": 4,
+    "placement risk": 1
+   },
+   "blocks_on_top_last_scan": 20,
+   "blocks_on_top": 21,
+   "layers_after": 25,
+   "blocks_in_last_scan": 54,
+   "collapses": 0,
+   "probe_force_go_N": [
+    0.091,
+    4.945
+   ],
+   "cycles": 5,
+   "cycle_total_min": {
+    "median": 26.58,
+    "min": 26.37,
+    "max": 27.92
+   },
+   "cycle_parts_median_min": {
+    "select": 9.75,
+    "tool_probe": 3.23,
+    "update_decide": 1.58,
+    "extract_stack": 6.33,
+    "confirm_scan": null
+   },
+   "tower_move_mm": {
+    "n": 10,
+    "min": 0.7,
+    "median": 2.0,
+    "max": 30.7,
+    "within_6mm": 9
+   }
+  },
+  "B": {
+   "run": "layer-first",
+   "sessions": [
+    "lf1213"
+   ],
+   "probes": 9,
+   "blocks_probed": 9,
+   "go": 8,
+   "no_go": 1,
+   "no_go_reasons": {
+    "probe not explained by the twin": 1
+   },
+   "blocks_on_top_last_scan": 8,
+   "blocks_on_top": 8,
+   "layers_after": 21,
+   "blocks_in_last_scan": 54,
+   "collapses": 0,
+   "probe_force_go_N": [
+    0.219,
+    1.956
+   ],
+   "cycles": 5,
+   "cycle_total_min": {
+    "median": 15.42,
+    "min": 12.12,
+    "max": 19.48
+   },
+   "cycle_parts_median_min": {
+    "select": 2.45,
+    "tool_probe": 3.03,
+    "update_decide": 0.62,
+    "extract_stack": 5.2,
+    "confirm_scan": null
+   },
+   "tower_move_mm": {
+    "n": 6,
+    "min": 0.8,
+    "median": 2.45,
+    "max": 16.2,
+    "within_6mm": 4
+   }
+  }
+ },
+ "total": {
+  "probes": 40,
+  "go": 29,
+  "no_go": 11,
+  "blocks_on_top": 29,
+  "collapses": 0
+ },
+ "planning": {
+  "normal": {
+   "n": 18,
+   "reach_s_median": 360.0,
+   "imagine_s_median": 228.0,
+   "total_s_median": 576.0,
+   "faces_median": 60.0
+  },
+  "layer_first": {
+   "n": 9,
+   "total_s_median": 147,
+   "total_s_min": 29,
+   "total_s_max": 303,
+   "successful_draw_s_median": 137.5
+  }
+ },
+ "calibration": {
+  "fit_globals_only": {
+   "parameters": {
+    "mu_block": 0.124,
+    "mu_tool": 0.404,
+    "solref_t": 0.004,
+    "impratio": 3.784
+   },
+   "n_train": 53,
+   "n_heldout": 16,
+   "train_force_rmse_fitted_N": 4.09,
+   "train_disp_rmse_fitted_mm": 2.67,
+   "train_mean_real_force_N": 4.62,
+   "train_force_corr": 0.63,
+   "train_force_rmse_start_N": 3.34,
+   "train_disp_rmse_start_mm": 2.64,
+   "heldout_force_rmse_fitted_N": 3.68,
+   "heldout_disp_rmse_fitted_mm": 2.54,
+   "heldout_mean_real_force_N": 4.06,
+   "heldout_force_corr": 0.44,
+   "heldout_force_rmse_start_N": 3.27,
+   "heldout_disp_rmse_start_mm": 2.68
+  },
+  "fit_holdout_1029b": {
+   "parameters": {
+    "mu_block": 0.365,
+    "mu_tool": 0.082,
+    "solref_t": 0.009,
+    "impratio": 16.119
+   },
+   "n_train": 53,
+   "n_heldout": 16,
+   "train_force_rmse_fitted_N": 1.03,
+   "train_disp_rmse_fitted_mm": 2.23,
+   "train_mean_real_force_N": 4.62,
+   "train_force_corr": 0.98,
+   "train_force_rmse_start_N": 3.34,
+   "train_disp_rmse_start_mm": 2.64,
+   "heldout_force_rmse_fitted_N": 3.45,
+   "heldout_disp_rmse_fitted_mm": 3.15,
+   "heldout_mean_real_force_N": 4.06,
+   "heldout_force_corr": 0.59,
+   "heldout_force_rmse_start_N": 3.27,
+   "heldout_disp_rmse_start_mm": 2.68
+  },
+  "fit_position_holdout": {
+   "parameters": {
+    "mu_block": 0.385,
+    "mu_tool": 0.139,
+    "solref_t": 0.009,
+    "impratio": 29.675
+   },
+   "n_train": 58,
+   "n_heldout": 11,
+   "train_force_rmse_fitted_N": 1.44,
+   "train_disp_rmse_fitted_mm": 1.9,
+   "train_mean_real_force_N": 4.42,
+   "train_force_corr": 0.95,
+   "train_force_rmse_start_N": 3.22,
+   "train_disp_rmse_start_mm": 2.87,
+   "heldout_force_rmse_fitted_N": 0.83,
+   "heldout_disp_rmse_fitted_mm": 2.66,
+   "heldout_mean_real_force_N": 4.82,
+   "heldout_force_corr": 0.98,
+   "heldout_force_rmse_start_N": 3.8,
+   "heldout_disp_rmse_start_mm": 0.79
+  },
+  "fit_position_all": {
+   "parameters": {
+    "mu_block": 0.407,
+    "mu_tool": 0.096,
+    "solref_t": 0.01,
+    "impratio": 17.759
+   },
+   "n_train": 69,
+   "n_heldout": 0,
+   "train_force_rmse_fitted_N": 1.3,
+   "train_disp_rmse_fitted_mm": 2.18,
+   "train_mean_real_force_N": 4.49,
+   "train_force_corr": 0.97,
+   "train_force_rmse_start_N": 3.32,
+   "train_disp_rmse_start_mm": 2.65
+  }
+ }
+}

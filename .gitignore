@@ -12,3 +12,8 @@ MUJOCO_LOG.TXT
 results/scan-data-*/images/
 results/tool-view/points_base.npy
 results/demo-*/
+# submission: large local inputs and build products
+Resources/
+submission/video/build/
+.DS_Store
+results/sim_baselines/*/run.log

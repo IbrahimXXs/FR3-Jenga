@@ -1,340 +1,466 @@
-# FR-Jenga contact experiments
+# Towards Autonomous Jenga Manipulation
 
-MuJoCo experiments for repeatable force and motion measurements, starting with
-one block and a physical pusher, then a small stack and a 54-block tower. The same
-action pipeline also drives a physical tool attached to the Menagerie Franka FR3.
-This is a simulation milestone; the nominal wood/contact/controller parameters
-have not been calibrated against real blocks.
+**Probe-then-extract with a calibrated digital twin and a predictive safety filter on a Franka FR3.**
 
-## Run
+ROB8501 (Motion Planning and Control in the Age of AI), Final Project, Group 4, MBZUAI.
+Members: Ibrahim Alsarraj (lead), Yuhao Wang, Ali Alghfeli.
 
-The `fr-jenga` Miniconda environment and sparse Menagerie clone are installed in
-this workspace. From this directory:
+## What the system does
+
+A Franka FR3 with its standard two-finger hand and a wrist RGB-D camera takes blocks out of a full 54-block
+tower and stacks them on top, one block per round, until no block is safe to take.
+
+1. **Scan and reconstruct.** The wrist camera reads the ArUco stickers on both ends of every block from a
+   planned viewpoint tour; all block poses are estimated jointly and loaded into a MuJoCo digital twin.
+2. **Choose.** A reach check plans the whole action for each candidate (push line, grasp, carry to the top).
+   The twin, calibrated on real pushes, imagines each reachable candidate under a particle belief over its
+   parameters and scores the risk.
+3. **Probe.** The robot picks up a push tool and pushes the chosen block 10 mm at 4 mm/s under a force limit.
+   The measured force reweights the belief.
+4. **Decide.** A go rule on the updated forecast accepts or refuses the block (collapse, tipping, placement,
+   grip, tower movement, and how well the twin explains the probe).
+5. **Extract in two steps.** GO: the rod pushes the block 40 % out, the tool goes back to its socket, the hand
+   grasps the end that sticks out, pulls the block straight out, carries it clear of the tower, sets it down
+   on top, aligns it and confirms it with the depth image. NO-GO: the rod backs out and the block is left alone.
+6. **Rescan and repeat.**
+
+The robot has no external force sensor: forces come from the arm's joint-torque estimate.
+
+### Headline results (real robot, two tower builds)
+
+| Quantity | Value |
+| --- | --- |
+| Probes, and the safety filter's decisions | 40 probes: 29 GO, 11 NO-GO |
+| Blocks taken out and restacked on top | 29 (21 on build A with the normal run, tower 18 to 25 layers; 8 on build B with the layer-first run) |
+| Tower collapses | 0; all 54 blocks are present in every final scan |
+| Twin force error on held-out pushes (69 calibration pushes) | 3.80 N with the start values, 0.83 N after the fit |
+| Full cycle per block, scan to confirmed stack | 26.6 min (normal run, median of 5) to 15.4 min (layer-first run, median of 5) |
+| Choosing a block | 576 s (normal run, median) to 138 s (layer-first run, median) |
+
+Every number in this table is recomputed from the logs in this repository by
+`python scripts/summarize_sessions.py` (no robot needed).
+
+## Submission index
+
+| Item | File |
+| --- | --- |
+| Final report (IEEE format) | [submission/G4_Final_Report.pdf](submission/G4_Final_Report.pdf) |
+| Demonstration video | [submission/G4_Demo_Video.mp4](submission/G4_Demo_Video.mp4) |
+| Individual contribution statement | [submission/G4_Individual_Contributions.pdf](submission/G4_Individual_Contributions.pdf) (same text: [.md](submission/G4_Individual_Contributions.md)) |
+| Reproducibility checklist | [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) |
+| Index of the experiment logs | [docs/EXPERIMENT_LOGS.md](docs/EXPERIMENT_LOGS.md) |
+| Derived result tables | [submission/results/](submission/results/) |
+| Map of the five required items | [submission/README.md](submission/README.md) |
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `src/fr_jenga/scene.py`, `world.py`, `experiment.py`, `stability.py`, `feasibility.py`, `outcomes.py` | Contact simulator: tower scenes, persistent episodes, the recorder of one action, outcome definitions |
+| `src/fr_jenga/survey.py`, `planner.py`, `padding.py`, `scan.py`, `markers.py` | Viewpoint planning for the wrist camera, the MuJoCo collision world, OMPL RRT-Connect, the padded tower keep-out |
+| `src/fr_jenga/reconstruct.py`, `reconstruct_export.py`, `reconstruct_sim.py` | Multi-view tower reconstruction from sticker detections and its export to a twin scene |
+| `src/fr_jenga/calibration.py` | Twin replay of a real push (`PushSim`, `PushSpec`), rod-tip kinematics, scene from a reconstructed state |
+| `src/fr_jenga/extraction.py`, `twostep.py` | Particle belief, imagined probe and extraction, imagined two-step rollout and placement, risk summary |
+| `src/fr_jenga/dual.py` | One command stream for the robot and its twin: quintic trajectories at 1 kHz, tracking and force guards |
+| `src/fr_jenga/neighbours.py`, `toolgrasp.py`, `hand.py` | Depth check for blocks dragged out of place, tool grasp geometry, Franka Hand model |
+| `src/fr_jenga/push_study.py`, `pushability.py`, `placement.py`, `benchmark.py`, `information.py` | Simulation studies: reachability of full pushes, tower placement, candidate and probe pilots |
+| `franka/` | Numbered robot scripts, from connection checks (`00`) to the calibration runner (`21_calibrate.py`) and the two-step executor (`23_two_step.py`) |
+| `scripts/two_step_loop.py`, `two_step_auto.py`, `run_layer_first_21.sh` | The closed loop, its unattended wrapper, and the saved layer-first run |
+| `scripts/calibration_*.py` | Calibration push collection, per-run analysis, CMA-ES fit of the twin |
+| `scripts/summarize_sessions.py`, `sim_policy_baselines.py` | Result tables from the logs; simulated policy baselines |
+| `scripts/optimize_tower_place.py`, `optimize_tool_place.py` | Cell layout: where the tower and the tool socket stand, chosen in simulation for reach |
+| `scripts/validate*.py`, `benchmark_candidates.py`, `compare_information.py` | Simulator validation and pilots |
+| `camera/` | D405 tools: calibration board, intrinsics check, hand-eye calibration, stored calibration (`camera/calibration/`) |
+| `Markers/` | Printable sticker sheets (block stickers, tool markers) |
+| `hardware/` | CAD of the 3D-printed push tool parts (`locating_rod.STL`, `sleeve.STL`) |
+| `configs/` | Scene, survey and benchmark configurations (`survey-real.json` is the real cell) |
+| `docs/` | Method notes (calibration, survey, push study, benchmark, validation, FR3 controller), evidence, reproducibility checklist, log index |
+| `results/` | Experiment logs: scans, tower states, calibration pushes and fits, extraction sessions |
+| `tests/` | Unit and integration tests of the simulator, survey, reconstruction and helpers |
+| `vendor/` | Pinned MuJoCo Menagerie clone, created by `scripts/setup.sh` (not tracked) |
+| `submission/` | Report, video, contribution statement, derived result tables |
+
+## Requirements
+
+**Hardware (robot runs only).**
+
+* Franka FR3 (system 5.10) with the Franka Hand, controlled over FCI at `172.16.0.2`.
+* Intel RealSense D405 mounted on the hand (intrinsics and hand-eye in `camera/calibration/`).
+* A push tool (40 mm handle cube with a 200 mm rod) standing in a fixed socket, with ArUco marker 200 on top.
+* 54 blocks of 152 x 50 x 30 mm with a 20 mm ArUco sticker (`DICT_5X5_250`) on each end face: 108 stickers,
+  sheets in `Markers/`.
+* A Linux x86_64 PC with real-time permission for the control process (`ulimit -r` prints 99; see
+  `franka/README.md`). Without it the loop still runs, at normal priority, and is more exposed to timing
+  reflexes when the machine is loaded.
+* Optional: an Azure Kinect as an external camera for recording sessions.
+
+**Software.** Python 3.11; MuJoCo 3.13.0; NumPy 2.4.6; SciPy 1.17.1; Matplotlib 3.11.2;
+opencv-contrib-python 4.14.0.94; and, on Linux x86_64 only, OMPL 2.0.1, pylibfranka 0.21.3,
+franky-control 2.0.0 and pyrealsense2 2.59.1. All are pinned in `requirements-lock.txt` and installed
+through `environment.yml`; the Menagerie FR3 model is pinned by commit in `vendor-revisions.json`.
+
+The CMA-ES fit uses the `cma` Python package, which is not in the lock file: install it with
+`pip install cma` before running `scripts/calibration_fit_cma.py`.
+
+The simulator, the twin rollouts and every analysis script run on Linux and macOS. Motion planning (OMPL),
+the camera and the robot code need Linux x86_64.
+
+## Install
 
 ```bash
+git clone https://github.com/IbrahimXXs/FR3-Jenga
+cd FR3-Jenga
+bash scripts/setup.sh        # Miniconda and Git must be on PATH; clones the pinned Menagerie model, creates the env
 conda activate fr-jenga
+```
+
+## Run without a robot
+
+```bash
+pytest -q                                                   # simulator, survey, reconstruction tests
+python scripts/validate.py --output results/new-validation --include-fr3
+python scripts/validate_world.py --output results/new-world-validation
+python scripts/summarize_sessions.py                        # every reported real-robot number, from the logs
+```
+
+`summarize_sessions.py` prints the decision counts, stacked blocks, tower movement, cycle times and twin
+fit errors, and writes `submission/results/summary.json` and one CSV per table. It takes a few seconds.
+
+**Twin fit on the logged pushes.** The stored fits are in `results/calibration/fit/`. To run the per-block
+fit with the held-out protocol again on the same 69 pushes (later probe runs are also in
+`results/calibration/runs/`, so the pushes are named explicitly):
+
+```bash
+pip install cma
+RUNS=$(python -c "import json; f=json.load(open('results/calibration/fit/fit_position_holdout/best.json')); print(','.join(r['run'] for r in f['train'] + f['validation']))")
+python scripts/calibration_fit_cma.py --only "$RUNS" --key position --protocol repeat-holdout --diagonal --tag holdout_repro
+```
+
+It reports the force and displacement errors on the 58 training and 11 held-out pushes and writes
+`results/calibration/fit/holdout_repro/`. Thirty generations of 14 candidates take a few hours on 16 cores.
+
+**Simulated policy baselines** (random, top-down, nominal twin, calibrated twin without and with the probe):
+
+```bash
+python scripts/sim_policy_baselines.py --layers 9 16 --belief-particles 8 --shuffled 6 --workers 8
+```
+
+About 1.5 h on 8 cores; rollouts are cached in `results/sim_baselines/state_231/rollouts.jsonl`, the table
+is written to `results/sim_baselines/state_231/summary.json`.
+
+**Figures and paper.**
+
+```bash
+python submission/report/figures/make_figures.py
+cd submission/report && tectonic main.tex
+```
+
+## Run on the robot
+
+Before either run:
+
+* FCI is active in Desk, the brakes are open, and the stop button is within reach of the supervising operator.
+* The push tool stands in its socket and the hand is empty.
+* The tower is built with the numbered blocks in the calibration order (each block keeps its own calibrated
+  parameters). With `--new-tower` the first scan is checked against that order, and the run stops before
+  touching anything if more than two blocks are out of place.
+* The hand is cool: a block starts only with the gripper at 50 °C or less; the loop waits otherwise.
+* The wrist-camera cable is routed without slack. A slack cable can touch the stacked blocks.
+
+Both runs write to `results/extraction/<session>/`:
+
+| File | Contents |
+| --- | --- |
+| `run.log` | One time-stamped line per step: scan, reach, forecast table, chosen block, probe, decision, outcome |
+| `log.jsonl` | The same as structured events: `forecast`, `probe`, `decision`, `extraction`, `stacked`, and the neighbour checks |
+| `belief.json`, `belief_at_start_*.json` | The session's copy of the particle belief, and its state at every start of the loop |
+| `status.json`, `summary.json` | Current phase, and the outcome of the last loop |
+| `robot.log`, `two_step_m<marker>_<time>.log` | Output of the robot process for each block |
+
+Scans go to `results/scan-data-<tag>/`, reconstructed tower states to `results/calibration/states/`, and the
+logged probe strokes to `results/calibration/runs/`.
+
+**Pause and resume.** To pause, create an empty file named `stop_request` in the session folder
+(`touch results/extraction/<session>/stop_request`). The loop stops at the next safe point, with the tool in
+its socket. To resume, remove or rename that file and start the same command again without `--new-tower`;
+the session's belief, its no-go list and its count of stacked blocks carry over.
+
+**Recording (optional).** `python scripts/session_recorder.py --out results/recordings/<session>` records the
+external camera in 30-minute pieces. Recordings stay on the lab PC; they are not in the repository.
+
+### Normal run
+
+```bash
+python scripts/two_step_auto.py --session <name> [--new-tower]
+```
+
+The most thorough run. Each round:
+
+1. Full scan tour and reconstruction.
+2. Reach check of every candidate face of the tower (layers 2 to 16, both ends of each block), in parallel
+   processes: the push line, the grasp of the far end and the carry to the top slot must all plan.
+3. Imagination of every reachable candidate under the most likely particle, then of the best five under four
+   particles. The lowest-risk block that passes the go rule is chosen.
+4. The placement twin picks the slot and the set-down on top.
+5. Tool pick-up, 10 mm probe, belief update over the 16 particles, GO or NO-GO.
+6. GO: push to 40 %, tool back, grasp, pull, carry, place, align, confirm. NO-GO: tool back, block left out.
+7. Full rescan; the next round starts from the new state.
+
+The run ends when no reachable block passes the go rule, when a block is missing from a scan, or on a
+`stop_request`. `two_step_auto.py` is the unattended wrapper around `scripts/two_step_loop.py`: after a
+stop that left the robot safe (hand empty, tool seen in its socket) it restarts the loop with a fresh scan,
+at most five times (`--max-restarts`); all other options are passed on to the loop.
+
+### Quick run (layer-first)
+
+```bash
+scripts/run_layer_first_21.sh <session> [--new-tower]
+```
+
+This is `two_step_auto.py --layer-first --max-blocks 21`. It uses the same pipeline, checks and recoveries
+as the normal run, with a faster way of choosing a block:
+
+1. While some allowed layer still holds all three blocks, one such layer is drawn at random each round.
+2. All six faces of that layer are reach-checked at once, one process each. Each face that comes back
+   reachable is imagined immediately; the first one that passes the go rule is taken and the remaining
+   checks are cancelled. The placement twin runs at the same time on its own process pool.
+3. If no block of the drawn layer passes, another full layer is drawn.
+4. Probe, decision, extraction and rescan are as in the normal run.
+
+Each full layer gives one block (15 at most); after that, rounds choose among all blocks as in the normal
+run. The run stops after 21 blocks stacked in the session, counted across restarts. The layer draw can be
+fixed with `--layer-seed`; every drawn layer is written to `run.log`.
+
+### Go rule
+
+A probed block is accepted only if, under the updated belief, P(collapse) <= 0.20, P(the pushed block tips)
+<= 0.20, P(not placed) <= 0.35, P(slip in the grasp) <= 0.35, the forecast movement of the rest of the
+tower is at most 25 (mm + 2 x degrees), and the best particle explains the probe (residual <= 25; a probe
+that is looser than expected does not stop a block whose forecast passes). The limits are options of
+`scripts/two_step_loop.py` (`--go-collapse`, `--go-tip`, `--go-place`, `--go-slip`, `--go-move`, `--surprise`).
+During a stroke the robot also stops on a force deviation of 17 N and on a tracking error of 0.08 rad.
+
+## Cell layout optimised in simulation
+
+Where the tower and the tool socket stand was chosen in the twin before any block was extracted, so that the
+arm can reach as many blocks as possible.
+
+![Tower placement by reachable blocks, tool socket by joint travel](submission/report/figures/fig_placement.png)
+
+* **Tower.** `scripts/optimize_tower_place.py` moves and turns a reconstructed full tower over a grid of
+  distances, lateral offsets and yaw angles. At every place each candidate block (layers 2 to 16) goes through
+  the complete reach check of the extraction: the 40 % push line, the far-side grasp with the straight pull,
+  and the carry to the top slot. Over 108 placements in two passes the number of reachable blocks ranged
+  from 18 to 41. The optimum is 0.38 m in front of the robot base with the tower turned by 45 to 47.5
+  degrees; the real tower stands at 0.37 m and 45 degrees. Results: `results/two-step/tower_place_study*.json`.
+* **Tool socket.** `scripts/optimize_tool_place.py` tries every spot of a 5 cm grid on the table. A spot
+  qualifies if the tool can be picked up there (vertical grasp line, collision-free), its marker can be seen
+  from above, it keeps 25 cm from the tower, and the scan tour still plans with the tool standing there.
+  Among the qualifying spots, the one with the least joint travel between the tool and the working poses
+  at the tower is taken: 0.20 m forward and 0.35 m to the left of the base. Results:
+  `results/tool-view/placement_study.json`.
+* **Turned tower.** The 45 degree turn also lets the wrist camera read every sticker: with the faces square
+  to the robot the far face is never seen ([docs/survey.md](docs/survey.md)).
+
+```bash
+python scripts/optimize_tower_place.py --state results/calibration/states/state_170.json
+```
+
+```bash
+python scripts/optimize_tool_place.py --tower-dist 0.46
+```
+
+Both scripts plan real motions for every candidate and need Linux with OMPL.
+
+## How we made it faster
+
+| Step | Change | Measured effect |
+| --- | --- | --- |
+| Twin rollout | Layers below the pushed block are welded (they only carry load) and the free-air part of the stroke is trimmed | 7 ms to 0.8 ms per simulation step ([docs/calibration.md](docs/calibration.md), "Speed") |
+| Imagination | All candidates under the most likely particle first, then only the best five under four particles | 6.5 min to about 3 min per round (`imagine` in `scripts/two_step_loop.py`) |
+| Reach check | Candidates split over parallel processes; the result is cached per scan and planner version | A restart on an unchanged tower skips the check |
+| Forecast | Reused when the scan and the belief are unchanged | A restart before the probe skips the imagination |
+| Block selection (layer-first) | One random full layer per round; only its six faces are checked and imagined | 576 s to 138 s per selection (medians, `submission/results/planning_times_*.csv`) |
+| Layer check | All faces of the drawn layer at once, one process each, instead of front faces then back faces | The check lasts as long as its slowest face, not two stages |
+| First reachable go | The first reachable face that passes the go rule is taken; the other checks are cancelled | No time spent on faces that are not needed |
+| Placement twin | One process per particle and free slot, started when the layer is drawn and run alongside the face checks | 96 s to 46 s, and off the critical path |
+| Carried block | A block that came out on top of the target is restacked from the scan that follows every stack | No extra scan |
+
+Net effect, from `submission/results/cycles.csv`: choosing a block went from 9.8 to 2.5 min per round
+(4 times faster), and the full cycle from 26.6 to 15.4 min per block (1.7 times faster). The robot's own
+motion, from tool pick-up to the aligned block, takes 8 to 12 min in both runs, and the confirming scan
+4 to 6 min.
+
+## Reproducing the reported results
+
+| Reported result | Command | Output |
+| --- | --- | --- |
+| Probes, GO and NO-GO counts and reasons | `python scripts/summarize_sessions.py` | `submission/results/decisions.csv`, `summary.json` |
+| Blocks restacked, collapses, tower movement | same | `summary.json`, `tower_movement.csv` |
+| Cycle time per block, both runs | same | `cycles.csv` |
+| Time to choose a block, both runs | same | `planning_times_normal.csv`, `planning_times_layer_first.csv` |
+| Twin fit errors (start values, global parameters, per-build and per-block deficits) | same (reads the stored fits) | `summary.json` (`calibration`), `calibration_pushes.csv` |
+| Twin fit from the raw pushes | `scripts/calibration_fit_cma.py` as above | `results/calibration/fit/<tag>/best.json`, `history.json` |
+| Simulated policy baselines | `scripts/sim_policy_baselines.py` as above | `results/sim_baselines/state_231/summary.json` |
+| Cell layout (tower and tool socket placement) | `scripts/optimize_tower_place.py`, `scripts/optimize_tool_place.py` as above | `results/two-step/tower_place_study*.json`, `results/tool-view/placement_study.json` |
+| Full-push reachability and outcome study (simulation) | `fr-jenga push-study --placement 0.60 0.0 45` | `results/push-study/`, [docs/push-study.md](docs/push-study.md) |
+| Candidate-removal pilot (simulation) | `python scripts/benchmark_candidates.py --config configs/benchmark-pilot.json --workers 6 --output results/benchmark-pilot-new` | [docs/evidence/benchmark/report.md](docs/evidence/benchmark/report.md) |
+| Simulator validation | `python scripts/publish_validation.py` | [docs/evidence/validation/summary.md](docs/evidence/validation/summary.md) |
+| Report figures | `python submission/report/figures/make_figures.py` | `submission/report/figures/` |
+
+The real-robot numbers come from logged sessions and reproduce exactly from the logs. Running the robot
+again produces a new sample, not the same numbers. See [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md).
+
+## Third-party code and assets
+
+Not ours:
+
+* MuJoCo (physics and collision queries).
+* MuJoCo Menagerie FR3 and Franka Hand models (Apache-2.0), pinned to commit
+  `822c2d8f877dd166c5b7d3c9f7e3c3b6589473b7`; cloned by `scripts/setup.sh` into `vendor/`.
+* OMPL (RRT-Connect and path simplification).
+* libfranka through pylibfranka and franky (robot interface).
+* OpenCV ArUco (sticker detection, camera calibration), pyrealsense2 (camera driver).
+* The `cma` package (CMA-ES optimizer).
+* NumPy, SciPy, Matplotlib.
+
+Everything else in `src/`, `franka/`, `scripts/` and `camera/` is our own work. No external dataset and no
+pretrained model is used. All data were collected by us on our robot and are in `results/`.
+
+## Submitted code version
+
+Branch `main`, tag `rob8501-final`. The development history before the submission is on branch
+`franka-fr3-control`, together with our internal working notes.
+
+## People and the robot
+
+A supervising operator starts and pauses a session, keeps the stop button at hand, and checks before a run
+that the wrist-camera cable has no slack. Early in development we occasionally stepped in while the
+uncertainties were being characterised; the final pipeline detects them and recovers from them itself.
+
+---
+
+## Simulator reference
+
+The repository also contains the contact simulator the project started from: one block and a pusher, a small
+stack, the 54-block tower, and the same action driven by a tool on the simulated FR3. Its nominal parameters
+are not the calibrated twin's; the calibrated twin is built from a reconstructed state by
+`fr_jenga.calibration.scene_from_state`.
+
+```bash
 fr-jenga run --config configs/single.json --viewer
 fr-jenga run --scene single --probe-only
-fr-jenga run --scene single --max-travel 0.02
 fr-jenga run --config configs/stack.json --viewer
 fr-jenga run --config configs/tower.json --probe-only --viewer
 fr-jenga run --config configs/fr3.json --viewer
 fr-jenga episode --config configs/episode.json
+fr-jenga survey --config configs/survey-real.json     # viewpoint plan for the real camera mount
+fr-jenga push-study --placement 0.60 0.0 45           # full-push study for one tower pose
 ```
 
-Omit `--viewer` for faster headless simulation. Each run creates a fresh timestamped
-directory in `results/`; `--output results/my-trial` selects a directory explicitly.
-Existing trial artifacts are protected from overwrite. A valid unsuccessful
-experiment returns exit code 0; numerical failure or invalid setup returns 2.
+Omit `--viewer` for headless runs. Each run creates a time-stamped directory in `results/`; `--output`
+selects one explicitly, and existing trial artifacts are never overwritten. A valid unsuccessful experiment
+returns exit code 0; a numerical failure or an invalid setup returns 2.
 
-For a new installation with Miniconda and Git available:
+### Scenes and actions
 
-```bash
-bash scripts/setup.sh
-conda activate fr-jenga
-```
-
-`environment.yml` and `requirements-lock.txt` pin the tested Python packages.
-`vendor-revisions.json` pins the Menagerie commit. Its original FR3 files and
-Apache-2.0 license remain under `vendor/mujoco_menagerie/franka_fr3/`.
-
-## Real FR3
-
-`franka/` holds read-only and tiny-motion examples for the physical robot (franky,
-pylibfranka, torque control; panda-python is installed but Panda-only; franka_ros2 is built in `~/franka_ros2_ws`). See
-[franka/README.md](franka/README.md) before moving anything.
-
-## Real camera, calibration and roadmap
-
-`camera/` has the D405 tools (printable A4 ChArUco board, hand-eye calibration, live tower-placement overlay, real-tower marker check); see [camera/README.md](camera/README.md). The plan for the perceive-reconstruct-calibrate-imagine-extract pipeline is in [docs/roadmap.md](docs/roadmap.md).
-
-## Wrist-camera survey
-
-`fr-jenga survey` plans FR3 viewpoints from which a flange-mounted camera reads the ArUco
-markers of the real 152 x 50 x 30 mm, 54-block tower. See [docs/survey.md](docs/survey.md).
-`fr-jenga push-study` checks every full push (reach, manipulability, physics) and finds the best
-tower placement: [docs/push-study.md](docs/push-study.md).
-
-## Scenes and actions
-
-Each block is an independent rigid body with a free joint. A stack has three
-blocks per layer with alternating long-axis orientation. `--scene stack --layers 3`
-creates nine blocks; `--scene tower` always creates 18 layers and 54 blocks.
-Names are `block_LL_S`, with zero-based layer `LL` and slot `S` in `0,1,2`.
-The single-block fixture uses `block_00_1`. Orange marks the target; blue is the tool.
-
-All settings and logs use meters, kilograms, seconds, newtons, and radians.
-Defaults are 0.075 × 0.025 × 0.015 m, 0.015 kg per block, and 0.0002 m lateral gaps.
-The table top is at world z = 0.4 m. Nominal geometry has no randomized variation.
-`tower_xy` and `tower_yaw` configure the fixed assembly pose. The FR3's fixed
-`robot_base_position` and `robot_base_quaternion` are independent world-frame
-settings; choosing another target, slot, or face never relocates its base.
+Each block is a rigid body with a free joint. A stack has three blocks per layer with alternating long-axis
+orientation; `--scene tower` creates 18 layers and 54 blocks. Names are `block_LL_S` with zero-based layer
+`LL` and slot `S`. Units are metres, kilograms, seconds, newtons and radians. `tower_xy` and `tower_yaw` set
+the assembly pose; the robot base pose is an independent setting.
 
 | Action setting | Meaning |
 | --- | --- |
 | `target` | Block name, e.g. `block_08_1` |
-| `side` | Nominal tower-local face; with zero tower yaw, `-x` pushes toward +x |
+| `side` | Tower-local face; with zero tower yaw, `-x` pushes toward +x (`--side=-x` syntax) |
 | `speed` | Reference speed in m/s |
-| `max_travel` | Maximum commanded forward tool travel after first contact, in m |
-| `force_limit` | Bounded actuator/Cartesian force command in N |
+| `max_travel` | Maximum commanded tool travel after first contact, in m |
+| `force_limit` | Bounded actuator or Cartesian force command in N |
 | `probe_travel` | Initial bounded contact probe, default 0.001 m |
 | `probe_only` | Withdraw after the probe instead of continuing |
-| `timeout` | Approach + probe + push budget; withdrawal and settling have separate time |
+| `timeout` | Approach, probe and push budget; withdrawal and settling have separate time |
 | `settle_time` | Simulated settling after withdrawal, default 2 s |
 
-Use `--side=-x` syntax for a negative face. Even layers accept x faces and odd
-layers y faces. Only longitudinal end-face pushing is implemented. Defaults use
-0.01 m/s for simulation debugging. For a slower bounded test:
+Even layers accept x faces and odd layers y faces; only pushing on an end face is implemented.
 
-```bash
-fr-jenga run --scene single --probe-only --speed 0.002 --force-limit 0.2 --timeout 90
-fr-jenga run --scene stack --layers 4 --target block_01_1 --side=-y --probe-only
-fr-jenga run --config configs/fixed-world.json --viewer
-```
+### Persistent episodes
 
-These are simulation settings, not real-robot operating limits. Arbitrary targets
-need not remove successfully: contact can drag adjacent layers, hit the force
-limit, or destabilize the stack. This environment records those outcomes.
+`World` owns one model and one simulator state; only `World.reset()` builds and settles an assembly.
 
-## Persistent episodes
-
-`World` owns one model and one simulator state. `Experiment` remains the recorder
-for a single action. Only `World.reset()` constructs and settles an assembly;
-executing a new primitive never rebuilds it or restores an earlier state.
-
-```python
-from fr_jenga.config import ActionConfig, SceneConfig
-from fr_jenga.world import World, Primitive
-
-world = World(robot=True)
-initialization = world.reset(SceneConfig(scene="stack"))
-assert initialization["accepted"]
-
-candidates = world.valid_candidates(
-    ActionConfig(probe_only=True), targets=["block_00_0", "block_00_1"]
-)
-world.execute(Primitive("probe", ActionConfig(target="block_00_0")))
-measurements = world.observe()
-post_probe = world.save_state()
-world.execute(Primitive("withdraw"))
-world.execute(Primitive("probe", ActionConfig(target="block_00_1")))
-# The first probe's block displacement remains in this same world.
-```
-
-| Operation | Behavior |
+| Operation | Behaviour |
 | --- | --- |
-| `reset(scene_config)` | Build one fixed world, initialize the robot once, and require a stable tower |
-| `observe(visible_blocks=...)` | Return copied pose/encoder/tool-force measurements, with an explicitly idealized sensor model |
-| `execute(Primitive("probe", action))` | Approach and probe, then hold at the probe endpoint |
-| `execute(Primitive("push", action))` | Approach, probe, push, withdraw, and settle |
-| `execute(Primitive("withdraw"))` | Withdraw using the previous tool frame and controller context, then settle |
-| `save_state()` / `restore_state(state)` | Explicit controlled-comparison snapshots, between primitives |
-| `valid_candidates(template, targets=...)` | List remaining blocks and feasible end-face approaches without changing physics |
+| `reset(scene_config)` | Build one world, initialise the robot once, require a stable tower |
+| `observe(visible_blocks=...)` | Copied pose, encoder and tool-force measurements (idealised sensor model) |
+| `execute(Primitive("probe", action))` | Approach and probe, hold at the probe endpoint |
+| `execute(Primitive("push", action))` | Approach, probe, push, withdraw, settle |
+| `execute(Primitive("withdraw"))` | Withdraw with the previous tool frame, then settle |
+| `save_state()` / `restore_state(state)` | In-memory snapshots for controlled comparisons |
+| `valid_candidates(template, targets=...)` | Remaining blocks and feasible end-face approaches, without changing physics |
 
-For compatibility, `execute(ActionConfig(...))` runs the complete old action
-including withdrawal. A new push currently returns physically to the target's
-updated standoff before approaching again; it does not rewind the tower or the
-tool. Removed blocks remain physical bodies but are excluded from future target
-selection and remaining-tower collapse tests.
+The FR3 feasibility filter checks a sampled joint approach, the contact stroke and the withdrawal on copied
+simulator data; it rejects unreachable poses, joint-limit violations and unintended collisions. Collapse and
+disturbance are monitored through transit, contact, withdrawal and settling, and failures are latched in a
+journal: a collision, collapse, disturbance, numerical failure, failed transit or incomplete withdrawal
+requires a reset or an explicit restore before another action. See [docs/fr3.md](docs/fr3.md).
 
-Snapshots contain MuJoCo's full `mjSTATE_INTEGRATION` inputs, including controls,
-warm-start, activation/history and applied forces, plus controller state, action
-context, actuator limits, diagnostics, remaining targets and episode history.
-They also retain the settled episode reference, motion peaks and failure history.
-They are in-memory checkpoints for the same reset/model. Pose playback files are
-not continuation snapshots. `restore_state(post_probe)` is an explicit alternative-
-action comparison operation; ordinary executed episodes never call it automatically.
-No mid-primitive pause/resume or portable checkpoint file format is implemented.
+### Contact and completion
 
-The FR3 feasibility filter checks a sampled joint approach, the requested contact
-stroke, and withdrawal using copied simulator data. It rejects unreachable poses,
-joint limits, and unintended robot/tool collisions; only the shaft's intended
-target contact is allowed during the stroke. Checked transits are executed through
-dynamic torque control. The filter uses current block poses, so it is conservative
-and does not certify continuous collision freedom or predict post-contact geometry.
-Execution also monitors unexpected robot/tool contact. The one-axis rail remains
-a fixed fixture: its candidate set excludes other slots, layers, and opposite faces.
-
-Tower collapse and disturbance are monitored throughout transit as well as contact,
-withdrawal and settling. Each action measures motion from **before transit**;
-the episode also retains its original settled reference. Transit checks every
-remaining block, including the upcoming target. Episode peaks and per-block
-displacements are available in `observe()["episode"]` and action summaries.
-Resetting the next action's recorder cannot erase earlier motion or failures.
-
-Collision, collapse, disturbance, numerical failure, failed transit and incomplete
-withdrawal require recovery before another action. The failure journal preserves
-all failure types; a withdrawal timeout cannot replace a collision. Summaries
-record `withdrawal_status` and `withdrawal_complete` independently. Recovery means
-resetting the assembly or explicitly restoring a known valid comparison snapshot.
-
-`ready` means that no latched episode failure blocks a primitive. It does not
-certify a new stability window after every primitive. In particular, an ordinary
-action timeout after completed withdrawal can leave the world ready even when
-the final velocity check reports `settled=False`; inspect that field when a
-subsequent experiment requires a stationary assembly. The initial stability gate
-is run by `reset()`.
-
-Run the explicit two-target FR3 sequence from the example with
-`fr-jenga episode --config configs/episode.json`. It saves initialization evidence,
-per-primitive traces and an episode summary. The offline comparisons below do not
-change the episode controller into an autonomous planner.
-
-## Contact and completion
-
-The rail experiment uses a finite-mass capsule on a translational joint and a
-force-bounded motor. A configurable spring/damper controller supplies compliance
-(`rail_stiffness` = 400 N/m, `rail_damping` = 8 N·s/m). There are no teleported
-blocks, welded targets, motion scripts on blocks, or kinematic collision tools.
-The FR3 mode replaces the rail with seven torque-controlled robot joints; see
-[the FR3 assumptions and controller](docs/fr3.md).
-
-Contact pairs explicitly define `block_block_friction`, `block_table_friction`
-and `block_tool_friction`; changing a pair cannot be masked by another material's
-larger geometry coefficient. The tool default is therefore actually 0.3 against
-blocks, even when block–block sliding friction is 0.4. Each triple is sliding,
-torsional and rolling friction. Default contact dimension 4 activates sliding
-and torsional friction; rolling requires dimension 6. Legacy `block_friction`,
-`table_friction` and `pusher_friction` aliases map to those effective pairs.
-See [contact parameters and physical sensitivity tests](docs/contact_parameters.md).
-
-Initial settling requires every block to remain below velocity and pose-change
-thresholds over a continuous 0.25 s window, with a 5 s maximum wait. Defaults are
-1 mm/s linear speed, 0.01 rad/s angular speed, 0.05 mm position change and 0.001 rad
-orientation change. The baseline is accepted only after this gate passes, and
-settling motion is kept separate from action peaks. Rejected assemblies never
-enter approach and are recorded as `initialization_rejected`; numerical problems
-during settling retain `termination_phase="initialization"`.
-
-The sequence is initial settling → approach → physical contact detection → short
-probe → continued push → withdrawal → settling. Contact resistance comes from
-MuJoCo contact forces on the tool, transformed into the world frame. It is logged
-separately from actuator commands. Inertia and contact dynamics can produce brief
-measured force peaks above the commanded force cap. Sustained measured resistance
-or saturation while contacting an object causes a force-limited abort after 50 ms.
-This signal is simulation ground truth, not an emulation of a calibrated FR3 wrist
-wrench estimator.
-
-Full removal requires the target's entire projected box to clear the settled
-tower footprint by 2 mm and have no target/neighbor contact. The single-block
-fixture uses its original footprint as the extraction gate. Clearance is checked
-again after withdrawal and settling. A 20 mm protrusion is a partial push.
+Contact pairs define `block_block_friction`, `block_table_friction` and `block_tool_friction` explicitly
+(sliding, torsional, rolling). Initial settling requires every block below velocity and pose-change
+thresholds over a 0.25 s window. Contact resistance is the MuJoCo contact force on the tool in the world
+frame, logged separately from actuator commands. Full removal requires the target's projected box to clear
+the settled tower footprint by 2 mm with no target-neighbour contact, checked again after withdrawal.
+See [docs/contact_parameters.md](docs/contact_parameters.md).
 
 | Outcome | Definition |
 | --- | --- |
 | `successful_removal` | Full clearance survives withdrawal; all blocks settle |
 | `force_limited_abort` | Sustained contact resistance or actuator saturation |
-| `timeout` | Active budget or successful-removal settling check fails |
-| `withdrawal_timeout` | Tool fails to return; recovery required even without another failure |
+| `timeout` | Active budget or the settling check after removal fails |
+| `withdrawal_timeout` | The tool fails to return; recovery required |
 | `transit_failed` | Transit exceeds its budget; recovery required |
-| `collapse` | A non-target block drops > max(8 mm, 0.6 block height) or tilts >25° |
-| `numerical_failure` | Nonfinite state, a MuJoCo warning, or automatic simulation reset |
-| `probe_complete` | Requested bounded probe ends; no removal claimed |
+| `collapse` | A non-target block drops more than max(8 mm, 0.6 block height) or tilts more than 25 degrees |
+| `numerical_failure` | Nonfinite state, a MuJoCo warning, or an automatic simulation reset |
+| `probe_complete` | The bounded probe ends; no removal claimed |
 | `travel_limit` | Maximum commanded travel reached before full clearance |
-| `disturbance_abort` | A non-target block translates horizontally >25 mm |
-| `no_contact` | Approach search ends without target contact |
-| `initialization_rejected` | Assembly is unstable, collapsed, or initially nonfinite; no action starts |
-| `trajectory_rejected` | Candidate approach, stroke, or withdrawal is unreachable or colliding |
-| `collision_abort` | Unexpected robot/tool contact detected during physical execution |
-| `withdrawal_complete` | Explicit withdrawal primitive finishes |
+| `disturbance_abort` | A non-target block translates horizontally more than 25 mm |
+| `no_contact` | The approach search ends without target contact |
+| `initialization_rejected` | The assembly is unstable, collapsed or initially nonfinite; no action starts |
+| `trajectory_rejected` | The approach, stroke or withdrawal is unreachable or colliding |
+| `collision_abort` | Unexpected robot or tool contact during execution |
+| `withdrawal_complete` | An explicit withdrawal primitive finishes |
 
-Motion thresholds use both the per-action and settled episode references. The
-active target is excluded during contact actions; transit checks all remaining
-blocks. Episode checks are deliberately cumulative: even a previously probed block
-can prevent a later action if its displacement exceeds the tower threshold.
-Final settling requires each block's linear speed <0.01 m/s
-and angular speed <0.2 rad/s. These are explicit initial benchmark definitions,
-not calibrated physical failure criteria. Finite-state aborts still simulate
-withdrawal and settling; a later collapse overrides the earlier action outcome.
-All failures and their phases remain in `failure_events`; numerical failure has
-highest priority, followed by collapse, collision, disturbance and incomplete
-withdrawal. Numerical failures stop stepping immediately.
+### Logs and visualisation
 
-## Logs and visualization
-
-Each trial contains:
-
-- `summary.json`: final/action stopping reasons, failure history, withdrawal status,
-  action and episode peaks, transit measurements, settings, success.
-- `trace.csv`: 100 Hz tool pose, force, target displacement, command, stage, and
-  individual neighboring-block displacements. Event transitions are also sampled.
-- `states.npz`: sampled qpos/qvel, actuator controls, and every block's pose.
-- `scene.xml`: exact compiled-input geometry, including the FR3 when selected.
-- `metadata.json`: units, versions, Menagerie revision, geometry, and definitions.
-- `source.zip`: Python source and package pins, with SHA-256 hashes in metadata.
-- `trace.png`: force, target/tool travel, and neighboring-block motion versus time.
-
-Peak forces and threshold checks run at every physics step (default 1 kHz), not
-only at trace sampling times. FR3 XML uses absolute mesh paths to the pinned clone.
-Keep the clone available for replay, or update paths when moving an artifact.
+Each simulator trial contains `summary.json` (stopping reasons, failure history, peaks, settings),
+`trace.csv` (100 Hz tool pose, force, target and neighbour displacements), `states.npz` (sampled state and
+every block's pose), `scene.xml`, `metadata.json` (units, versions, Menagerie revision), `source.zip` (the
+Python source with hashes) and `trace.png`. Peak forces and thresholds are evaluated at every physics step.
 
 ```bash
 fr-jenga replay results/my-trial --speed 2
 MUJOCO_GL=egl fr-jenga render results/my-trial --time 5
 ```
 
-Replay displays saved physics states; it does not execute a new interaction.
-`MUJOCO_GL=egl` is useful for PNG rendering on headless Linux systems with EGL.
-
-## Measurements and validation
-
-Pass a JSON `--config` with `scene`, `action`, and optional `robot` sections.
-The dataclasses in [config.py](src/fr_jenga/config.py) define all fields; explicit
-CLI options override the file. [measurements.template.json](configs/measurements.template.json)
-shows per-block dimension, mass, and assembly-pose overrides. Its values are nominal
-placeholders, not measurements.
-
-Seeded `dimension_std`, `mass_std`, `spacing_std`, `position_std`, and `yaw_std`
-are opt-in. Sampled layer heights account for block thickness; large independent
-pose perturbations can still create interpenetration or an unstable assembly.
-Use measured ranges, inspect initial settling, and reject unsuitable assemblies.
-Friction, contact compliance, timestep, and solver settings are configurable.
+### Validation and pilots
 
 ```bash
 pytest -q
 python scripts/validate.py --output results/new-validation --include-fr3
 python scripts/validate_world.py --output results/new-world-validation
 python scripts/publish_validation.py
-```
-
-The tests include collision-disabled negative controls, repeatable force/motion,
-all stopping categories, full removal, stable tower settling, and physical FR3
-motion. The validation runner saves representative traces and a 1 ms / 0.5 ms
-timestep comparison. See [validation notes](docs/validation.md) and the repository's
-[compact validation evidence](docs/evidence/validation/summary.md). The publisher
-records the base commit, exact working-tree source hashes, versions, command
-transcripts and individual checks. Full generated trajectories remain local under
-`results/`. Numerical repeatability alone does not establish
-real-world force accuracy or contact-force convergence.
-
-## Candidate and information pilots
-
-```bash
 python scripts/benchmark_candidates.py --workers 6 --output results/candidate-run
 python scripts/compare_information.py --output results/information-run
 ```
 
-The candidate pilot specifies 20 accepted six-layer assemblies and six reachable
-full-removal candidates per assembly, including interior slots with different
-overlying loads. Geometry, mass, assembly pose and friction vary explicitly; the
-distribution is synthetic and has not been fitted to real blocks. Every candidate
-starts from the same saved assembly, and every rejected initialization is counted.
-
-The information comparison ranks candidates using a nominal model, five friction
-hypotheses, and a separate evaluation-only oracle. A prescribed physical probe is
-then retained in both comparison branches. One updates hypothesis weights from
-force/displacement measurements; the other keeps the prior. This separates the
-effect of using observations from the probe's physical effect.
-
-See [benchmark protocol](docs/benchmark.md), [candidate results](docs/evidence/benchmark/report.md)
-and [information results](docs/evidence/information/report.md). These are controlled
-simulation comparisons, with known geometry/mass and ideal full-state observation;
-they do not establish real-world force accuracy or justify adaptive probing by
-themselves.
-
-The implementation follows the contact-first scope in your request. The attached
-12-week research plan is background; planners, real hardware control, perception,
-and paper claims are outside this initial simulator milestone.
+The validation runner saves representative traces and a 1 ms against 0.5 ms time-step comparison; the
+published evidence is in [docs/evidence/validation/summary.md](docs/evidence/validation/summary.md). These
+are numerical regressions of the simulator, not a validation against real blocks. The candidate pilot
+(20 six-layer assemblies, six candidates each) and the matched-probe information pilot are described in
+[docs/benchmark.md](docs/benchmark.md), with results in [docs/evidence/benchmark/report.md](docs/evidence/benchmark/report.md)
+and [docs/evidence/information/report.md](docs/evidence/information/report.md). The wrist-camera survey and the
+full-push study are in [docs/survey.md](docs/survey.md) and [docs/push-study.md](docs/push-study.md); the
+calibration of the twin against real pushes is in [docs/calibration.md](docs/calibration.md).
 
 Sources: [Menagerie FR3](https://github.com/google-deepmind/mujoco_menagerie/tree/main/franka_fr3),
 [MuJoCo modeling and contact parameters](https://mujoco.readthedocs.io/en/stable/modeling.html),

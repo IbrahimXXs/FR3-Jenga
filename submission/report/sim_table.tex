@@ -1,0 +1,19 @@
+\begin{table}[t]
+\caption{Selection policies compared in the twin (simulation): first extraction from the real scan of build B, 24 candidate blocks. Unsafe: collapse, tipped block or missed slot under the truth. Move: mean tower movement (mm $+\,2\cdot$deg, capped at 100; go-rule limit 25)}
+\label{tab:sim}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}L{3.0cm}cccc@{}}
+\toprule
+ & \multicolumn{2}{c}{In the belief ($n=8$)} & \multicolumn{2}{c}{Shuffled ($n=6$)} \\
+Policy & unsafe & move & unsafe & move \\
+\midrule
+Random block & 24\,\% & 34 & 27\,\% & 39 \\
+Top-down heuristic & 33\,\% & 35 & 33\,\% & 46 \\
+Uncalibrated twin & 100\,\% & 100 & 0\,\% & 9 \\
+Calibrated twin, no probe & 0\,\% & 3 & 17\,\% & 41 \\
+\textbf{Calibrated twin + probe (ours)} & 0\,\% & 3 & 0\,\% & 30 \\
+\bottomrule
+\end{tabular}
+\end{table}

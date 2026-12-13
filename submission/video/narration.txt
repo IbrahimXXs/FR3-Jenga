@@ -1,0 +1,19 @@
+This is Group 4's final project for Motion Planning and Control: teaching a Franka robot arm to play Jenga. The robot has to pull blocks out of a full, 54-block tower and stack them on top, without knocking it over.
+
+Here's what makes it hard. In every layer, one or two blocks carry almost all of the weight above them, and the rest are loose. The difference is a few tenths of a millimeter of wood, so no camera can see it. And our robot has no force sensor on its wrist, only a rough estimate from its joint torques.
+
+So we built a closed loop. First, the wrist camera scans the markers on every block, and the tower is rebuilt inside a physics simulator. That's our digital twin. On the left is the simulation. On the right, the real camera.
+
+We calibrated the twin on 69 real pushes, and gave every block its own thickness parameter. That cut the force error on unseen pushes from 3.8 newtons to 0.8. Now the robot can imagine a move before it tries it. In simulation, this loose block slides out cleanly. This one carries the load, and the tower comes down. So it never gets pushed.
+
+Here is one complete round on the real robot, sped up. A model can be wrong, so the robot checks first. It picks up a tool, and pushes the chosen block just 10 millimeters, feeling the force. That reading updates its belief, and a safety filter decides: go, or no go. If the risk of a collapse, a tip, or a bad placement is too high, the robot backs out and picks another block.
+
+Here, the probe says go. So the tool pushes the block 40 percent of the way out, and goes back to its socket. Then the gripper takes the other end, pulls the block free, carries it clear of the tower, and sets it down on top. One last push lines it up. Free motions are planned with a sampling-based planner, contact strokes are checked straight lines, and everything is tracked a thousand times a second, while a supervisor watches the tracking error and the contact force.
+
+At first, the robot checked every block in the tower before each move. That took almost 10 minutes of thinking. So we made it faster. Now it picks one full layer at random, checks its six faces in parallel, and takes the first block that passes the safety filter, while the placement is planned at the same time. Choosing a block dropped from about 10 minutes to just over 2, and a full cycle from 27 minutes to 15.
+
+And when something does go wrong, like a neighbor block that comes out with the target, the robot spots it in the next scan, lifts it off, and restacks it.
+
+Across two real towers, the robot made 40 probes, said go 29 times, and moved 29 blocks to the top, with zero collapses.
+
+One note on human involvement. Early in development, we sometimes stepped in while we were still learning the uncertainties. In the final system shown here, the robot handles them by itself. A person just starts the session, and checks that the camera cable has no slack. Thanks for watching.

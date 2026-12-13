@@ -1,0 +1,187 @@
+{
+ "total_s": 238.83,
+ "loop_start_s": 74.62,
+ "planning_control_start_s": 132.09,
+ "sentences": [
+  {
+   "at_s": 1.0,
+   "text": "This is Group 4's final project for Motion Planning and Control: teaching a Franka robot arm to play Jenga."
+  },
+  {
+   "at_s": 8.18,
+   "text": "The robot has to pull blocks out of a full, 54-block tower and stack them on top, without knocking it over."
+  },
+  {
+   "at_s": 15.44,
+   "text": "Here's what makes it hard."
+  },
+  {
+   "at_s": 17.1,
+   "text": "In every layer, one or two blocks carry almost all of the weight above them, and the rest are loose."
+  },
+  {
+   "at_s": 23.18,
+   "text": "The difference is a few tenths of a millimeter of wood, so no camera can see it."
+  },
+  {
+   "at_s": 28.08,
+   "text": "And our robot has no force sensor on its wrist, only a rough estimate from its joint torques."
+  },
+  {
+   "at_s": 34.28,
+   "text": "So we built a closed loop."
+  },
+  {
+   "at_s": 36.9,
+   "text": "First, the wrist camera scans the markers on every block, and the tower is rebuilt inside a physics simulator."
+  },
+  {
+   "at_s": 43.84,
+   "text": "That's our digital twin."
+  },
+  {
+   "at_s": 45.74,
+   "text": "On the left is the simulation."
+  },
+  {
+   "at_s": 47.72,
+   "text": "On the right, the real camera."
+  },
+  {
+   "at_s": 49.94,
+   "text": "We calibrated the twin on 69 real pushes, and gave every block its own thickness parameter."
+  },
+  {
+   "at_s": 55.66,
+   "text": "That cut the force error on unseen pushes from 3.8 newtons to 0.8."
+  },
+  {
+   "at_s": 61.86,
+   "text": "Now the robot can imagine a move before it tries it."
+  },
+  {
+   "at_s": 65.52,
+   "text": "In simulation, this loose block slides out cleanly."
+  },
+  {
+   "at_s": 69.14,
+   "text": "This one carries the load, and the tower comes down."
+  },
+  {
+   "at_s": 72.52,
+   "text": "So it never gets pushed."
+  },
+  {
+   "at_s": 74.92,
+   "text": "Here is one complete round on the real robot, sped up."
+  },
+  {
+   "at_s": 78.88,
+   "text": "A model can be wrong, so the robot checks first."
+  },
+  {
+   "at_s": 82.62,
+   "text": "It picks up a tool, and pushes the chosen block just 10 millimeters, feeling the force."
+  },
+  {
+   "at_s": 88.62,
+   "text": "That reading updates its belief, and a safety filter decides: go, or no go."
+  },
+  {
+   "at_s": 94.02,
+   "text": "If the risk of a collapse, a tip, or a bad placement is too high, the robot backs out and picks another block."
+  },
+  {
+   "at_s": 101.22,
+   "text": "Here, the probe says go."
+  },
+  {
+   "at_s": 103.22,
+   "text": "So the tool pushes the block 40 percent of the way out, and goes back to its socket."
+  },
+  {
+   "at_s": 113.82,
+   "text": "Then the gripper takes the other end, pulls the block free, carries it clear of the tower, and sets it down on top."
+  },
+  {
+   "at_s": 123.52,
+   "text": "One last push lines it up."
+  },
+  {
+   "at_s": 132.09,
+   "text": "Now, motion planning and control."
+  },
+  {
+   "at_s": 134.98,
+   "text": "Every free move is planned in the robot's seven-joint space with RRT-Connect."
+  },
+  {
+   "at_s": 140.33,
+   "text": "Two trees grow from the start and from the goal until they meet, and every step is checked for collisions against a padded model of the tower."
+  },
+  {
+   "at_s": 148.4,
+   "text": "The path is then shortened, and timed as a smooth trajectory at 15 percent of the robot's speed limits."
+  },
+  {
+   "at_s": 154.71,
+   "text": "On the real arm, that trajectory is streamed to the joint impedance controller a thousand times a second."
+  },
+  {
+   "at_s": 160.52,
+   "text": "A supervisor stops the motion if the tracking error passes 0.08 radians, or if the contact force jumps by 17 newtons during a push."
+  },
+  {
+   "at_s": 170.06,
+   "text": "Then the robot plans again from where it really is."
+  },
+  {
+   "at_s": 174.05,
+   "text": "At first, the robot checked every block in the tower before each move."
+  },
+  {
+   "at_s": 178.45,
+   "text": "That took almost 10 minutes of thinking."
+  },
+  {
+   "at_s": 180.99,
+   "text": "So we made it faster."
+  },
+  {
+   "at_s": 183.01,
+   "text": "Now it picks one full layer at random, checks its six faces in parallel, and takes the first block that passes the safety filter, while the placement is planned at the same time."
+  },
+  {
+   "at_s": 193.67,
+   "text": "Choosing a block dropped from about 10 minutes to just over 2, and a full cycle from 27 minutes to 15."
+  },
+  {
+   "at_s": 201.23,
+   "text": "And when something does go wrong, like a neighbor block that comes out with the target, the robot spots it in the next scan, lifts it off, and restacks it."
+  },
+  {
+   "at_s": 209.67,
+   "text": "Across two real towers, the robot made 40 probes, said go 29 times, and moved 29 blocks to the top, with zero collapses."
+  },
+  {
+   "at_s": 220.35,
+   "text": "One note on human involvement."
+  },
+  {
+   "at_s": 222.57,
+   "text": "Early in development, we sometimes stepped in while we were still learning the uncertainties."
+  },
+  {
+   "at_s": 227.31,
+   "text": "In the final system shown here, the robot handles them by itself."
+  },
+  {
+   "at_s": 231.51,
+   "text": "A person just starts the session, and checks that the camera cable has no slack."
+  },
+  {
+   "at_s": 236.09,
+   "text": "Thanks for watching."
+  }
+ ]
+}
