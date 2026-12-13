@@ -58,6 +58,28 @@ def _place_task(a):
         return None
 
 
+def start_placement(pool, state, block, belief, k, rng):
+    """The placement twin started in the background on ``pool`` (one task per particle and free slot): (AsyncResult, weights)."""
+    idx = belief.pick(k, rng)
+    others = [b for n, b in state["blocks"].items() if int(n) != int(block)]
+    top = max(b["layer"] for b in others)
+    have = {b["slot"] for b in others if b["layer"] == top}
+    free = [1] if len(have) >= 3 else [sl for sl in (1, 0, 2) if sl not in have]
+    tasks = [(state, block, belief.particles[i], [sl]) for i in idx for sl in free]
+    return pool.map_async(_place_task, tasks, chunksize=1), np.repeat(belief.weights[idx], len(free))
+
+
+def finish_placement(started):
+    """The placement twin's choice from start_placement (waits for it); sets FR_JENGA_PLACE for every robot run after it."""
+    res, weights = started
+    pc = T.summarize_place(res.get(), weights)
+    if pc is None:
+        os.environ.pop("FR_JENGA_PLACE", None)
+        return None
+    os.environ["FR_JENGA_PLACE"] = json.dumps(dict(layer=int(pc["layer"]), slot=int(pc["slot"]), gap_mm=float(pc["gap_mm"]), push_mm=float(pc["push_mm"])))
+    return pc
+
+
 def plan_placement(pool, state, block, belief, k, rng):
     """(operator, 2026-11-17: "it should get the best motion and placement from the simulation") Once per round, before the robot moves:
     the twin sets the block down on each free slot on top, at 0/8/11/15 mm from a single neighbour, slid onto it and 0-12 mm on (the row
@@ -160,6 +182,44 @@ def reach_thorough(state_path, markers):
             if m:
                 out[int(m.group(1))] = (m.group(2) == "yes", m.group(3))
     return out
+
+
+def reach_first_go(state_path, markers, judge, passes, log):
+    """(operator, 2026-12-13: "the moment we have a reachable go, we directly use it instead of trying multiple others") every face of the
+    drawn layer checked at once, one process each; each face that comes back reachable is judged at once (``judge(marker)`` -> forecast
+    row or None); the first that passes ends the search and the other checks are stopped. Returns ({marker: (ok, why)}, chosen marker,
+    {marker: forecast row}) - the reach results of the faces that finished."""
+    ps = {m: subprocess.Popen([PY, "franka/23_two_step.py", "--dry-run", "--state", str(state_path), "--reach", str(m)] +
+                              (["--reach-side"] if SIDE_GRIP else []) + (["--reach-fingers"] if FINGER_PUSH else []),
+                              cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for m in markers}
+    out, table, chosen = {}, {}, None
+    try:
+        while ps and chosen is None:
+            done = [m for m, p in ps.items() if p.poll() is not None]
+            if not done:
+                time.sleep(0.5)
+                continue
+            for m in done:
+                p = ps.pop(m)
+                res = (False, "no answer")
+                for line in (p.stdout.read() or "").splitlines():
+                    mm = re.match(r"REACH (\d+) (yes|no) (.*)", line)
+                    if mm and int(mm.group(1)) == m:
+                        res = (mm.group(2) == "yes", mm.group(3))
+                out[m] = res
+                if res[0]:
+                    row = judge(m)
+                    if row is not None:
+                        table[m] = row
+                        if passes(row):
+                            chosen = m
+                            break
+    finally:
+        for m, p in ps.items():  # the faces still being checked are not needed any more
+            p.kill()
+            p.wait()
+            out.setdefault(m, (False, "not checked: a block of this layer was taken first"))
+    return out, chosen, table
 
 
 def _reach(state_path, markers, procs=16):
@@ -425,7 +485,7 @@ def full_layers(state, cand):
     return out
 
 
-def layer_first_choice(pool, state, state_path, cand, belief, args, rng, layer_rng, skip, log):
+def layer_first_choice(pool, state, state_path, cand, belief, args, rng, layer_rng, skip, log, place_pool=None):
     """(operator, 2026-12-13: "to save time and computation, it should choose a random layer ... where the layer still has the 3 blocks and
     then extract one of them based on the model and imagination") A full allowed layer drawn at random; reach and imagination for its
     blocks only (both ends); the first drawn layer with a block that passes the go rule is used. Layers none of whose blocks is reachable
@@ -435,27 +495,35 @@ def layer_first_choice(pool, state, state_path, cand, belief, args, rng, layer_r
     if not layers:
         return None
     abnormal = X.abnormal_blocks(state)
+
+    def judge(m):
+        """The twin's forecast of one reachable face (with the misplaced-block hazard), or None."""
+        row = imagine(pool, state, [m], belief, args.forecast_particles, rng).get(m)
+        if not row or not row.get("valid"):
+            return row
+        hz = X.hazards(state, m, abnormal)
+        return dict(row, risk=row["risk"] + 100.0, hazard=hz) if hz else row
+
+    placing = None
     for L in [int(x) for x in layer_rng.permutation(layers)]:
         ms = full[L]
         t0 = time.time()
-        r = reach(state_path, ms, procs=min(16, len(ms)), staged=False)
+        if place_pool is not None and placing is None:
+            # (2026-12-13) where to set the block down depends on the top, not on which block of this layer goes: the placement twin runs
+            # while the faces are checked (a block of this layer as the one placed)
+            placing = start_placement(place_pool, state, ms[0] // 2, belief, args.forecast_particles, rng)
+        r, chosen, table = reach_first_go(state_path, ms, judge, lambda row: bool(go_ok(row, args)), log)
         doable = [m for m in ms if r.get(m, (False,))[0]]
+        if chosen is not None:
+            log(f"  layer-first: layer {L} drawn at random from {len(layers)} full layers {sorted(layers)}: marker {chosen} is the first "
+                f"reachable face that passes the go rule ({time.time() - t0:.0f} s; {len(doable)} reachable faces seen)")
+            return L, r, [chosen], {chosen: table[chosen]}, placing
         if not doable:
             log(f"  layer-first: layer {L} drawn: none of its faces {ms} is within reach for both steps ({time.time() - t0:.0f} s); left to the "
                 "normal search later")
             skip.add(L)
             continue
-        table = cached_forecast(state_path, doable) or imagine(pool, state, doable, belief, args.forecast_particles, rng)
-        adj = {}
-        for m, v in table.items():
-            hz = X.hazards(state, m, abnormal)
-            adj[m] = dict(v, risk=v["risk"] + 100.0, hazard=hz) if hz and v.get("valid") else v
-        ok = [m for m in adj if adj[m].get("valid") and go_ok(adj[m], args)]
-        if ok:
-            log(f"  layer-first: layer {L} drawn at random from {len(layers)} full layers {sorted(layers)}: {len(doable)} of {len(ms)} faces "
-                f"reachable, {len(ok)} pass the go rule ({time.time() - t0:.0f} s)")
-            return L, r, doable, table
-        log(f"  layer-first: layer {L} drawn: no block passes the go rule ({time.time() - t0:.0f} s): another full layer")
+        log(f"  layer-first: layer {L} drawn: no reachable block passes the go rule ({time.time() - t0:.0f} s): another full layer")
     return None
 
 
@@ -829,6 +897,7 @@ def main():
                 EL.status("finished", "new tower not in the calibration order", outcome="stopped by the operator")
                 return
     pool = get_context("spawn").Pool(args.workers)
+    place_pool = get_context("spawn").Pool(8) if args.layer_first else None  # (2026-12-13) the placement twin alongside the face checks
     # the scan before (blocks moved since then are out of place). (2026-12-13) A new tower has none: the newest earlier state is the OLD
     # tower's last scan (block 9 tipped there), against which every block of the rebuild looks moved
     prev_state = None if args.new_tower else previous_state(state_path)
@@ -988,6 +1057,7 @@ def main():
         # (2026-11-14, marker 51) a block that already stands out (an attempt stopped after its push) is finished first: grasp, pull, stack,
         # no tool, no probe, no push (the push options would add 12 mm and the probe 10 more: ~55 % out, past tipping; and the forecast pushes
         # it 40 % further, so it would never be chosen and stay half out)
+        lf_placing = None  # the placement twin started by layer-first, if any
         pending = [] if forced is not None else \
             sorted(((already_out(state, m), m) for m in cand if already_out(state, m) >= ALREADY_OUT_PULL * X.BLOCK_LENGTH), reverse=True)
         if pending:
@@ -1001,7 +1071,7 @@ def main():
             if args.layer_first and forced is None and not op_order:
                 if full_layers(state, cand).keys() - lf_skip:
                     EL.status("planning", f"round {rnd}: layer-first: a random full layer, its blocks only", round=rnd, extracted=stacked)
-                    qres = layer_first_choice(pool, state, state_path, cand, belief, args, rng, layer_rng, lf_skip, log)
+                    qres = layer_first_choice(pool, state, state_path, cand, belief, args, rng, layer_rng, lf_skip, log, place_pool=place_pool)
                     if qres is None:
                         log("  layer-first: no full layer has a reachable block that passes the go rule: this round looks at every block")
                 elif not lf_done_logged:
@@ -1009,7 +1079,7 @@ def main():
                         + ": from now on every block is imagined, as usual")
                     lf_done_logged = True
             if qres is not None:
-                _, r, doable, table = qres
+                _, r, doable, table, lf_placing = qres
                 t0 = time.time()
             else:
                 EL.status("planning", f"round {rnd}: which of {len(cand)} blocks the robot can push and pull", round=rnd, extracted=stacked)
@@ -1090,7 +1160,7 @@ def main():
         if marker is not None:
             EL.status("planning", f"marker {marker}: where and how to set it down on top (twin)", marker=marker)
             t0 = time.time()
-            pc = plan_placement(pool, state, marker // 2, belief, args.forecast_particles, rng)
+            pc = finish_placement(lf_placing) if lf_placing is not None else plan_placement(pool, state, marker // 2, belief, args.forecast_particles, rng)
             if pc:
                 log(f"  placing (twin, {time.time() - t0:.0f} s): layer {pc['layer']} slot {pc['slot']}: set down {pc['gap_mm']:.0f} mm from the "
                     f"neighbour, slid onto it and {pc['push_mm']:.0f} mm on; rests level {100 * pc['p_placed']:.0f} % (worst aim), neighbour moved "
@@ -1383,7 +1453,7 @@ def main():
         if go and moved_up:
             stacked.append(marker // 2)
             EL.record("stacked", blocks=[int(marker // 2)], how="two-step", marker=int(marker))
-            log(f"STACKED: marker {marker} is now on top (layer {nb['layer']}); {len(stacked)} so far")
+            log(f"STACKED: marker {marker} is now on top (layer {nb['layer']}); {before_run + len(stacked)} of {args.max_blocks} so far in this session")
         elif go and retry_block:
             pass  # a setup failure before the push: the same block again after this rescan
         elif go:
