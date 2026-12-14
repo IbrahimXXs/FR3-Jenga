@@ -72,7 +72,7 @@ Every number in this table is recomputed from the logs in this repository by
 `python scripts/summarize_sessions.py` (no robot needed).
 
 <p align="center"><img src="docs/media/fig_calibration.png" width="100%" alt="Calibration of the twin on real pushes"></p>
-<p align="center"><sub><b>Twin calibration on 69 real pushes.</b> (a) Inside one layer the push force differs by more than a factor of ten: one or two blocks carry the load. (b) Twin against real force before and after the fit. (c) Force error on held-out pushes: only a thickness parameter per physical block makes the twin predictive (3.80 N to 0.83 N).</sub></p>
+<p align="center"><sub><b>Twin calibration on 69 real pushes.</b> (a) Inside one layer the push force differs by more than a factor of ten: one or two blocks carry the load. (b) Twin against real force before and after the fit; r is their correlation coefficient. (c) Force error on the n held-out pushes: only a thickness parameter per physical block makes the twin predictive (3.80 N to 0.83 N).</sub></p>
 
 <table>
 <tr>
@@ -81,7 +81,7 @@ Every number in this table is recomputed from the logs in this repository by
 </tr>
 <tr>
 <td><sub><b>All 40 decisions after the probe</b> (real robot; filled: build A, open: build B). Blocks that got a GO are loose and forecast little tower movement.</sub></td>
-<td><sub><b>Selection policies compared in the twin</b> (simulation, first extraction from a real scan). A random or top-down choice is unsafe in a quarter to a third of the cases; the calibrated twin with the probe in none.</sub></td>
+<td><sub><b>Selection policies compared in the twin</b> (simulation, first extraction from a real scan). A random or top-down choice is unsafe in a quarter to a third of the cases; the calibrated twin with the probe in none. n is the number of hidden parameter sets tried as the truth.</sub></td>
 </tr>
 </table>
 
@@ -212,7 +212,7 @@ During a stroke the robot also stops on a force change of 17 N and on a tracking
 | **Task** | One committed action: which block, which end, push depth (40 % down to 25 %), tool grasp, block grasp and the free slot on top. A candidate counts only if the push line, the grasp and the carry all plan. |
 | **Path** | Free moves: OMPL RRT-Connect in the 7-joint space with MuJoCo collision queries, shortened and re-verified. Contact strokes: straight Cartesian lines sampled every 1 mm. Keep-outs: tower box padded by 5 cm, 12 mm for arm links near the tower, self-clearance, the wall. |
 | **Trajectory** | Rest-to-rest quintic between consecutive waypoints $`q_0`$ and $`q_1`$: $`q(t)=q_0+(q_1-q_0)\,s(t/t_{\mathrm{f}})`$ with the time scaling $`s(\sigma)=10\sigma^3-15\sigma^4+6\sigma^5`$ of the normalised time $`\sigma`$. The duration $`t_{\mathrm{f}}`$ is the shortest that keeps every joint inside $`\alpha=0.15`$ of the FR3 speed and acceleration limits; the trajectory is sampled at 1 kHz. |
-| **Control** | The samples are streamed to the joint-impedance controller at 1 kHz from a real-time process. A supervisor aborts above 0.08 rad of tracking error and stops guarded moves on a force change of 17 N (push) or 6 to 10 N (placing). After any stop the robot plans again from where it really is. |
+| **Control** | The samples are streamed to the joint-impedance controller at 1 kHz from a real-time process. A supervisor aborts when the commanded and measured joint positions, $`q_{\mathrm{cmd}}`$ and $`q`$, differ by more than 0.08 rad, and stops guarded moves when the estimated external force at the tool, $`F_{\mathrm{ext}}`$, changes by 17 N (push) or 6 to 10 N (placing) within 0.5 s. After any stop the robot plans again from where it really is. |
 
 ### 5. Fallback and recovery
 
@@ -259,6 +259,7 @@ Both scripts plan real motions for every candidate and need Linux with OMPL.
 ### 7. How we made it faster
 
 <p align="center"><img src="docs/media/fig_speed.png" width="100%" alt="Time to choose a block and cycle time, normal run against layer-first run"></p>
+<p align="center"><sub><b>Normal run against layer-first run</b> (real robot). (a) Time to choose a block; n is the number of selections. (b) Median duration of each part of a cycle; n is the number of cycles.</sub></p>
 
 | Step | Change | Measured effect |
 | --- | --- | --- |
