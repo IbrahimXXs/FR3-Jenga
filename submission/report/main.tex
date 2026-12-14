@@ -52,17 +52,17 @@ manipulation planning, digital twin, system identification, planning under uncer
 
 % =====================================================================================================
 \section{Introduction}
-Jenga is a compact test of contact-rich manipulation under uncertainty. In every layer of the tower, one or two of the three blocks carry almost all the weight above them and the others are loose, because of thickness variations of a few tenths of a millimetre. A loose block slides out under less than 1\,N; a load-bearing block needs 5 to 13\,N and takes the layers above with it. Geometry alone cannot tell the two apart, and the answer changes after every extraction.
+Jenga is a compact test of contact-rich manipulation under uncertainty. In every layer of the tower, one or two of the three blocks carry almost all the weight above them and the others are loose, because of thickness variations of a few tenths of a millimetre. A loose block slides out under less than 1\,N; a load-bearing block needs 5 to 13\,N and takes the layers above with it. Geometry alone cannot tell the two apart.
 
-Earlier robot Jenga systems resolve this with a wrist force/torque sensor~\cite{kroger2008,fazeli2019}, with a simplified tower~\cite{wang2009}, or remain in simulation~\cite{puthuveetil2025}. We address the full task on standard hardware: a Franka FR3 with the Franka Hand and a wrist RGB-D camera. The only force signal is the arm's external-force estimate from joint torques, which resolves about 0.5\,N.
+Earlier systems resolve this with a wrist force/torque sensor~\cite{kroger2008,fazeli2019}, with a simplified tower~\cite{wang2009}, or remain in simulation~\cite{puthuveetil2025}. We address the full task on a standard Franka FR3 with a wrist RGB-D camera; the only force signal is the arm's joint-torque estimate, which resolves about 0.5\,N.
 
 Our approach treats the physics simulator as a calibrated instrument. The robot scans the tower, rebuilds it in MuJoCo~\cite{todorov2012}, \emph{imagines} every candidate extraction under plausible physical parameters, probes the best candidate with a 10\,mm push, updates its belief from the measured force, and commits only if a set of safety conditions holds. Extraction takes two steps: a held tool pushes the block 40\,\% out, then the gripper pulls it and places it on top.
 
-\textbf{Contributions.} (i) A digital twin calibrated on real pushes with one thickness deficit per physical block, and the finding that this parameter, not friction, decides whether the twin predicts held-out forces. (ii) A probe-then-extract policy: a particle belief over twin parameters, reweighted by a small reversible probe, with a go rule that acts as a predictive safety filter. (iii) A complete planning and control stack on the real FR3 with guards, a fallback hierarchy and automatic recovery. (iv) A layer-first selection scheme that makes a full cycle 1.7 times faster with unchanged safety conditions. (v) An evaluation on the real robot over two tower builds, with baselines, ablations and failure analysis.
+\textbf{Contributions.} (i) A digital twin calibrated on real pushes with one thickness deficit per physical block, and the finding that this parameter, not friction, decides whether the twin predicts held-out forces. (ii) A probe-then-extract policy: a particle belief reweighted by a small reversible probe, with a go rule that acts as a predictive safety filter. (iii) A complete planning and control stack on the real FR3 with guards, fallback and automatic recovery. (iv) A layer-first selection scheme that makes a cycle 1.7 times faster. (v) An evaluation on the real robot with baselines, ablations and failure analysis.
 
 % =====================================================================================================
 \section{Related Work}
-\textbf{Robotic Jenga.} Kr\"oger et al.~\cite{kroger2008} played Jenga with an industrial manipulator, a six-axis force/torque sensor, an accelerometer, a laser sensor and two cameras. Wang et al.~\cite{wang2009} used two cameras and a physics simulation on a half-height tower with pre-pulled blocks. Fazeli et al.~\cite{fazeli2019} learned a hierarchical model that fuses vision with a wrist force/torque sensor. Marchionna et al.~\cite{marchionna2023} combined segmentation and visual servoing with a one-axis force sensor. Puthuveetil et al.~\cite{puthuveetil2025} learn graph-based dynamics for a Franka with a push stick, in simulation only. Our system (Table~\ref{tab:related}) plays on a full tower with no added force sensor, which we replace with a calibrated model and an active probe.
+\textbf{Robotic Jenga.} Kr\"oger et al.~\cite{kroger2008} played Jenga with an industrial manipulator, a six-axis force/torque sensor, a laser sensor and two cameras. Wang et al.~\cite{wang2009} used a physics simulation on a half-height tower with pre-pulled blocks. Fazeli et al.~\cite{fazeli2019} learned a hierarchical model that fuses vision with a wrist force/torque sensor, and Marchionna et al.~\cite{marchionna2023} combined visual servoing with a one-axis force sensor. Puthuveetil et al.~\cite{puthuveetil2025} learn graph-based dynamics for a Franka with a push stick, in simulation only. Our system (Table~\ref{tab:related}) plays on a full tower with no added force sensor, which we replace with a calibrated model and an active probe.
 
 \textbf{Calibrated simulation and uncertainty.} Fitting simulator parameters to real data is standard in sim-to-real transfer~\cite{chebotar2019}. We fit with CMA-ES~\cite{hansen2001}, keep a particle approximation of the posterior~\cite{thrun2005}, and act to reduce uncertainty before committing, as in the POMDP view of planning~\cite{kaelbling1998}. The motion layer uses RRT-Connect~\cite{kuffner2000} from OMPL~\cite{sucan2012}.
 
@@ -94,14 +94,41 @@ Puthuveetil et al.\ \cite{puthuveetil2025} & sim.\ only & none & block poses, le
 \end{table}
 
 % =====================================================================================================
-\section{Problem and System Overview}
-\textbf{Task.} Given a standing tower of 54 blocks ($152\times50\times30$\,mm, about 155\,g each, 18 layers of three), remove blocks one at a time and place each on top, as many as possible, without a collapse: no block other than the target may tilt, drop or shift out of the tower.
+\section{Problem Formulation}
+\label{sec:problem}
+\textbf{Setting.} A tower of 54 blocks ($152\times50\times30$\,mm, about 155\,g, 18 layers of three) stands 0.37\,m in front of a Franka FR3 with the Franka Hand and a wrist RGB-D camera (RealSense D405). A 3D-printed pushing tool with a 200\,mm rod stands in a fixed socket, and every block carries a 20\,mm ArUco marker~\cite{garrido2014} on both end faces. Blocks are removed one at a time and placed on top.
 
-\textbf{Hardware.} A Franka FR3 controlled at 1\,kHz, the Franka Hand, an Intel RealSense D405 on the hand, a 3D-printed pushing tool (a 200\,mm rod on a 40\,mm cube handle) that stands in a fixed socket, and a 20\,mm ArUco marker~\cite{garrido2014} on both end faces of every block. The tower stands 0.37\,m in front of the robot base, turned by $45^\circ$ so that the wrist camera can read every face.
+\textbf{State, unknowns and actions.} After $k$ extractions the tower state is $x_k=\{T_j\in SE(3)\}_{j\in\mathcal{B}_k}$, the poses of the blocks present. It evolves under contact dynamics $x_{k+1}=f_{\theta}(x_k,a_k)$, where $\theta=(\mu_b,\mu_t,\tau_c,\kappa,u_1,\dots,u_{54})$ collects friction coefficients, contact parameters and one thickness deficit $u_j$ per block. A scan gives an estimate $\hat x_k$ of the state, but $\theta$ is invisible to the camera, so the robot keeps a belief $b_k(\theta)$. An action $a=(j,e,d)$ names a block $j$, an end face $e$ and a push depth $d$, and is executed by a joint trajectory $q_a(t)$.
 
-\textbf{The hazard.} Fig.~\ref{fig:calib}(a) shows the contact force of a short push on every block of layers 6 to 16 of one tower build: inside one layer the forces range from 0.4\,N to 13\,N. A single 20\,mm push on a load-bearing block of layer 13 turned layers 13 to 17 by $6.7^\circ$ and moved them by up to 27\,mm. Pushing the wrong block is the hazard the system is built around.
+\textbf{Objective.} The robot should restack as many blocks as possible while every extraction stays safe with high probability:
+\begin{equation}
+\begin{aligned}
+\max_{a_0,a_1,\dots}\ & \textstyle\sum_{k}\mathbf{1}[\,\text{block } j_k \text{ restacked}\,]\\
+\text{s.t.}\ \ & P_m(b_k,a_k)\le\epsilon_m,\quad m\in\mathcal{M},\\
+& q_{a_k}(t)\in\mathcal{C}_{\mathrm{free}}(\hat x_k),\ \ |\dot q|\le\alpha\,\dot q_{\max},\ \ |\ddot q|\le\alpha\,\ddot q_{\max}.
+\end{aligned}
+\label{eq:problem}
+\end{equation}
+Here $\mathcal{M}$ indexes the unsafe outcomes (collapse, tipped block, slipped grasp, missed slot) with outcome sets $\mathcal{U}_m$, and
+\begin{equation}
+\begin{aligned}
+P_m(b,a)&=\Pr_{\theta\sim b}\big[f_\theta(\hat x,a)\in\mathcal{U}_m\big]\\
+&\approx\textstyle\sum_{i=1}^{N}w_i\,\mathbf{1}\big[\hat f_{\theta_i}(\hat x,a)\in\mathcal{U}_m\big]
+\end{aligned}
+\label{eq:pm}
+\end{equation}
+is estimated by rolling out a digital twin $\hat f$ for the particles $(\theta_i,w_i)$ of the belief.
 
-\textbf{Closed loop.} One round (Fig.~\ref{fig:pipeline}) has eight stages that alternate between the real robot and the twin. Every round ends with a full rescan, so the next decision starts from the measured state and not from a prediction.
+\textbf{Receding-horizon solution.} Problem~\eqref{eq:problem} is a planning problem under partial observability. We solve it greedily, one extraction at a time:
+\begin{equation}
+a_k^\star=\arg\min_{a\in\mathcal{A}(\hat x_k)}\ \sum_{m\in\mathcal{M}}c_m P_m(b_k,a)+\bar D(b_k,a),
+\label{eq:greedy}
+\end{equation}
+where $\mathcal{A}(\hat x_k)$ holds the actions with a feasible trajectory, $c_m$ are fixed weights and $\bar D$ is the expected movement of the other blocks. Before $a_k^\star$ is committed, a probe measurement updates $b_k$ to $b_k^{+}$, and the constraints of~\eqref{eq:problem} are checked on $b_k^{+}$ (Sec.~\ref{sec:safety}).
+
+\textbf{The hazard.} Fig.~\ref{fig:calib}(a) shows why $\theta$ matters: inside one layer the force of a short push ranges from 0.4\,N to 13\,N. A single 20\,mm push on a load-bearing block of layer 13 turned layers 13 to 17 by $6.7^\circ$ and moved them by up to 27\,mm.
+
+One round of the resulting loop (Fig.~\ref{fig:pipeline}) ends with a full rescan, so the next decision starts from the measured state.
 
 \begin{figure*}[t]
 \centering
@@ -139,11 +166,11 @@ Puthuveetil et al.\ \cite{puthuveetil2025} & sim.\ only & none & block poses, le
 \vspace{4pt}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{ccccc}
-\includegraphics[width=0.162\textwidth]{real_a_probe.jpg} &
-\includegraphics[width=0.162\textwidth]{real_b_pushed.jpg} &
-\includegraphics[width=0.162\textwidth]{real_c_grasp.jpg} &
-\includegraphics[width=0.162\textwidth]{real_d_carry.jpg} &
-\includegraphics[width=0.162\textwidth]{real_e_place.jpg} \\
+\includegraphics[width=0.152\textwidth]{real_a_probe.jpg} &
+\includegraphics[width=0.152\textwidth]{real_b_pushed.jpg} &
+\includegraphics[width=0.152\textwidth]{real_c_grasp.jpg} &
+\includegraphics[width=0.152\textwidth]{real_d_carry.jpg} &
+\includegraphics[width=0.152\textwidth]{real_e_place.jpg} \\
 \footnotesize (a) Stage 4: probe & \footnotesize (b) Stage 6: pushed 40\,\% out & \footnotesize (c) Stage 7: grasp the far end & \footnotesize (d) Stage 7: carry & \footnotesize (e) Stage 8: set down, push in
 \end{tabular}
 \caption{One round of the closed loop. Top: the stages alternate between the real robot and the digital twin; the probe is small and reversible, and the commitment (stage 6) happens only after the go rule holds. Bottom: the same round on hardware (a block of layer 9), about ten minutes from tool pick-up to the aligned block.}
@@ -154,31 +181,36 @@ Puthuveetil et al.\ \cite{puthuveetil2025} & sim.\ only & none & block poses, le
 \section{Perception, Digital Twin and Belief}
 \label{sec:twin}
 \subsection{Survey and reconstruction}
-Viewpoints are planned offline: candidate camera poses are filtered by inverse kinematics and collision, a greedy set cover selects views until every marker is read twice, and the views are ordered into a tour. On the robot each scan gives marker corners from 16 to 24 poses. The reconstruction estimates every block pose from all views by nonlinear least squares, with no assumed block order, and corrects the hand-eye transform as a nuisance parameter. Split-half repeatability on the real tower has a median of 0.9\,mm. The result is loaded into MuJoCo and must stand still under gravity.
+Viewpoints are planned offline: candidate camera poses are filtered by inverse kinematics and collision, a greedy set cover selects views until every marker is read twice, and the views are ordered into a tour. On the robot each scan gives marker corners from 16 to 24 poses. The reconstruction estimates every block pose from all views by nonlinear least squares and corrects the hand-eye transform as a nuisance parameter (split-half repeatability 0.9\,mm). The result is loaded into MuJoCo and must stand still under gravity.
 
 \subsection{Twin and calibration}
-Every block is a free rigid body. The twin has four global parameters (block-block friction, tool-block friction, contact time constant, friction-cone impedance ratio) and one \emph{thickness deficit} $u_j\in[0,1.5]$\,mm per block position, relative to the thickest block of its layer. The deficit decides which block of a layer carries the load.
+Every block is a free rigid body in MuJoCo. The twin $\hat f_\theta$ has four global parameters (block-block friction $\mu_b$, tool-block friction $\mu_t$, contact time constant $\tau_c$, friction-cone impedance ratio $\kappa$) and one \emph{thickness deficit} $u_j\in[0,1.5]$\,mm per block, relative to the thickest block of its layer, which decides which block carries the load.
 
-Calibration data are 69 pushes of 10 to 20\,mm at 4\,mm/s on two tower builds. A real push is replayed kinematically: the rod tip follows the logged joint angles, and the twin must predict the contact force along the push and the displacement of the neighbouring blocks, measured from marker positions before and after. Parameters are fitted with CMA-ES~\cite{hansen2001}. Because the tower is always rebuilt in the same block order, a deficit belongs to a physical block and is shared across builds.
+Calibration data are 69 pushes of 10 to 20\,mm at 4\,mm/s on two tower builds. A real push is replayed kinematically: the rod tip follows the logged joint angles, and the twin must predict the contact force along the push and the displacement of the neighbouring blocks, measured from marker positions before and after. Parameters are fitted with CMA-ES~\cite{hansen2001} by minimising the residual~\eqref{eq:res} summed over the pushes. Because the tower is always rebuilt in the same block order, a deficit belongs to a physical block and is shared across builds.
 
 \subsection{Belief and probe update}
-The belief is a set of $N=16$ particles $\theta_i$ (global parameters and deficits) with weights $w_i$. Particle 0 is the fit; the others perturb the global parameters log-normally and the deficits by 0.3\,mm. A probe of block $c$ is replayed in every particle and gives the residual
+The belief is a set of $N=16$ particles $\theta_i$ with weights $w_i$. Particle 0 is the fit; the others perturb the global parameters log-normally and the deficits by 0.3\,mm. A probe is replayed in every particle and gives the residual
 \begin{equation}
 v_i=\Big(\tfrac{F_i-F_{\mathrm{obs}}}{0.5+0.1|F_{\mathrm{obs}}|}\Big)^2+\tfrac{1}{|\mathcal{N}|}\sum_{k\in\mathcal{N}}\Big(\tfrac{d_{i,k}-d_{\mathrm{obs},k}}{0.8\,\mathrm{mm}}\Big)^2 ,
 \label{eq:res}
 \end{equation}
-where $F$ is the contact force along the push and $d_k$ the displacement of neighbour $k$. Weights are updated with a tempered likelihood, $w_i\leftarrow w_i\exp(-v_i/4)$, and the set is resampled with jitter when the effective sample size falls below $N/2$. The belief persists across rounds.
+where $F$ is the contact force along the push and $d_k$ the displacement of neighbour $k$. The weights follow a Bayes update with a tempered likelihood, $w_i^{+}\propto w_i\exp(-v_i/4)$, and the set is resampled with jitter when the effective sample size falls below $N/2$. The belief persists across rounds.
 
 % =====================================================================================================
 \section{Motion Planning}
 \label{sec:planning}
 The motion planning component works at three levels.
 
-\textbf{Task level: one committed action.} The task skeleton is fixed. For every candidate block and end face the planner decides the push depth (40\,\% of the block, reduced in steps to 25\,\% when no straight stroke exists), the tool grasp (axial or from the side), the block grasp tilt and the free slot on top. A candidate is \emph{reachable} only if the push line, the grasp and the carry to the top slot all plan. Reachable candidates are rolled out in the twin (Sec.~\ref{sec:safety}) and the lowest-risk one that passes the go rule is chosen.
+\textbf{Task level: one committed action.} The task skeleton is fixed. For every candidate block and end face the planner decides the push depth (40\,\% of the block, reduced in steps to 25\,\% when no straight stroke exists), the tool grasp, the block grasp tilt and the free slot on top. A candidate is \emph{reachable}, $a\in\mathcal{A}(\hat x_k)$, only if the push line, the grasp and the carry to the top slot all plan. Reachable candidates are ranked by~\eqref{eq:greedy}.
 
-\textbf{Path level.} Free-space moves (scan tour, tool pick-up, approach, carry to the top) are planned with OMPL's RRT-Connect in the seven-dimensional joint space, with MuJoCo collision queries as the validity checker; the solution is shortened and every segment re-verified. Contact motions (approach line, push, pull, set-down) are straight Cartesian lines, sampled every 1\,mm and solved by inverse kinematics. Keep-outs are a tower box padded by 5\,cm that follows the turned footprint, 12\,mm clearance of every arm link from the tower on moves near it, a self-clearance model, the held block kept 12\,mm from every scanned block, and the wall behind the robot.
+\textbf{Path level.} Free-space moves are planned with OMPL's RRT-Connect in the seven-dimensional joint space, with MuJoCo collision queries as the validity checker; the solution is shortened and every segment re-verified. Contact motions (push, pull, set-down) are straight Cartesian lines, sampled every 1\,mm and solved by inverse kinematics. Keep-outs are a tower box padded by 5\,cm, 12\,mm clearance of every arm link on moves near the tower, a self-clearance model, 12\,mm between the held block and every scanned block, and the wall behind the robot.
 
-\textbf{Trajectory level.} A path becomes a rest-to-rest quintic between consecutive waypoints, sampled at 1\,kHz and scaled to 15\,\% of the FR3 joint speed and acceleration limits. Segments are straight in joint space, so the collision-checked polyline is exactly what is executed. Before execution the trajectory is validated again: joint limits with a 0.02\,rad margin, speed, and collision every 0.01\,rad.
+\textbf{Trajectory level.} Between consecutive waypoints $q_a$ and $q_b$ the path is timed as a rest-to-rest quintic, sampled at 1\,kHz:
+\begin{equation}
+q(t)=q_a+(q_b-q_a)\,s(t/T),\quad s(\sigma)=10\sigma^3-15\sigma^4+6\sigma^5 .
+\label{eq:quintic}
+\end{equation}
+$T$ is the shortest duration that keeps every joint $j$ within $\alpha=0.15$ of the FR3 speed and acceleration limits: $T\ge1.875\,|\Delta q_j|/(\alpha\dot q_{\max,j})$ and $T^2\ge5.77\,|\Delta q_j|/(\alpha\ddot q_{\max,j})$. Segments are straight in joint space, so the collision-checked polyline is exactly what is executed.
 
 \textbf{Cell layout for reach.} Where the tower and the tool socket stand was chosen in simulation before the first extraction (Fig.~\ref{fig:placement}). A reconstructed tower is moved and turned in the twin over a grid of distances, lateral offsets and yaw angles, and at each of 108 places every candidate block goes through the complete reach check. The count of reachable blocks ranges from 18 to 41, with the best places at 0.38\,m and a yaw of 45 to $47.5^\circ$; the tower stands at 0.37\,m and $45^\circ$. The socket was placed on a 5\,cm grid of table positions: a spot qualifies if the tool can be picked up there, its marker is visible from above, it keeps 25\,cm from the tower and the scan tour still plans, and the qualifying spot with the least joint travel to the working poses at the tower was taken.
 
@@ -194,9 +226,9 @@ The motion planning component works at three levels.
 \label{sec:control}
 The control component has four nested loops (Fig.~\ref{fig:control}).
 
-\textbf{1\,ms: tracking.} A dedicated real-time process streams the joint position samples to the robot's joint-impedance controller at 1\,kHz. The first samples fade from the measured pose into the plan over 0.5\,s, so the command is always continuous with the robot state.
+\textbf{1\,ms: tracking.} A dedicated real-time process streams the joint position samples to the robot's joint-impedance controller at 1\,kHz. The first samples fade from the measured pose into the plan, so the command is continuous with the robot state.
 
-\textbf{20\,ms: supervision.} A supervisor aborts above 0.08\,rad of tracking error. Guarded moves stop when the external-force estimate deviates by more than a limit: 17\,N during a push, below the robot's own 20\,N reflex, and 6 to 10\,N when placing and aligning. The guard compares the force with its value 0.5\,s earlier, which separates contact from the slow drift of the estimate. If the Cartesian force estimate is unavailable, the wrench is solved from the joint-torque estimate, $\tau_{\mathrm{ext}}=J^{\top}F$.
+\textbf{20\,ms: supervision.} A supervisor aborts when $\|q_{\mathrm{cmd}}-q\|_\infty>0.08$\,rad. Guarded moves stop when $\|F_{\mathrm{ext}}(t)-F_{\mathrm{ext}}(t-0.5\,\mathrm{s})\|>F_{\lim}$, with $F_{\lim}=17$\,N during a push, below the robot's own 20\,N reflex, and 6 to 10\,N when placing and aligning; the comparison with the value 0.5\,s earlier separates contact from the slow drift of the estimate. If the Cartesian force estimate is unavailable, the wrench is solved from the joint-torque estimate, $\tau_{\mathrm{ext}}=J^{\top}F_{\mathrm{ext}}$.
 
 \textbf{Each phase: look and re-plan.} Before a grasp the protruding block end is measured by depth and the grasp is re-planned to where the block really is. After a push the camera compares the far face before and after from the same joints, to find neighbours that moved.
 
@@ -230,10 +262,15 @@ The control component has four nested loops (Fig.~\ref{fig:control}).
 This section follows Lectures 15 (runtime safety filters) and 16 (fallback policies and recovery).
 
 \subsection{Hazards and safe set}
-The hazards are a collapse or shift of other blocks, the pushed block tipping over the edge of the layer below, a block slipping from the grasp or missing its slot, excessive contact force, and collisions of the arm with the tower. The state is uncertain, so the safe set is defined on the belief $b$ and the candidate action $a$: an action is admissible when every safety condition $h_i(b,a)\ge0$ holds (Table~\ref{tab:gorule}).
+The unsafe outcomes of~\eqref{eq:problem} are a collapse or shift of other blocks, the pushed block tipping over the edge of the layer below, a block slipping from the grasp, and a block missing its slot. Because the state is uncertain, the safe set is defined on the belief: with $h_m(b,a)=\epsilon_m-P_m(b,a)$,
+\begin{equation}
+\mathcal{S}=\{(b,a):\ h_m(b,a)\ge0\ \ \forall m\in\mathcal{M}\},
+\label{eq:safeset}
+\end{equation}
+with the limits $\epsilon_m$ of Table~\ref{tab:gorule}. Excessive contact force and collisions of the arm are handled by the guards and the planner.
 
 \subsection{Predictive safety filter (Lecture 15)}
-\emph{Predict:} every particle rolls out the whole two-step action in the twin (push to 40\,\%, pull, carry, set-down); all candidates are screened with the most likely particle and the best five are rolled out with four particles. \emph{Probe and update:} the candidate is pushed 10\,mm at 4\,mm/s under a force limit, a motion small enough to back out of, and the belief is reweighted by~\eqref{eq:res}. \emph{Check and enforce:} the rollouts are evaluated again under the updated weights, and the push is accepted only if all conditions of Table~\ref{tab:gorule} hold. A probe that no particle explains while the block is firmer than expected also rejects it. The forecasts come from a few particles of a fitted model, so the limits are heuristic thresholds, not a certified bound.
+\emph{Predict:} the twin rolls out the whole two-step action to evaluate~\eqref{eq:pm}; all candidates are screened with the most likely particle and the best five are rolled out with four particles. \emph{Probe and update:} the candidate is pushed 10\,mm at 4\,mm/s under a force limit, a motion small enough to back out of, and the belief is reweighted by~\eqref{eq:res}. \emph{Check and enforce:} the push is accepted only if $(b^{+},a)\in\mathcal{S}$ under the updated weights (Table~\ref{tab:gorule}). A probe that no particle explains while the block is firmer than expected also rejects it. The forecasts come from a few particles of a fitted model, so the limits are heuristic thresholds, not a certified bound.
 
 \begin{table}[t]
 \caption{Safety conditions: go rule on the updated belief and runtime guards}
@@ -260,7 +297,7 @@ Path clearance & 12\,mm, 5\,cm & arm links, free moves \\
 \end{table}
 
 \subsection{Fallback and recovery (Lecture 16)}
-When a condition fails, the system moves through the states of Fig.~\ref{fig:fallback}. In the \emph{degraded} state the nominal action is weakened (a shallower push, another hand roll). In the \emph{backup} state the rod backs out along the logged joint path in reverse, which is collision-free by construction, and the tool is returned to its socket. A \emph{checked recovery} is a full rescan followed by the next candidate. The \emph{terminal hold} is the minimal-risk condition: the arm stands still and the session waits for the supervisor. Table~\ref{tab:fallback} lists the triggers.
+When a condition fails, the system moves through the states of Fig.~\ref{fig:fallback}. The \emph{degraded} state weakens the nominal action (a shallower push, another hand roll). In the \emph{backup} state the rod backs out along the logged joint path in reverse, collision-free by construction, and the tool returns to its socket. A \emph{checked recovery} is a full rescan followed by the next candidate. The \emph{terminal hold} is the minimal-risk condition: the arm stands still and the session waits for the supervisor. Table~\ref{tab:fallback} lists the general triggers; recoveries of specific failures are in Table~\ref{tab:fail}.
 
 \begin{figure}[t]
 \centering
@@ -292,12 +329,6 @@ Trigger & Backup action & Next \\
 \addlinespace[2pt]
 Force stop or robot reflex in the push & reverse the logged joint path & tool to socket, rescan; one retry with another hand roll \\
 \addlinespace[2pt]
-Neighbour out of place (15\,mm or $10^\circ$) & arm home, rescan, twin tests 11 drag directions & the dragged block is taken out first \\
-\addlinespace[2pt]
-Block carried out with the target & detected in the post-stack scan & lifted off by an end and restacked in a free slot \\
-\addlinespace[2pt]
-Pushed block tipped & live look, grasp square to the block & pulled out level and stacked \\
-\addlinespace[2pt]
 Tool not returnable, unknown failure & hold still; gripper stays closed & terminal hold \\
 \bottomrule
 \end{tabular}
@@ -306,7 +337,7 @@ Tool not returnable, unknown failure & hold still; gripper stays closed & termin
 % =====================================================================================================
 \section{Faster Decisions: the Layer-First Run}
 \label{sec:fast}
-In the normal run every round checks the reach of about 60 faces and imagines every reachable block, a median of 576\,s before the robot moves. Five changes made it faster without touching a safety condition (Table~\ref{tab:speed}). \emph{Cheaper rollouts:} layers more than two below the pushed block only carry load, so they are welded, and the free-air part of the stroke is skipped. \emph{Screening and caching:} only the best five candidates get four particles, and reach results and forecasts are reused while scan and belief are unchanged. \emph{Layer-first selection:} while layers still hold all three blocks, each round draws one of them at random and considers only its six faces; almost every layer of Fig.~\ref{fig:calib}(a) has a loose block, so little is lost. \emph{First reachable go:} the six faces are checked in parallel and the first that passes the go rule is taken. \emph{Concurrent placement and scan reuse:} placement rollouts run on their own process pool, and a block carried out with the target is restacked from the scan that follows every stack.
+In the normal run every round checks the reach of about 60 faces and imagines every reachable block, a median of 576\,s before the robot moves. Five changes made it faster without touching a safety condition (Table~\ref{tab:speed}). \emph{Cheaper rollouts:} layers more than two below the pushed block are welded and the free-air part of the stroke is skipped. \emph{Screening and caching:} only the best five candidates get four particles, and results are reused while scan and belief are unchanged. \emph{Layer-first selection:} while layers still hold all three blocks, each round draws one at random and considers only its six faces; almost every layer of Fig.~\ref{fig:calib}(a) has a loose block, so little is lost. \emph{First reachable go:} the six faces are checked in parallel and the first that passes the go rule is taken. \emph{Concurrency:} placement rollouts run on their own process pool, and a block carried out with the target is restacked from the scan that follows every stack.
 
 \begin{table}[t]
 \caption{How the approach was made faster (measured on the logged runs)}
@@ -334,11 +365,11 @@ Full cycle per block & 26.6\,min & 15.4\,min \\
 \section{Experimental Setup}
 \textbf{Hardware and software.} All real-robot results use the FR3 (libfranka 0.21), the Franka Hand, the D405 and a workstation with real-time scheduling for the control process; software is Python 3.11 with MuJoCo 3.13 and OMPL 2.0.1, with the Menagerie FR3 model~\cite{menagerie2022}.
 
-\textbf{Protocol.} We report two tower builds of the same 54 blocks in the same order. Build A was worked with the normal run until the tower had grown from 18 to 25 layers. Build B is a freshly rebuilt tower worked with the layer-first run from a fixed base model. Extraction is allowed in layers 2 to 16, and blocks the robot stacked are never taken again.
+\textbf{Protocol.} We report two builds of the same 54 blocks in the same order. Build A was worked with the normal run until the tower had grown from 18 to 25 layers; build B is a rebuilt tower worked with the layer-first run. Extraction is allowed in layers 2 to 16.
 
 \textbf{Role of the operator.} A supervising operator starts and pauses a session, keeps the stop button at hand, and checks before a run that the wrist-camera cable has no slack, because a slack cable can brush the blocks stacked on top. Early in development we occasionally stepped in while the uncertainties were being characterised; the pipeline reported here detects and recovers from them by itself (Table~\ref{tab:fallback}).
 
-\textbf{Metrics.} Task: blocks restacked before a collapse or a stop, and cycle time from scan to confirming scan. Safety: collapses, and tower movement, the largest displacement of any non-target block between the scans before and after an extraction. Prediction: RMS force error of the twin on held-out pushes.
+\textbf{Metrics.} Blocks restacked before a collapse or a stop; cycle time from scan to confirming scan; collapses; tower movement, the largest displacement of any non-target block between the scans before and after an extraction; and the RMS force error of the twin on held-out pushes.
 
 \textbf{Baselines and code.} The baselines are introduced with their results. Code, logs and a README are in the repository (tag \texttt{rob8501-final}); \texttt{scripts/summarize\_sessions.py} recomputes every number below.
 
@@ -354,10 +385,10 @@ Full cycle per block & 26.6\,min & 15.4\,min \\
 \label{fig:calib}
 \end{figure*}
 
-Fig.~\ref{fig:calib}(c) is the central model result. With every fourth push held out (16 pushes), four global parameters alone predict no better than the start values (3.68\,N against 3.27\,N), and deficits fitted per tower build do not transfer either (3.45\,N). When a deficit is tied to the physical block and a repeat push of an already-pushed block is held out, the error falls from 3.80\,N to 0.83\,N ($r=0.98$). Knowing which block carries the load is what makes the twin predictive. The two friction coefficients are not identified separately, and displacements are predicted less well than forces: on held-out heavy pushes the fitted twin moves blocks 3 to 5\,mm too far.
+Fig.~\ref{fig:calib}(c) is the central model result. With every fourth push held out, four global parameters alone predict no better than the start values (3.68\,N against 3.27\,N), and deficits fitted per tower build do not transfer either (3.45\,N). When a deficit is tied to the physical block and a repeat push of an already-pushed block is held out, the error falls from 3.80\,N to 0.83\,N ($r=0.98$). Knowing which block carries the load is what makes the twin predictive. The two friction coefficients are not identified separately, and displacements are predicted less well than forces: on held-out heavy pushes the fitted twin moves blocks 3 to 5\,mm too far.
 
 \subsection{Extraction on the real tower}
-Table~\ref{tab:real} summarises both builds: 29 blocks restacked, no collapse, and all 54 blocks present in the final scan of each build. On build B the robot extracted seven blocks from seven different layers (3 to 15) and restacked one block that came out lying on its target. Tower movement stayed below 6\,mm in 13 of 16 measured extractions; the three larger values (15 to 31\,mm) are the neighbour disturbances of Sec.~\ref{sec:failures}.
+Table~\ref{tab:real} summarises both builds: 29 blocks restacked and no collapse. On build B the robot extracted seven blocks from seven different layers (3 to 15) and restacked one block that came out lying on its target. Tower movement stayed below 6\,mm in 13 of 16 extractions; the three larger values (15 to 31\,mm) are the neighbour disturbances of Sec.~\ref{sec:failures}.
 
 \begin{table}[t]
 \caption{Results on the real robot (hardware)}
@@ -392,7 +423,7 @@ Full cycle, median (min) & 26.6 & 15.4 & \\
 \end{figure}
 Fig.~\ref{fig:filter} shows every decision. Of the 11 \nogo{} decisions, five were for predicted tower risk, one for placement risk and five because no particle explained the probe. In one traced case the forecast ranked a layer-16 block lowest in risk of 40 reachable blocks, with $P(\text{collapse})=0.00$; its probe read 2.28\,N and the updated belief gave $P(\text{collapse})=0.36$: \nogo. The rod backed out and the next candidate probed at 0.28\,N and passed.
 
-Two blocks that the filter refused were extracted anyway as deliberate override tests. The first had $P(\text{tip})=1.00$; it tipped by $26^\circ$, as predicted, and was retrieved by the tipped-block recovery. The second came out cleanly: the filter is conservative when the belief wrongly takes a block for load-bearing.
+Two refused blocks were extracted anyway as deliberate override tests. The first, with $P(\text{tip})=1.00$, tipped by $26^\circ$ as predicted and was retrieved by the tipped-block recovery. The second came out cleanly: the filter is conservative when the belief wrongly takes a block for load-bearing.
 
 \begin{figure}[t]
 \centering
@@ -406,11 +437,11 @@ Two blocks that the filter refused were extracted anyway as deliberate override 
 \textbf{Full push against two-step.} A single full push that drives the block out of the far side is the simplest strategy. In simulation with the uncalibrated model it succeeds on 3 of 108 faces. On the real tower, probe-gated full pushes removed eight blocks; they fall beside the tower, unpushed blocks moved by up to 60\,mm, and one push took a second block out of the tower, a collapse by our definition. The two-step method keeps the block supported until the gripper holds it: 29 blocks, all restacked, with a median tower movement of 2\,mm.
 
 
-\textbf{Selection policies in the twin (simulation).} We rolled out the first extraction from the real scan of build B for the 24 candidate blocks of layers 9 to 16 (Table~\ref{tab:sim}). Each \emph{truth} is one hidden parameter set: eight particles of the calibrated belief, each left out of the belief in turn, and six truths with the deficits permuted inside every layer, so that the load carrier is not the block the belief expects. With the truth inside the belief, a random block is unsafe in 24\,\% of the cases and a top-down heuristic in 33\,\%, while the calibrated twin is never unsafe. The uncalibrated twin cannot tell the blocks of a layer apart and always picks the same middle block, so its outcome is a matter of chance. With shuffled carriers the forecast alone is unsafe in one of six truths; the probe rejects that block. It does not catch everything: in three shuffled truths the executed top-layer block still drags its neighbours beyond the movement limit, because it carries too little load for the swap to show in the probe force.
+\textbf{Selection policies in the twin (simulation).} We rolled out the first extraction from the real scan of build B for the 24 candidate blocks of layers 9 to 16 (Table~\ref{tab:sim}). Each \emph{truth} is one hidden parameter set: eight particles of the belief, each left out in turn, and six truths with the deficits permuted inside every layer, so that the load carrier is not the block the belief expects. With the truth inside the belief, a random block is unsafe in 24\,\% of the cases and a top-down heuristic in 33\,\%, while the calibrated twin is never unsafe. The uncalibrated twin cannot tell the blocks of a layer apart, so its outcome is a matter of chance. With shuffled carriers the forecast alone is unsafe in one of six truths, and the probe rejects that block. It does not catch everything: in three shuffled truths a lightly loaded top-layer block still drags its neighbours beyond the movement limit.
 \input{sim_table.tex}
 
 \subsection{Ablations}
-Table~\ref{tab:ablation} isolates the contribution of each component from the logged runs. The probe matters most: nine of the 38 blocks that had passed the forecast were stopped after it.
+Table~\ref{tab:ablation} isolates each component from the logged runs. The probe matters most: it stopped nine of the 38 blocks that had passed the forecast.
 
 \begin{table*}[t]
 \caption{Ablations: what each component contributes}
@@ -451,7 +482,7 @@ Choosing a block drops from a median of 576\,s to 138\,s for a layer draw, a fac
 
 \subsection{Representative failures}
 \label{sec:failures}
-Table~\ref{tab:fail} lists the failures that shaped the system. None ended in a collapse, and each now has a detection and a recovery inside the loop.
+Table~\ref{tab:fail} lists the failures that shaped the system. None ended in a collapse, and each now has a recovery in the loop.
 
 \begin{table}[!htb]
 \caption{Representative failures, their cause, and what the system does now}
@@ -476,7 +507,7 @@ Camera cable & a slack cable can brush the stacked top & routed along the arm; s
 \end{table}
 
 \subsection{What the results support}
-(1) A twin with per-block thickness deficits predicts push forces on held-out repeat pushes to within 0.83\,N. (2) A probe-then-decide policy on this twin removed and restacked 29 blocks on two builds with no collapse, from layer 2 to layer 15. (3) The probe is necessary: it reversed nine forecasts. (4) Layer-first selection makes the cycle 1.7 times faster with the same safety conditions. The results do \emph{not} establish a collapse probability, which would need many tower rebuilds per method.
+(1) A twin with per-block thickness deficits predicts held-out push forces to within 0.83\,N. (2) A probe-then-decide policy on this twin restacked 29 blocks on two builds with no collapse. (3) The probe is necessary: it reversed nine forecasts. (4) Layer-first selection makes the cycle 1.7 times faster with the same safety conditions. The results do \emph{not} establish a collapse probability, which would need many tower rebuilds per method.
 
 \begin{table*}[!t]
 \caption{Course Concept Coverage Table}
@@ -515,17 +546,17 @@ Human-aware operation, deployment & supervised sessions with pause and stop; lat
 \end{table*}
 % =====================================================================================================
 \section{Limitations}
-\textbf{Sample size.} Two tower builds of one block set; no confidence interval on the collapse rate. \textbf{Heuristic filter.} Probabilities come from a few particles of a fitted model; the limits are thresholds, not certified bounds, the filter is conservative for blocks it wrongly believes to be load-bearing, and a lightly loaded block gives a probe too weak to expose a wrong belief (Table~\ref{tab:sim}). \textbf{Model.} Displacement predictions are weaker than force predictions, and the calibration assumes the same block order in every build. \textbf{Reach and time.} The two bottom layers are not extracted, and 15 minutes per block is far from human play. \textbf{Hardware.} The hand heats up under long grasps, a shared workstation can starve the control loop, and the wrist-camera cable must be kept without slack.
+\textbf{Sample size.} Two tower builds of one block set; no confidence interval on the collapse rate. \textbf{Heuristic filter.} Probabilities come from a few particles of a fitted model; the limits are thresholds, not certified bounds, and a lightly loaded block gives a probe too weak to expose a wrong belief (Table~\ref{tab:sim}). \textbf{Model.} Displacement predictions are weaker than force predictions, and the calibration assumes the same block order in every build. \textbf{Reach and time.} The two bottom layers are not extracted, and 15 minutes per block is far from human play. \textbf{Hardware.} The hand heats up under long grasps, a shared workstation can starve the control loop, and the wrist-camera cable must be kept without slack.
 
 % =====================================================================================================
 \section{Our Contributions, Existing Work and Course Concepts}
 \textbf{Existing methods and software we use:} RRT-Connect~\cite{kuffner2000} through OMPL~\cite{sucan2012}; MuJoCo~\cite{todorov2012} and the Menagerie FR3 model~\cite{menagerie2022}; libfranka and its joint-impedance controller; ArUco detection in OpenCV~\cite{garrido2014}; CMA-ES~\cite{hansen2001}; the particle filter~\cite{thrun2005}; and the concept of a predictive safety filter~\cite{wabersich2021}. \textbf{Models and datasets:} no pretrained model and no external dataset; all data were collected on our robot and are in the repository. \textbf{Ours:} viewpoint planning and reconstruction, the push-replay calibration with per-block deficits, the belief and probe update, the two-step extraction, the go rule, guards and fallback logic, the 1\,kHz trajectory streaming, the layer-first run, and all evaluation code.
 
-\textbf{Course concepts:} Table~\ref{tab:course} links the course topics to their implementation; multi-robot planning does not apply to this single-arm project.
+\textbf{Course concepts:} Table~\ref{tab:course} links the course topics to their implementation (multi-robot planning does not apply).
 
 % =====================================================================================================
 \section{Conclusion}
-We set out to play the extraction half of Jenga on a full tower with a standard arm and no added force sensor. Three ingredients made it work: a digital twin that knows which physical block carries the load, a small probe that tests the twin's prediction before the robot commits, and a safety filter that refuses what the updated belief does not support. With them the robot removed and restacked 29 blocks on two tower builds without a collapse, and layer-first selection shortened each cycle by about 40\,\%. The main lesson came from the calibration: the decisive unknown was geometric rather than frictional, since tenths of a millimetre of block thickness decide which block is safe to take. The system is still slow, and two builds cannot bound its collapse rate. Our next steps are repeated tower rebuilds for that estimate, a learned risk screen to replace part of the imagination, and a shorter confirming scan.
+We set out to play the extraction half of Jenga on a full tower with a standard arm and no added force sensor. Three ingredients made it work: a digital twin that knows which physical block carries the load, a small probe that tests the twin's prediction before the robot commits, and a safety filter that refuses what the updated belief does not support. With them the robot removed and restacked 29 blocks on two tower builds without a collapse, and layer-first selection shortened each cycle by about 40\,\%. The main lesson came from the calibration: the decisive unknown was geometric rather than frictional, since tenths of a millimetre of block thickness decide which block is safe to take. The system is still slow, and two builds cannot bound its collapse rate. Next come repeated tower rebuilds for that estimate and a learned risk screen to replace part of the imagination.
 
 \begin{thebibliography}{99}
 \bibitem{kroger2008} T. Kr\"oger, B. Finkemeyer, S. Winkelbach, L.-O. Eble, S. Molkenstruck, and F. M. Wahl, ``A manipulator plays Jenga,'' \emph{IEEE Robot. Autom. Mag.}, vol. 15, no. 3, pp. 79--84, 2008.

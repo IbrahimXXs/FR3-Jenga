@@ -46,7 +46,7 @@ def fig_calibration():
     build = json.loads((FITS / "fit_holdout_1029b" / "best.json").read_text())
     rms = lambda rs: float(np.sqrt(np.mean([(r["force"] - r["force_real"]) ** 2 for r in rs])))  # noqa: E731
 
-    fig, ax = plt.subplots(1, 3, figsize=(COL2, 2.0), gridspec_kw=dict(width_ratios=[1.55, 1.0, 1.05], wspace=0.34))
+    fig, ax = plt.subplots(1, 3, figsize=(COL2, 1.9), gridspec_kw=dict(width_ratios=[1.55, 1.0, 1.05], wspace=0.34))
     # (a) one tower build: contact force of every pushed block, by layer
     second = {}
     for r in fit["train"]:
@@ -105,7 +105,7 @@ def fig_calibration():
 
 def fig_filter():
     d = rows("decisions.csv")
-    fig, ax = plt.subplots(figsize=(COL1, 1.95))
+    fig, ax = plt.subplots(figsize=(COL1, 1.85))
     cap = 40.0
     style = {"GO": dict(marker="o", color=C["go"], label="GO"),
              "tower risk (collapse, tip or movement)": dict(marker="s", color=C["nogo"], label="NO-GO: tower risk"),
@@ -138,7 +138,7 @@ def fig_speed():
     normal = rows("planning_times_normal.csv")
     lf = rows("planning_times_layer_first.csv")
     cyc = [r for r in rows("cycles.csv") if r["clean"] == "True" and r["session"] in ("ts4", "lf1213")]
-    fig, ax = plt.subplots(1, 2, figsize=(COL2, 1.75), gridspec_kw=dict(width_ratios=[1.0, 1.75], wspace=0.28))
+    fig, ax = plt.subplots(1, 2, figsize=(COL2, 1.65), gridspec_kw=dict(width_ratios=[1.0, 1.75], wspace=0.28))
     rng = np.random.default_rng(3)
     a = np.array([float(r["total_s"]) for r in normal]) / 60
     b = np.array([float(r["total_s"]) for r in lf if r["chosen"] == "True"]) / 60
@@ -184,7 +184,7 @@ def fig_sim_policies():
     s = json.loads(p.read_text())["policies"]
     order = ["random", "top-down", "nominal twin", "twin, no probe", "full"]
     labels = ["random", "top-down\nheuristic", "nominal\ntwin", "calibrated\ntwin", "calibrated twin\n+ probe (ours)"]
-    fig, ax = plt.subplots(figsize=(COL1, 1.95))
+    fig, ax = plt.subplots(figsize=(COL1, 1.85))
     w = 0.38
     for k, (fam, name, col) in enumerate((("B", "truth inside the belief", C["blue"]), ("S", "load carriers shuffled", C["warn"]))):
         if not s[fam][order[0]]["n"]:
@@ -201,7 +201,8 @@ def fig_sim_policies():
     ax.tick_params(axis="x", pad=13)
     ax.set_ylabel("unsafe first extraction (%)")
     ax.set_ylim(0, 100)
-    ax.legend(frameon=False, loc="upper right", borderaxespad=0.1)
+    ax.set_ylim(0, 112)
+    ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, borderaxespad=0.2)
     fig.savefig(HERE / "fig_sim_policies.pdf")
     plt.close(fig)
 

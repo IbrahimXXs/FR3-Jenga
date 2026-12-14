@@ -1,11 +1,39 @@
+<div align="center">
+
 # Towards Autonomous Jenga Manipulation
 
-**Probe-then-extract with a calibrated digital twin and a predictive safety filter on a Franka FR3.**
+**Probe-then-extract with a calibrated digital twin and a predictive safety filter on a Franka FR3**
 
-ROB8501 (Motion Planning and Control in the Age of AI), Final Project, Group 4, MBZUAI.
-Members: Ibrahim Alsarraj (lead), Yuhao Wang, Ali Alghfeli.
+ROB8501 Motion Planning and Control in the Age of AI · Final Project · Group 4 · MBZUAI<br>
+Ibrahim Alsarraj (lead) · Yuhao Wang · Ali Alghfeli
 
-## What the system does
+[**Report (PDF)**](submission/G4_Final_Report.pdf) ·
+[**Demo video**](submission/G4_Demo_Video.mp4) ·
+[**Reproducibility**](docs/REPRODUCIBILITY.md) ·
+[**Experiment logs**](docs/EXPERIMENT_LOGS.md) ·
+[**Contributions**](submission/G4_Individual_Contributions.pdf)
+
+<img src="docs/media/real_loop.gif" height="250" alt="One extraction on the real robot">&nbsp;
+<img src="docs/media/twin_go_nogo.gif" height="250" alt="Two imagined extractions in the digital twin">
+
+<sub><b>Left:</b> one extraction on the real robot (hardware, sped up 10 to 18 times): push 40 %, grasp, pull, carry, place, align.
+<b>Right:</b> two extractions imagined in the digital twin (simulation) from the same real scan: a loose block that was taken, and the load-bearing block next to it that was never pushed.</sub>
+
+</div>
+
+---
+
+## Contents
+
+| Part | Jump to |
+| --- | --- |
+| **The project** | [Overview](#overview) · [Results at a glance](#results-at-a-glance) · [How it works](#how-it-works) |
+| **How it works** | [Problem](#1-the-problem) · [Digital twin](#2-digital-twin-calibrated-on-real-pushes) · [Probe and safety filter](#3-probe-belief-update-and-safety-filter) · [Planning and control](#4-motion-planning-and-control) · [Fallback](#5-fallback-and-recovery) · [Cell layout](#6-cell-layout-optimised-in-simulation) · [Speed-up](#7-how-we-made-it-faster) |
+| **Using the code** | [Repository layout](#repository-layout) · [Requirements](#requirements) · [Install](#install) · [Run without a robot](#run-without-a-robot) · [Run on the robot](#run-on-the-robot) |
+| **Submission** | [Submission index](#submission-index) · [Reproducing the reported results](#reproducing-the-reported-results) · [Third-party code](#third-party-code-and-assets) · [Version](#submitted-code-version) · [People and the robot](#people-and-the-robot) |
+| **Reference** | [Simulator reference](#simulator-reference) |
+
+## Overview
 
 A Franka FR3 with its standard two-finger hand and a wrist RGB-D camera takes blocks out of a full 54-block
 tower and stacks them on top, one block per round, until no block is safe to take.
@@ -26,7 +54,11 @@ tower and stacks them on top, one block per round, until no block is safe to tak
 
 The robot has no external force sensor: forces come from the arm's joint-torque estimate.
 
-### Headline results (real robot, two tower builds)
+<p align="center"><img src="docs/media/fig_overview.png" width="100%" alt="One round of the closed loop: real-robot stages and digital-twin stages"></p>
+<p align="center"><img src="docs/media/real_sequence.jpg" width="100%" alt="Probe, pushed 40 %, grasp, carry, set down"></p>
+<p align="center"><sub>One round of the closed loop. The probe (stage 4) is small and reversible; the commitment (stage 6) happens only after the go rule holds on the updated belief. Photos: the same round on hardware (probe, pushed 40 %, grasp, carry, set down).</sub></p>
+
+## Results at a glance
 
 | Quantity | Value |
 | --- | --- |
@@ -40,17 +72,153 @@ The robot has no external force sensor: forces come from the arm's joint-torque 
 Every number in this table is recomputed from the logs in this repository by
 `python scripts/summarize_sessions.py` (no robot needed).
 
-## Submission index
+<p align="center"><img src="docs/media/fig_calibration.png" width="100%" alt="Calibration of the twin on real pushes"></p>
+<p align="center"><sub><b>Twin calibration on 69 real pushes.</b> (a) Inside one layer the push force differs by more than a factor of ten: one or two blocks carry the load. (b) Twin against real force before and after the fit. (c) Force error on held-out pushes: only a thickness parameter per physical block makes the twin predictive (3.80 N to 0.83 N).</sub></p>
 
-| Item | File |
+<table>
+<tr>
+<td width="50%"><img src="docs/media/fig_filter.png" alt="All 40 decisions after the probe"></td>
+<td width="50%"><img src="docs/media/fig_sim_policies.png" alt="Selection policies compared in the twin"></td>
+</tr>
+<tr>
+<td><sub><b>All 40 decisions after the probe</b> (real robot; filled: build A, open: build B). Blocks that got a GO are loose and forecast little tower movement.</sub></td>
+<td><sub><b>Selection policies compared in the twin</b> (simulation, first extraction from a real scan). A random or top-down choice is unsafe in a quarter to a third of the cases; the calibrated twin with the probe in none.</sub></td>
+</tr>
+</table>
+
+## How it works
+
+### 1. The problem
+
+After `k` extractions the tower state `x_k` (the poses of the blocks) evolves under contact dynamics with
+physical parameters `θ` (friction, contact parameters, one thickness deficit per block) that no camera can
+see. The robot keeps a belief `b_k(θ)` and wants to restack as many blocks as possible while every extraction
+stays safe with high probability:
+
+```math
+\max_{a_0,a_1,\dots}\ \sum_k \mathbf{1}[\text{block } j_k \text{ restacked}]
+\quad \text{s.t.} \quad
+P_m(b_k,a_k)=\Pr_{\theta\sim b_k}\big[f_\theta(\hat x_k,a_k)\in\mathcal{U}_m\big]\le\epsilon_m
+```
+
+for every unsafe outcome `m` (collapse, tipped block, slipped grasp, missed slot), with a collision-free
+joint trajectory inside the speed and acceleration limits. We solve it one extraction at a time: the twin
+estimates each `P_m` from rollouts under the particles of the belief, the lowest-risk reachable action is
+chosen, a small probe updates the belief, and the constraints are checked again before the robot commits.
+The full formulation is in Section III of the [report](submission/G4_Final_Report.pdf).
+
+### 2. Digital twin calibrated on real pushes
+
+Every scan is rebuilt in MuJoCo with one rigid body per block. The twin has four global parameters and one
+**thickness deficit per physical block**, which decides which block of a layer carries the load. It is fitted
+with CMA-ES on 69 real pushes that are replayed kinematically from the logged joint angles; the tower is
+always rebuilt in the same block order, so a deficit belongs to a block and carries over between builds.
+The calibration figure above shows the result; details are in [docs/calibration.md](docs/calibration.md).
+
+### 3. Probe, belief update and safety filter
+
+<p align="center"><img src="docs/media/twin_go_nogo.jpg" width="62%" alt="Two imagined rollouts from the same real scan"></p>
+<p align="center"><sub>Simulation: two rollouts imagined from the same real scan. Left: the loose block that was chosen. Right: the load-bearing block of the same layer, P(collapse) = 1.00, never pushed.</sub></p>
+
+The belief is a set of 16 particles over the twin's parameters. Before every extraction the robot pushes the
+chosen block 10 mm at 4 mm/s with the tool; the measured force is replayed in every particle and reweights
+the belief. The go rule then acts as a predictive safety filter:
+
+| Checked on the belief after the probe | Limit |
 | --- | --- |
-| Final report (IEEE format) | [submission/G4_Final_Report.pdf](submission/G4_Final_Report.pdf) |
-| Demonstration video | [submission/G4_Demo_Video.mp4](submission/G4_Demo_Video.mp4) |
-| Individual contribution statement | [submission/G4_Individual_Contributions.pdf](submission/G4_Individual_Contributions.pdf) (same text: [.md](submission/G4_Individual_Contributions.md)) |
-| Reproducibility checklist | [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) |
-| Index of the experiment logs | [docs/EXPERIMENT_LOGS.md](docs/EXPERIMENT_LOGS.md) |
-| Derived result tables | [submission/results/](submission/results/) |
-| Map of the five required items | [submission/README.md](submission/README.md) |
+| P(collapse): other blocks tilt, drop or shift | ≤ 0.20 |
+| P(the pushed block tips over the edge below) | ≤ 0.20 |
+| P(slip in the grasp) | ≤ 0.35 |
+| P(not placed in its slot) | ≤ 0.35 |
+| Forecast movement of the rest of the tower (mm + 2 × degrees) | ≤ 25 |
+| How well the best particle explains the probe (residual) | ≤ 25 |
+
+A probe that is looser than expected does not stop a block whose forecast passes. The limits are options of
+`scripts/two_step_loop.py` (`--go-collapse`, `--go-tip`, `--go-place`, `--go-slip`, `--go-move`, `--surprise`).
+During a stroke the robot also stops on a force change of 17 N and on a tracking error of 0.08 rad.
+
+### 4. Motion planning and control
+
+<table>
+<tr>
+<td width="52%"><img src="docs/media/planning_rrt_connect.gif" alt="RRT-Connect trees, shortened path and quintic trajectory in the planning world"></td>
+<td width="48%"><img src="docs/media/fig_control_architecture.png" alt="Planning and control architecture"></td>
+</tr>
+<tr>
+<td><sub><b>Planning (simulation).</b> Two RRT-Connect trees grow around the padded tower until they meet; the path is shortened and timed as a quintic trajectory.</sub></td>
+<td><sub><b>Architecture.</b> The 1 kHz loop tracks, the supervisor can abort any move, and the camera and the twin close the outer loops.</sub></td>
+</tr>
+</table>
+
+| Level | What it does |
+| --- | --- |
+| **Task** | One committed action: which block, which end, push depth (40 % down to 25 %), tool grasp, block grasp and the free slot on top. A candidate counts only if the push line, the grasp and the carry all plan. |
+| **Path** | Free moves: OMPL RRT-Connect in the 7-joint space with MuJoCo collision queries, shortened and re-verified. Contact strokes: straight Cartesian lines sampled every 1 mm. Keep-outs: tower box padded by 5 cm, 12 mm for arm links near the tower, self-clearance, the wall. |
+| **Trajectory** | Rest-to-rest quintic between waypoints, `q(t) = q_a + (q_b - q_a) s(t/T)` with `s(σ) = 10σ³ - 15σ⁴ + 6σ⁵`, at 15 % of the FR3 speed and acceleration limits, sampled at 1 kHz. |
+| **Control** | The samples are streamed to the joint-impedance controller at 1 kHz from a real-time process. A supervisor aborts above 0.08 rad of tracking error and stops guarded moves on a force change of 17 N (push) or 6 to 10 N (placing). After any stop the robot plans again from where it really is. |
+
+### 5. Fallback and recovery
+
+<p align="center"><img src="docs/media/fig_fallback_states.png" width="55%" alt="Fallback states"></p>
+
+When a condition fails the system moves through these states: a weaker action (shallower push, another hand
+roll), then the backup action (the rod backs out along its logged path and the tool returns to its socket),
+then a checked recovery (full rescan, next candidate). A neighbour that was dragged along, a block that
+tipped, and a block that came out on top of the target each have their own recovery in the loop. Situations
+outside the modelled set end in a hold that waits for the supervisor.
+
+### 6. Cell layout optimised in simulation
+
+Where the tower and the tool socket stand was chosen in the twin before any block was extracted, so that the
+arm can reach as many blocks as possible.
+
+<p align="center"><img src="docs/media/fig_placement.png" width="62%" alt="Tower placement by reachable blocks, tool socket by joint travel"></p>
+
+* **Tower.** `scripts/optimize_tower_place.py` moves and turns a reconstructed full tower over a grid of
+  distances, lateral offsets and yaw angles. At every place each candidate block (layers 2 to 16) goes through
+  the complete reach check of the extraction: the 40 % push line, the far-side grasp with the straight pull,
+  and the carry to the top slot. Over 108 placements in two passes the number of reachable blocks ranged
+  from 18 to 41. The optimum is 0.38 m in front of the robot base with the tower turned by 45 to 47.5
+  degrees; the real tower stands at 0.37 m and 45 degrees. Results: `results/two-step/tower_place_study*.json`.
+* **Tool socket.** `scripts/optimize_tool_place.py` tries every spot of a 5 cm grid on the table. A spot
+  qualifies if the tool can be picked up there (vertical grasp line, collision-free), its marker can be seen
+  from above, it keeps 25 cm from the tower, and the scan tour still plans with the tool standing there.
+  Among the qualifying spots, the one with the least joint travel between the tool and the working poses
+  at the tower is taken: 0.20 m forward and 0.35 m to the left of the base. Results:
+  `results/tool-view/placement_study.json`.
+* **Turned tower.** The 45 degree turn also lets the wrist camera read every sticker: with the faces square
+  to the robot the far face is never seen ([docs/survey.md](docs/survey.md)).
+
+```bash
+python scripts/optimize_tower_place.py --state results/calibration/states/state_170.json
+```
+
+```bash
+python scripts/optimize_tool_place.py --tower-dist 0.46
+```
+
+Both scripts plan real motions for every candidate and need Linux with OMPL.
+
+### 7. How we made it faster
+
+<p align="center"><img src="docs/media/fig_speed.png" width="100%" alt="Time to choose a block and cycle time, normal run against layer-first run"></p>
+
+| Step | Change | Measured effect |
+| --- | --- | --- |
+| Twin rollout | Layers below the pushed block are welded (they only carry load) and the free-air part of the stroke is trimmed | 7 ms to 0.8 ms per simulation step ([docs/calibration.md](docs/calibration.md), "Speed") |
+| Imagination | All candidates under the most likely particle first, then only the best five under four particles | 6.5 min to about 3 min per round (`imagine` in `scripts/two_step_loop.py`) |
+| Reach check | Candidates split over parallel processes; the result is cached per scan and planner version | A restart on an unchanged tower skips the check |
+| Forecast | Reused when the scan and the belief are unchanged | A restart before the probe skips the imagination |
+| Block selection (layer-first) | One random full layer per round; only its six faces are checked and imagined | 576 s to 138 s per selection (medians, `submission/results/planning_times_*.csv`) |
+| Layer check | All faces of the drawn layer at once, one process each, instead of front faces then back faces | The check lasts as long as its slowest face, not two stages |
+| First reachable go | The first reachable face that passes the go rule is taken; the other checks are cancelled | No time spent on faces that are not needed |
+| Placement twin | One process per particle and free slot, started when the layer is drawn and run alongside the face checks | 96 s to 46 s, and off the critical path |
+| Carried block | A block that came out on top of the target is restacked from the scan that follows every stack | No extra scan |
+
+Net effect, from `submission/results/cycles.csv`: choosing a block went from 9.8 to 2.5 min per round
+(4 times faster), and the full cycle from 26.6 to 15.4 min per block (1.7 times faster). The robot's own
+motion, from tool pick-up to the aligned block, takes 8 to 12 min in both runs, and the confirming scan
+4 to 6 min.
 
 ## Repository layout
 
@@ -69,6 +237,7 @@ Every number in this table is recomputed from the logs in this repository by
 | `scripts/calibration_*.py` | Calibration push collection, per-run analysis, CMA-ES fit of the twin |
 | `scripts/summarize_sessions.py`, `sim_policy_baselines.py` | Result tables from the logs; simulated policy baselines |
 | `scripts/optimize_tower_place.py`, `optimize_tool_place.py` | Cell layout: where the tower and the tool socket stand, chosen in simulation for reach |
+| `scripts/make_readme_media.py` | Images and animations of this page (`docs/media/`), made from the report figures and the video clips |
 | `scripts/validate*.py`, `benchmark_candidates.py`, `compare_information.py` | Simulator validation and pilots |
 | `camera/` | D405 tools: calibration board, intrinsics check, hand-eye calibration, stored calibration (`camera/calibration/`) |
 | `Markers/` | Printable sticker sheets (block stickers, tool markers) |
@@ -231,65 +400,17 @@ Each full layer gives one block (15 at most); after that, rounds choose among al
 run. The run stops after 21 blocks stacked in the session, counted across restarts. The layer draw can be
 fixed with `--layer-seed`; every drawn layer is written to `run.log`.
 
-### Go rule
+## Submission index
 
-A probed block is accepted only if, under the updated belief, P(collapse) <= 0.20, P(the pushed block tips)
-<= 0.20, P(not placed) <= 0.35, P(slip in the grasp) <= 0.35, the forecast movement of the rest of the
-tower is at most 25 (mm + 2 x degrees), and the best particle explains the probe (residual <= 25; a probe
-that is looser than expected does not stop a block whose forecast passes). The limits are options of
-`scripts/two_step_loop.py` (`--go-collapse`, `--go-tip`, `--go-place`, `--go-slip`, `--go-move`, `--surprise`).
-During a stroke the robot also stops on a force deviation of 17 N and on a tracking error of 0.08 rad.
-
-## Cell layout optimised in simulation
-
-Where the tower and the tool socket stand was chosen in the twin before any block was extracted, so that the
-arm can reach as many blocks as possible.
-
-![Tower placement by reachable blocks, tool socket by joint travel](submission/report/figures/fig_placement.png)
-
-* **Tower.** `scripts/optimize_tower_place.py` moves and turns a reconstructed full tower over a grid of
-  distances, lateral offsets and yaw angles. At every place each candidate block (layers 2 to 16) goes through
-  the complete reach check of the extraction: the 40 % push line, the far-side grasp with the straight pull,
-  and the carry to the top slot. Over 108 placements in two passes the number of reachable blocks ranged
-  from 18 to 41. The optimum is 0.38 m in front of the robot base with the tower turned by 45 to 47.5
-  degrees; the real tower stands at 0.37 m and 45 degrees. Results: `results/two-step/tower_place_study*.json`.
-* **Tool socket.** `scripts/optimize_tool_place.py` tries every spot of a 5 cm grid on the table. A spot
-  qualifies if the tool can be picked up there (vertical grasp line, collision-free), its marker can be seen
-  from above, it keeps 25 cm from the tower, and the scan tour still plans with the tool standing there.
-  Among the qualifying spots, the one with the least joint travel between the tool and the working poses
-  at the tower is taken: 0.20 m forward and 0.35 m to the left of the base. Results:
-  `results/tool-view/placement_study.json`.
-* **Turned tower.** The 45 degree turn also lets the wrist camera read every sticker: with the faces square
-  to the robot the far face is never seen ([docs/survey.md](docs/survey.md)).
-
-```bash
-python scripts/optimize_tower_place.py --state results/calibration/states/state_170.json
-```
-
-```bash
-python scripts/optimize_tool_place.py --tower-dist 0.46
-```
-
-Both scripts plan real motions for every candidate and need Linux with OMPL.
-
-## How we made it faster
-
-| Step | Change | Measured effect |
-| --- | --- | --- |
-| Twin rollout | Layers below the pushed block are welded (they only carry load) and the free-air part of the stroke is trimmed | 7 ms to 0.8 ms per simulation step ([docs/calibration.md](docs/calibration.md), "Speed") |
-| Imagination | All candidates under the most likely particle first, then only the best five under four particles | 6.5 min to about 3 min per round (`imagine` in `scripts/two_step_loop.py`) |
-| Reach check | Candidates split over parallel processes; the result is cached per scan and planner version | A restart on an unchanged tower skips the check |
-| Forecast | Reused when the scan and the belief are unchanged | A restart before the probe skips the imagination |
-| Block selection (layer-first) | One random full layer per round; only its six faces are checked and imagined | 576 s to 138 s per selection (medians, `submission/results/planning_times_*.csv`) |
-| Layer check | All faces of the drawn layer at once, one process each, instead of front faces then back faces | The check lasts as long as its slowest face, not two stages |
-| First reachable go | The first reachable face that passes the go rule is taken; the other checks are cancelled | No time spent on faces that are not needed |
-| Placement twin | One process per particle and free slot, started when the layer is drawn and run alongside the face checks | 96 s to 46 s, and off the critical path |
-| Carried block | A block that came out on top of the target is restacked from the scan that follows every stack | No extra scan |
-
-Net effect, from `submission/results/cycles.csv`: choosing a block went from 9.8 to 2.5 min per round
-(4 times faster), and the full cycle from 26.6 to 15.4 min per block (1.7 times faster). The robot's own
-motion, from tool pick-up to the aligned block, takes 8 to 12 min in both runs, and the confirming scan
-4 to 6 min.
+| Item | File |
+| --- | --- |
+| Final report (IEEE format) | [submission/G4_Final_Report.pdf](submission/G4_Final_Report.pdf) |
+| Demonstration video | [submission/G4_Demo_Video.mp4](submission/G4_Demo_Video.mp4) |
+| Individual contribution statement | [submission/G4_Individual_Contributions.pdf](submission/G4_Individual_Contributions.pdf) (same text: [.md](submission/G4_Individual_Contributions.md)) |
+| Reproducibility checklist | [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) |
+| Index of the experiment logs | [docs/EXPERIMENT_LOGS.md](docs/EXPERIMENT_LOGS.md) |
+| Derived result tables | [submission/results/](submission/results/) |
+| Map of the five required items | [submission/README.md](submission/README.md) |
 
 ## Reproducing the reported results
 
@@ -307,6 +428,7 @@ motion, from tool pick-up to the aligned block, takes 8 to 12 min in both runs, 
 | Candidate-removal pilot (simulation) | `python scripts/benchmark_candidates.py --config configs/benchmark-pilot.json --workers 6 --output results/benchmark-pilot-new` | [docs/evidence/benchmark/report.md](docs/evidence/benchmark/report.md) |
 | Simulator validation | `python scripts/publish_validation.py` | [docs/evidence/validation/summary.md](docs/evidence/validation/summary.md) |
 | Report figures | `python submission/report/figures/make_figures.py` | `submission/report/figures/` |
+| Images and animations of this page | `python scripts/make_readme_media.py` | `docs/media/` |
 
 The real-robot numbers come from logged sessions and reproduce exactly from the logs. Running the robot
 again produces a new sample, not the same numbers. See [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md).
@@ -341,6 +463,9 @@ uncertainties were being characterised; the final pipeline detects them and reco
 ---
 
 ## Simulator reference
+
+<details>
+<summary>Contact simulator: scenes, actions, outcomes, logs and validation (click to expand)</summary>
 
 The repository also contains the contact simulator the project started from: one block and a pusher, a small
 stack, the 54-block tower, and the same action driven by a tool on the simulated FR3. Its nominal parameters
@@ -465,3 +590,5 @@ calibration of the twin against real pushes is in [docs/calibration.md](docs/cal
 Sources: [Menagerie FR3](https://github.com/google-deepmind/mujoco_menagerie/tree/main/franka_fr3),
 [MuJoCo modeling and contact parameters](https://mujoco.readthedocs.io/en/stable/modeling.html),
 [MuJoCo Python interface](https://mujoco.readthedocs.io/en/stable/python.html).
+
+</details>
