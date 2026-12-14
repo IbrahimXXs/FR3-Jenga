@@ -13,8 +13,7 @@ Ibrahim Alsarraj (lead) · Yuhao Wang · Ali Alghfeli
 [**Experiment logs**](docs/EXPERIMENT_LOGS.md) ·
 [**Contributions**](submission/G4_Individual_Contributions.pdf)
 
-<img src="docs/media/real_loop.gif" height="250" alt="One extraction on the real robot">&nbsp;
-<img src="docs/media/twin_go_nogo.gif" height="250" alt="Two imagined extractions in the digital twin">
+<img src="docs/media/real_loop.gif" height="212" alt="One extraction on the real robot">&nbsp;<img src="docs/media/twin_go_nogo.gif" height="212" alt="Two imagined extractions in the digital twin">
 
 <sub><b>Left:</b> one extraction on the real robot (hardware, sped up 10 to 18 times): push 40 %, grasp, pull, carry, place, align.
 <b>Right:</b> two extractions imagined in the digital twin (simulation) from the same real scan: a loose block that was taken, and the load-bearing block next to it that was never pushed.</sub>
@@ -90,22 +89,40 @@ Every number in this table is recomputed from the logs in this repository by
 
 ### 1. The problem
 
-After `k` extractions the tower state `x_k` (the poses of the blocks) evolves under contact dynamics with
-physical parameters `θ` (friction, contact parameters, one thickness deficit per block) that no camera can
-see. The robot keeps a belief `b_k(θ)` and wants to restack as many blocks as possible while every extraction
-stays safe with high probability:
+After $`k`$ extractions the tower state is $`x_k=\{T_j\in SE(3)\}`$, the poses of the blocks that are present. It
+evolves under contact dynamics $`x_{k+1}=f_\theta(x_k,a_k)`$ whose parameters $`\theta`$ (friction, contact
+parameters and one thickness deficit per block) no camera can see, so the robot keeps a belief $`b_k(\theta)`$.
+An action $`a=(j,e,d)`$ names a block, an end face and a push depth, and is executed by a joint trajectory
+$`q_a(t)`$. The robot should restack as many blocks as possible while every extraction stays safe with high
+probability:
 
 ```math
-\max_{a_0,a_1,\dots}\ \sum_k \mathbf{1}[\text{block } j_k \text{ restacked}]
-\quad \text{s.t.} \quad
-P_m(b_k,a_k)=\Pr_{\theta\sim b_k}\big[f_\theta(\hat x_k,a_k)\in\mathcal{U}_m\big]\le\epsilon_m
+\begin{aligned}
+\max_{a_0,a_1,\dots}\quad & \sum_{k}\mathbf{1}[\text{block } j_k \text{ restacked}]\\
+\text{s.t.}\quad & P_m(b_k,a_k)\le\epsilon_m,\qquad m\in\mathcal{M}\\
+& q_{a_k}(t)\in\mathcal{C}_{\mathrm{free}}(\hat x_k),\quad |\dot q|\le\alpha\,\dot q_{\max},\quad |\ddot q|\le\alpha\,\ddot q_{\max}
+\end{aligned}
 ```
 
-for every unsafe outcome `m` (collapse, tipped block, slipped grasp, missed slot), with a collision-free
-joint trajectory inside the speed and acceleration limits. We solve it one extraction at a time: the twin
-estimates each `P_m` from rollouts under the particles of the belief, the lowest-risk reachable action is
-chosen, a small probe updates the belief, and the constraints are checked again before the robot commits.
-The full formulation is in Section III of the [report](submission/G4_Final_Report.pdf).
+$`\mathcal{M}`$ indexes the unsafe outcomes (collapse, tipped block, slipped grasp, missed slot) with outcome sets
+$`\mathcal{U}_m`$, and $`\alpha=0.15`$ scales the FR3 limits. The probability of each outcome is estimated by rolling
+out the digital twin $`\hat f`$ for the $`N`$ particles $`(\theta_i,w_i)`$ of the belief:
+
+```math
+P_m(b,a)=\Pr_{\theta\sim b}\big[f_\theta(\hat x,a)\in\mathcal{U}_m\big]\ \approx\ \sum_{i=1}^{N}w_i\,\mathbf{1}\big[\hat f_{\theta_i}(\hat x,a)\in\mathcal{U}_m\big]
+```
+
+We solve the problem greedily, one extraction at a time. Among the actions with a feasible trajectory,
+$`\mathcal{A}(\hat x_k)`$, the robot takes the one with the lowest predicted risk:
+
+```math
+a_k^\star=\arg\min_{a\in\mathcal{A}(\hat x_k)}\ \sum_{m\in\mathcal{M}}c_m\,P_m(b_k,a)+\bar D(b_k,a)
+```
+
+where $`c_m`$ are fixed weights and $`\bar D`$ is the expected movement of the other blocks. Before $`a_k^\star`$ is
+committed, a probe updates $`b_k`$ to $`b_k^{+}`$ and the constraints are checked again on $`b_k^{+}`$
+([step 3](#3-probe-belief-update-and-safety-filter)). The full formulation is in Section III of the
+[report](submission/G4_Final_Report.pdf).
 
 ### 2. Digital twin calibrated on real pushes
 
@@ -120,9 +137,24 @@ The calibration figure above shows the result; details are in [docs/calibration.
 <p align="center"><img src="docs/media/twin_go_nogo.jpg" width="62%" alt="Two imagined rollouts from the same real scan"></p>
 <p align="center"><sub>Simulation: two rollouts imagined from the same real scan. Left: the loose block that was chosen. Right: the load-bearing block of the same layer, P(collapse) = 1.00, never pushed.</sub></p>
 
-The belief is a set of 16 particles over the twin's parameters. Before every extraction the robot pushes the
-chosen block 10 mm at 4 mm/s with the tool; the measured force is replayed in every particle and reweights
-the belief. The go rule then acts as a predictive safety filter:
+The belief is a set of $`N=16`$ particles over the twin's parameters. Before every extraction the robot pushes
+the chosen block 10 mm at 4 mm/s with the tool. The probe is replayed in every particle; the mismatch between
+the predicted and the measured contact force $`F`$ and neighbour displacements $`d_n`$ reweights the belief:
+
+```math
+v_i=\left(\frac{F_i-F_{\mathrm{obs}}}{0.5+0.1\,|F_{\mathrm{obs}}|}\right)^{2}+\frac{1}{|\mathcal{N}|}\sum_{n\in\mathcal{N}}\left(\frac{d_{i,n}-d_{\mathrm{obs},n}}{0.8\ \mathrm{mm}}\right)^{2},
+\qquad w_i^{+}\propto w_i\,\exp(-v_i/4)
+```
+
+The particles are resampled when the effective sample size falls below $`N/2`$, and the belief is kept from
+round to round. The go rule then acts as a predictive safety filter: the push is committed only if the
+updated belief and the action lie in the safe set
+
+```math
+\mathcal{S}=\{(b,a):\ \epsilon_m-P_m(b,a)\ge 0\ \ \text{for all } m\in\mathcal{M}\}
+```
+
+with these limits:
 
 | Checked on the belief after the probe | Limit |
 | --- | --- |
@@ -154,7 +186,7 @@ During a stroke the robot also stops on a force change of 17 N and on a tracking
 | --- | --- |
 | **Task** | One committed action: which block, which end, push depth (40 % down to 25 %), tool grasp, block grasp and the free slot on top. A candidate counts only if the push line, the grasp and the carry all plan. |
 | **Path** | Free moves: OMPL RRT-Connect in the 7-joint space with MuJoCo collision queries, shortened and re-verified. Contact strokes: straight Cartesian lines sampled every 1 mm. Keep-outs: tower box padded by 5 cm, 12 mm for arm links near the tower, self-clearance, the wall. |
-| **Trajectory** | Rest-to-rest quintic between waypoints, `q(t) = q_a + (q_b - q_a) s(t/T)` with `s(σ) = 10σ³ - 15σ⁴ + 6σ⁵`, at 15 % of the FR3 speed and acceleration limits, sampled at 1 kHz. |
+| **Trajectory** | Rest-to-rest quintic between waypoints, $`q(t)=q_a+(q_b-q_a)\,s(t/T)`$ with $`s(\sigma)=10\sigma^3-15\sigma^4+6\sigma^5`$. The duration $`T`$ is the shortest that keeps every joint inside 15 % of the FR3 speed and acceleration limits; the trajectory is sampled at 1 kHz. |
 | **Control** | The samples are streamed to the joint-impedance controller at 1 kHz from a real-time process. A supervisor aborts above 0.08 rad of tracking error and stops guarded moves on a force change of 17 N (push) or 6 to 10 N (placing). After any stop the robot plans again from where it really is. |
 
 ### 5. Fallback and recovery
