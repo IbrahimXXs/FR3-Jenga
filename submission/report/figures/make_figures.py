@@ -268,7 +268,7 @@ def sim_table():
     mv = lambda v: "--" if v is None else f"{v:.0f}"  # noqa: E731
     out = ["\\begin{table}[t]",
            f"\\caption{{Selection policies compared in the twin (simulation): first extraction from the real scan of build B, {s['candidates']} candidate blocks. "
-           "Unsafe: collapse, tipped block or missed slot under the truth. Move: mean tower movement (mm $+\\,2\\cdot$deg, capped at 100; go-rule limit 25)}",
+           "$n$: number of truths. Unsafe: collapse, tip or missed slot under the truth. Move: mean tower movement $D$ (capped at 100; limit 25)}",
            "\\label{tab:sim}", "\\centering", "\\footnotesize", "\\setlength{\\tabcolsep}{4pt}",
            "\\begin{tabular}{@{}L{3.0cm}cccc@{}}", "\\toprule",
            f" & \\multicolumn{{2}}{{c}}{{In the belief ($n={pol['B']['random']['n']}$)}} & \\multicolumn{{2}}{{c}}{{Shuffled ($n={pol['S']['random']['n']}$)}} \\\\",
