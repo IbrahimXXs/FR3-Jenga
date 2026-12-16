@@ -1,0 +1,37 @@
+{
+ "tip_px": [
+  671.0,
+  504.0
+ ],
+ "tip_cam_mm": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "marker": 37,
+ "block": "block_06_2",
+ "layer": 6,
+ "slot": 2,
+ "push_mm": 55.088937883041346,
+ "speed_mm_s": 6.0,
+ "extract": false,
+ "stroke_mm": 85.08893788304134,
+ "face_now": [
+  0.29454739491540627,
+  0.004968923112872323,
+  0.2008769986407849
+ ],
+ "d": [
+  0.6871739742703593,
+  -0.7264928967894176,
+  -0.0
+ ],
+ "hand_roll_deg": 0,
+ "status": "ok",
+ "force_dead": false,
+ "force_source": "computed from joint torques",
+ "max_tracking_error_rad": 0.0006137003451138767,
+ "max_force_deviation_N": 6.113035575254052,
+ "state_file": "/home/yuhaowang/Documents/FR3-Jenga/results/calibration/states/state_253.json",
+ "time": "20261216-134426"
+}

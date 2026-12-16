@@ -1,0 +1,73 @@
+[13:03:18] belief: going on with this session's copy of the base model
+[13:03:18] start: TWO-STEP on the REAL ROBOT, session lf1213
+[13:03:18] re-scan -> scan-data-959 (about 5-25 minutes)
+[13:07:38] tower check: twist -2.0 deg, yaw 134.8 deg, worst tilt 1.8 deg, worst unpushed move 0.0 mm, blocks 54
+[13:07:38] tower: 54 blocks seen, top layer 20
+[13:07:38] session so far: 8 block(s) stacked; this run stops at 21 in all
+[13:07:38] layer-first: while allowed layers hold 3 blocks, one of them is drawn at random each round (seed from the clock)
+[13:08:42]   layer-first: layer 11 drawn at random from 8 full layers [2, 4, 5, 6, 7, 11, 12, 16]: marker 71 is the first reachable face that passes the go rule (64 s; 1 reachable faces seen)
+[13:08:42] round 1: imagined in 0 s; best five:
+[13:08:42]    marker  71 layer 11: risk    9.4  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 9.4  push 0.9 N  pull 0.6 N
+[13:08:42] chosen: marker 71 (layer 11, slot 2)
+[13:08:42]   placing (twin, 0 s): layer 20 slot 2: set down 8 mm from the neighbour, slid onto it and 4 mm on; rests level 100 % (worst aim), neighbour moved 7.1 mm (13 set-downs tried)
+[13:08:42]   hand 35 C: ok
+[13:11:37] probe 10 mm: 2.60 N; best particle residual 9.7; belief effective size 15.6
+[13:12:11]   after the update: risk 7.8, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 7.8 (limit 25) -> GO
+[13:17:41]   the stacked block is in the scan's tower model (state_250.json)
+[13:17:41] re-scan -> scan-data-960 (about 5-25 minutes)
+[13:22:20] tower check: twist -5.8 deg, yaw 132.8 deg, worst tilt 2.1 deg, worst unpushed move 5.1 mm, blocks 54
+[13:22:20]   scan: blocks missing []; marker 71's block is in layer 20; problems []
+[13:22:20] STACKED: marker 71 is now on top (layer 20); 9 of 21 so far in this session
+[13:24:12]   layer-first: layer 2 drawn at random from 7 full layers [2, 4, 5, 6, 7, 12, 16]: marker 13 is the first reachable face that passes the go rule (112 s; 1 reachable faces seen)
+[13:24:12] round 2: imagined in 0 s; best five:
+[13:24:12]    marker  13 layer  2: risk    8.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 8.1  push 0.9 N  pull 0.8 N
+[13:24:12] chosen: marker 13 (layer 2, slot 2)
+[13:24:12]   placing (twin, 0 s): layer 21 slot 1: set down 0 mm from the neighbour, slid onto it and 0 mm on; rests level 100 % (worst aim), neighbour moved 0.0 mm (1 set-downs tried)
+[13:24:12]   hand 39 C: ok
+[13:26:50] probe 10 mm: 0.76 N; best particle residual 1.6; belief effective size 14.8
+[13:28:21]   after the update: risk 8.7, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 8.7 (limit 25) -> GO
+[13:34:22]   the stacked block is in the scan's tower model (state_252.json)
+[13:34:22] re-scan -> scan-data-961 (about 5-25 minutes)
+[13:39:06] tower check: twist -6.0 deg, yaw 132.8 deg, worst tilt 2.3 deg, worst unpushed move 2.3 mm, blocks 54
+[13:39:06]   scan: blocks missing []; marker 13's block is in layer 21; problems []
+[13:39:06] STACKED: marker 13 is now on top (layer 21); 10 of 21 so far in this session
+[13:40:34]   layer-first: layer 6 drawn at random from 6 full layers [4, 5, 6, 7, 12, 16]: marker 37 is the first reachable face that passes the go rule (88 s; 1 reachable faces seen)
+[13:40:34] round 3: imagined in 0 s; best five:
+[13:40:34]    marker  37 layer  6: risk   10.8  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 10.8  push 7.0 N  pull 1.3 N
+[13:40:34] chosen: marker 37 (layer 6, slot 2)
+[13:40:34]   placing (twin, 0 s): layer 21 slot 0: set down 8 mm from the neighbour, slid onto it and 4 mm on; rests level 100 % (worst aim), neighbour moved 4.4 mm (26 set-downs tried)
+[13:40:35]   hand 43 C: ok
+[13:43:20] probe 10 mm: 0.62 N; best particle residual 0.6; belief effective size 16.0
+[13:44:26]   after the update: risk 12.5, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 12.5 (limit 25) -> GO
+[13:50:37]   the stacked block is in the scan's tower model (state_254.json)
+[13:50:37] re-scan -> scan-data-962 (about 5-25 minutes)
+[13:54:51] tower check: twist -6.0 deg, yaw 132.9 deg, worst tilt 2.3 deg, worst unpushed move 4.5 mm, blocks 54
+[13:54:51]   scan: blocks missing []; marker 37's block is in layer 21; problems []
+[13:54:51] STACKED: marker 37 is now on top (layer 21); 11 of 21 so far in this session
+[13:58:50]   layer-first: layer 4 drawn: no reachable block passes the go rule (239 s): another full layer
+[14:03:33]   layer-first: layer 5 drawn at random from 5 full layers [4, 5, 7, 12, 16]: marker 33 is the first reachable face that passes the go rule (283 s; 3 reachable faces seen)
+[14:03:33] round 4: imagined in 0 s; best five:
+[14:03:33]    marker  33 layer  5: risk    9.1  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 9.1  push 2.3 N  pull 1.0 N
+[14:03:33] chosen: marker 33 (layer 5, slot 1), the tool gripped from its side
+[14:03:33]   placing (twin, 0 s): layer 21 slot 2: set down 8 mm from the neighbour, slid onto it and 4 mm on; rests level 100 % (worst aim), neighbour moved 5.6 mm (13 set-downs tried)
+[14:03:34]   hand 43 C: ok
+[14:06:57] probe 10 mm: 1.80 N; best particle residual 3.2; belief effective size 15.9
+[14:08:12]   after the update: risk 40.1, P(collapse) 0.24, P(not placed) 0.00, P(tip) 0.00, tower moves 16.3 (limit 25) -> no go
+[14:09:41] re-scan -> scan-data-963 (about 5-25 minutes)
+[14:14:19] tower check: twist -6.1 deg, yaw 132.9 deg, worst tilt 2.1 deg, worst unpushed move 0.8 mm, blocks 54
+[14:14:19]   scan: blocks missing []; marker 33's block is in layer 5; problems []
+[14:18:43]   layer-first: layer 7 drawn at random from 5 full layers [4, 5, 7, 12, 16]: marker 45 is the first reachable face that passes the go rule (265 s; 3 reachable faces seen)
+[14:18:43] round 4: imagined in 0 s; best five:
+[14:18:43]    marker  45 layer  7: risk   10.0  P(collapse) 0.00  P(not placed) 0.00  P(slip) 0.00  P(tip) 0.00  tower moves 10.0  push 5.3 N  pull 1.0 N
+[14:18:43] chosen: marker 45 (layer 7, slot 1), the tool gripped from its side
+[14:18:43]   placing (twin, 0 s): layer 21 slot 2: set down 8 mm from the neighbour, slid onto it and 4 mm on; rests level 100 % (worst aim), neighbour moved 5.6 mm (13 set-downs tried)
+[14:18:43]   hand 44 C: ok
+[14:21:53] probe 10 mm: 1.47 N; best particle residual 0.0; belief effective size 14.2
+[14:22:57]   after the update: risk 10.9, P(collapse) 0.00, P(not placed) 0.00, P(tip) 0.00, tower moves 10.9 (limit 25) -> GO
+[14:28:31]   the stacked block is in the scan's tower model (state_257.json)
+[14:28:31] re-scan -> scan-data-964 (about 5-25 minutes)
+[14:33:13] tower check: twist -6.5 deg, yaw 132.6 deg, worst tilt 2.2 deg, worst unpushed move 3.2 mm, blocks 54
+[14:33:13]   scan: blocks missing []; marker 45's block is in layer 21; problems []
+[14:33:13] STACKED: marker 45 is now on top (layer 21); 12 of 21 so far in this session
+[14:33:13] stop requested by the operator
+[14:33:13] finished: 4 blocks pulled and stacked, outcome 'stopped by the operator'

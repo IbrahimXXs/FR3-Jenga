@@ -1,13 +1,17 @@
 {
- "phase": "planning",
- "detail": "round 2: layer-first: a random full layer, its blocks only",
- "time": "16:52:24",
- "pid": 3645957,
+ "phase": "finished",
+ "detail": "4 blocks pulled and stacked, outcome 'stopped by the operator'",
+ "time": "14:33:13",
+ "pid": 1317561,
  "session": "lf1213",
  "extracted": [
-  25
+  35,
+  6,
+  18,
+  22
  ],
- "round": 2,
- "marker": 50,
- "last_phase": "extracting"
+ "round": 4,
+ "marker": 45,
+ "last_phase": "extracting",
+ "outcome": "stopped by the operator"
 }

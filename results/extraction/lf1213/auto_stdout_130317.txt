@@ -1,0 +1,5 @@
+[13:03:18] AUTO: unattended two-step extraction, session lf1213 (at most 5 automatic restarts)
+[13:03:18] AUTO: force estimate: alive
+[13:03:18] AUTO: real-time permission: yes (the robot control runs SCHED_FIFO)
+[14:33:14] AUTO: the loop ended: stopped by the operator (stopped by the operator)
+[14:33:14] AUTO: the operator asked to stop: not restarting

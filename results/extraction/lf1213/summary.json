@@ -1,7 +1,12 @@
 {
  "session": "lf1213",
  "mode": "two-step",
- "stacked": [],
- "count": 0,
- "outcome": "dragged neighbour: the out-of-place block cannot be taken out"
+ "stacked": [
+  35,
+  6,
+  18,
+  22
+ ],
+ "count": 4,
+ "outcome": "stopped by the operator"
 }

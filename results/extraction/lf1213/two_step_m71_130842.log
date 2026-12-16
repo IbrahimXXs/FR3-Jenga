@@ -1,0 +1,48 @@
+robot control: real-time (SCHED_FIFO)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+far face seen before the push (24 cm, 50 deg down)
+live grasp: cube [189.2, 353.0, 224.1] mm; stored plan differs by 0.058 rad
+handle turned 3.9 deg from the first pick-up (the hand follows it)
+gripper temperature 35 C
+rod tip pixel after the pick-up [661.0, 536.0] (information only; the stroke uses the nominal tip)
+[20261216-131008] marker 71: stroke 40 mm after a 100 mm approach line, hand roll 90 deg
+  rod tip at pixel [664.0, 500.0] (nominal [663.0, 503.0], limit +-45)
+  force guard [push]: 2.1 N in the first 50 ms, 2.3 N in 300 ms, peak 5.6 N at 8.17 s (sample 8164), limit 17.0 N, wrench from robot
+  done: peak force deviation 5.6 N, tracking 0.0010 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261216-131008-m71
+probe done -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261216-131008-m71; holding the tool and waiting for the decision
+decision: PUSH, PULL AND STACK
+  no push line to 40.0 % out: trying less
+[20261216-131212] marker 71: stroke 98 mm after a 100 mm approach line, hand roll 90 deg
+  rod tip at pixel [664.0, 500.0] (nominal [663.0, 503.0], limit +-45)
+  force guard [push]: 2.1 N in the first 50 ms, 2.1 N in 300 ms, peak 6.3 N at 16.32 s (sample 16308), limit 17.0 N, wrench from robot
+  done: peak force deviation 6.3 N, tracking 0.0008 rad -> /home/yuhaowang/Documents/FR3-Jenga/results/calibration/runs/20261216-131212-m71
+pushed 38 % out
+  force guard [insert]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 6.5 N at 6.12 s (sample 6073), limit 6.0 N, wrench from robot
+tool returned: the tool is back in its socket, the hand is empty
+neighbour check (before/after): 19843 pixels came nearer; no neighbour out of place
+  top look: layer 20 slot 0: surface at 647 mm (taken; a block's top is at 651 mm)
+  top look: layer 20 slot 1: surface at 646 mm (taken; a block's top is at 651 mm)
+  top look: layer 20 slot 2: surface at 613 mm (free; a block's top is at 651 mm)
+place height: 634 mm from the scan (depth gave 631 mm)
+place: layer 20 slot 2, centre [332.0, -35.0, 634.0] mm
+set-down: 8 mm from the neighbour, then 4 mm past the touch: the twin's best
+grasp: hand tilted 20 deg outward, pads 24 mm from the far end
+far end marker 70: the block is 64 mm out (expected 62), +3 mm sideways, end face centre at 354 mm (scan 357)
+gripper temperature 41 C
+grasped: width 49.4 mm
+  force guard [pull the block out]: 2.7 N in the first 50 ms, 4.7 N in 300 ms, peak 9.1 N at 5.59 s (sample 5585), limit 35.0 N, wrench from robot
+pulled out
+  force guard [lower onto the tower]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 1.1 N at 0.95 s (sample 939), limit 6.0 N, wrench from robot
+lowered: reached the place height
+  force guard [slide the held block onto its neighbour and 4 mm on]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 1.2 N at 0.84 s (sample 837), limit 10.0 N, wrench from robot
+held slide: 14 of 14 mm towards the neighbour
+  force guard [push the block in]: 0.0 N in the first 50 ms, 0.0 N in 300 ms, peak 1.1 N at 0.82 s (sample 813), limit 10.0 N, wrench from robot
+push the block in: 35 of 36 mm
+align: block ends at -76 / +81 mm along it (length seen 157 mm)
+align: the layer below is not clear beside the block: measured against the planned centre
+align: centred (+2.5 mm)
+confirm: block top at 645 mm (expected 650)
+confirm: 31 mm above the layer below (one layer is 31 mm)
+side check: the neighbour's top is not seen
+STACKED: layer 20 slot 2, confirmed
+TWO-STEP DONE

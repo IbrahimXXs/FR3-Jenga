@@ -1,0 +1,4 @@
+robot control: real-time (SCHED_FIFO)
+marker-200 viewpoint: the operator's (results/tool-view/tool_view_pose.json)
+an arm link is -18.6 mm from the tower: no lift, the escape moves it
+RECOVERED HOME

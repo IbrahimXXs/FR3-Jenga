@@ -70,3 +70,15 @@ control_command_success_rate: 1
 [16:36:11] tower check: twist -4.5 deg, yaw 133.9 deg, worst tilt 2.3 deg, worst unpushed move 3.2 mm, blocks 54
 [16:48:28] re-scan -> scan-data-958 (about 5-25 minutes)
 [16:52:24] tower check: twist -3.9 deg, yaw 134.5 deg, worst tilt 2.7 deg, worst unpushed move 72.8 mm, blocks 54
+[13:03:18] re-scan -> scan-data-959 (about 5-25 minutes)
+[13:07:38] tower check: twist -2.0 deg, yaw 134.8 deg, worst tilt 1.8 deg, worst unpushed move 0.0 mm, blocks 54
+[13:17:41] re-scan -> scan-data-960 (about 5-25 minutes)
+[13:22:20] tower check: twist -5.8 deg, yaw 132.8 deg, worst tilt 2.1 deg, worst unpushed move 5.1 mm, blocks 54
+[13:34:22] re-scan -> scan-data-961 (about 5-25 minutes)
+[13:39:06] tower check: twist -6.0 deg, yaw 132.8 deg, worst tilt 2.3 deg, worst unpushed move 2.3 mm, blocks 54
+[13:50:37] re-scan -> scan-data-962 (about 5-25 minutes)
+[13:54:51] tower check: twist -6.0 deg, yaw 132.9 deg, worst tilt 2.3 deg, worst unpushed move 4.5 mm, blocks 54
+[14:09:41] re-scan -> scan-data-963 (about 5-25 minutes)
+[14:14:19] tower check: twist -6.1 deg, yaw 132.9 deg, worst tilt 2.1 deg, worst unpushed move 0.8 mm, blocks 54
+[14:28:31] re-scan -> scan-data-964 (about 5-25 minutes)
+[14:33:13] tower check: twist -6.5 deg, yaw 132.6 deg, worst tilt 2.2 deg, worst unpushed move 3.2 mm, blocks 54
